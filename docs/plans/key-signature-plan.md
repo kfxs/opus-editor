@@ -1243,3 +1243,11 @@ with another. ⛔ Re-deciding one without reading why costs more than reading it
 - ⏭️ **Repeats and jumps across a key change** are real and documented (a courtesy that itself needs
   cancelling; a single parenthesis pair enclosing clef+key+meter together). ⛔ Out of scope, but
   §7's play-order work already exists, so it will meet this.
+
+## ✅ 2026-12-29 — a press on a selected signature changes every staff it LIT
+
+His report: the treble's signature selected, the bass's lit with it (same key), a palette press changed
+the treble only. The highlight and Delete already read `keySignatureScope.keySignatureStavesAt`; the
+press now does too (`keyTargetFromSelection` → `sameKeyAsStaff`, resolved in `applyKeySignature` BEFORE
+the batch). Two staves in different keys still change apart; `Ctrl`/`Cmd`-click still narrows to one.
+Commit `ac900774`.

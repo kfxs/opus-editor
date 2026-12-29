@@ -2249,3 +2249,51 @@ looks tight to his eye, that constant is the knob, ⛔ not a resurrected skyline
 
 ⚠️ **Browser-only, like everything in §11.11**: in jsdom every glyph measures 0×0, so there are no
 gaps and the wedge draws whole. `e2e/hairpin.e2e.ts` is where this is visible.
+
+## ✅ 2026-12-29 — a SPLIT wedge: one line across the break, squares at the break, pieces that move alone
+
+Three asks in one session, all on the Gymnopédie after a key change reflowed the bar-7 diminuendo
+across a system break. Commits `62b9aa7c` (the line) and `b5921b62` (squares + pieces).
+
+### 1. ⭐⭐ A system break CUTS the wedge, it never reshapes it
+
+His rule: *"the drawing should be the same if it is split or not"*. The slant and the hand nudge were
+ramped 0→1 inside each PIECE, with the nudge at the first piece's left, the last piece's right and **0 at
+every break** — so a wedge nudged −2 sp at both ends drew a V. Both ramps now run over the wedge's whole
+drawn length (`hairpinBreaks.spanFraction`), in the drawing AND in `wedgeBandAt` (the clash lookup).
+A one-system wedge has one piece, so `along === t` and nothing it drew changed.
+
+Read against the engines (2026-12-29): **LilyPond** shares one offset across pieces and never slants
+one (`lily/hairpin.cc:334-336`); **MuseScore** shifts each segment in parallel (`dom/spanner.h:68-77`);
+**Verovio** evaluates `@startvo`/`@endvo` at both ends of every piece, halfway at a break
+(`src/view.cpp:244-284`). Ours = Verovio's with the break weighted by LENGTH (one angle everywhere, and
+no middle-piece quirk). The OPENING still follows the per-piece thirds (`fragmentOpening`).
+
+### 2. ⭐ Orange squares at every break end — *"like the slur"* (his call on the storage)
+
+`hairpinBreakEndOffset` (`types/engravingOverrides.ts`) = the slur's `segmentEndpointOffset` for a
+wedge: `begin` (first piece's right end) and `end` (last piece's left end) durable; `middles` by
+ordinal, dropped when the system count ≠ `spanCount`. ⚠️ APPEARANCE (CLAUDE.md fragment rule — he
+OK'd it): read ONLY while the wedge is split; back on one system it draws from its real ends.
+- Ops: `engine/models/hairpinBreakOps.ts` · drawing: `rendering/marks/dynamics/hairpinBreakEnds.ts`
+  (x applied to the piece before anything reads it; y a ramp across that piece, on top of §1's line).
+- UI: `elements/hairpinHandles.hairpinBreakHandles` (registry type `'hairpin-break-end'`, fragments
+  tagged `hairpinPiece`/`hairpinPieceCount`) · selection `breakEnd` + `spanCount` · Tab walks
+  start → breaks → end · arrows = free nudge (no walk), `Ctrl+Backspace` resets. ⛔ No mouse drag on
+  the orange squares (the slur's have none either).
+
+What MuseScore does instead (recorded, not copied): a per-segment `offset`/`offset2` list saved by
+segment ORDER with no system key — after a reflow a segment can keep offsets meant for another
+system. Shift+arrow on its break grip moves the real anchor. LilyPond: `\alterBroken` per piece.
+Verovio: no per-piece control at all.
+
+### 3. ⭐ A click on a FRAGMENT picks that piece — *"i select just a fragment… it moves the whole hairpin"*
+
+The override's `move: { begin?, end?, middles? }` — MuseScore's segment `offset`: a piece moved whole,
+the others untouched, same staleness rule. A press on a fragment of a split wedge selects
+`{ kind: 'hairpin', id, piece, spanCount }`; its drag is `interactions/drags/hairpinPiece.ts`, its
+arrows / reset are `hairpinKeys`. ⚠️ So a split wedge has no "move it all" click any more (MuseScore
+neither). ⭐ The WHOLE wedge still lights when one piece is picked — his call: Delete removes it all,
+so the ink must not promise less (a piece-only highlight was built and taken out).
+
+**Not built:** Properties rows for break ends / piece moves; a drag for the orange squares.
