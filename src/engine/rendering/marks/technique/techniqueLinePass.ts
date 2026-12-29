@@ -99,8 +99,10 @@ export function placeTechniquesOnLine(
     if (measureStart === undefined) continue
     const frame = staveFrame(placement.stave)
 
-    // The mark being typed in is not drawn, so it stands on nothing and takes nothing (the tempo pass's rule).
-    const lane = staffTechniques(measure, staffId, pass.score).filter(t => t.id !== pass.suppressedTextId)
+    // ⭐ The mark being typed in is not drawn, but it KEEPS ITS ROW: the edit box stands there, and its neighbours in
+    //   the stack must not slide into it (his report, 2026-12-29: editing the LOWER of two techniques dropped the
+    //   upper one onto the box). It has no element to move — only its place is laid out and filed.
+    const lane = staffTechniques(measure, staffId, pass.score)
     for (const stack of techniqueStacks(lane)) {
       const at = fracAdd(measureStart, stack.beat)
       // Scoped to THIS render's root — ids repeat across a torn-down SVG.

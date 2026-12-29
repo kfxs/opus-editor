@@ -125,3 +125,22 @@ test('⭐ long words clear the notes they RUN OVER — not only their own (a hig
   const headInkTop = high.y - out.space / 2
   expect(wordsInkBottom, 'the words end above the high head').toBeLessThan(headInkTop)
 })
+
+test('⭐ while one technique of a stack is being typed in, the others KEEP their rows', async ({ score }) => {
+  const out = await score.evaluate(async () => {
+    const h = window.__h
+    const n = h.engine.addNoteAtBeat({ step: 'C', octave: 5, duration: 'q', measure: 1, beat: h.frac(0, 1) })!
+    const lower = h.engine.technique.add(n.id, 'pizz.')!
+    h.engine.technique.add(n.id, 'con sord.')
+    await h.render()
+    const upperY = () => [...document.querySelectorAll<SVGTextElement>('g.technique text')]
+      .find(t => t.textContent?.startsWith('con'))!.getBoundingClientRect().bottom
+    const before = upperY()
+    h.engine.setSuppressedTextId(lower.id) // the lower one is in the edit box
+    await h.render()
+    const during = upperY()
+    h.engine.setSuppressedTextId(null)
+    return { before, during, drawn: document.querySelectorAll('g.technique text').length }
+  })
+  expect(Math.abs(out.during - out.before), 'the upper technique did not slide down into the box').toBeLessThan(0.5)
+})
