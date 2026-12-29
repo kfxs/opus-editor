@@ -35,6 +35,7 @@ glyphs.
 | **Default side** | ABOVE the staff | all four books; MuseScore, Sibelius, Dorico (LilyPond/Verovio default below as *generic* text) |
 | **Order outward** | outside articulations, slurs, dynamics-above, the ottava; inside tempo | Gould p. 427 (*"furthest from a note"*), LilyPond `TextScript` 450, MuseScore/Verovio layout order |
 | **Spacing** | takes no horizontal room | every engine; no book says it pushes spacing (UNKNOWN there) |
+| **Size** | **the SAME as expression — and lyrics will be too**; only tempo is larger. Both rows 16 pt = 2.13 sp | HIS rule FOR NOW, 2026-12-29 — a house-style DEFAULT, ⛔ not a law: each role keeps its own `textRoles` row so a user's house style can set them apart later. MuseScore 2.02 / 2.02 / 2.02, Verovio 2.25 for all three, LilyPond one `TextScript` for both; Gould p. 438's lyric x-height of one space = 2.14 sp. ⚠️ It LOOKED bigger while the expression was Georgia italic (caps 16 px vs 14); since 2026-12-29 both are ACADEMICO (its real italic now ships — `fonts/fontFiles`), measured identical: 21.3 px, x-height 10, caps 16 |
 
 ## 3. The model (proposal — the symbol's shape, with words for a glyph)
 
@@ -62,7 +63,7 @@ appearance. A hand nudge goes to `engravingOverrides`, keyed by id, like a symbo
 | add / remove / find | `engine/models/techniqueTextOps.ts` (`glyphMarkOps`) |
 | the edit + undo label | `engine/commands/techniqueTextCommands.ts` (`glyphMarkCommands`) |
 | text role | a `technique` row in `engine/engrave/textRoles.ts`: words, **regular**, size = the expression row's 16 pt (2.13 sp) — engines 2.0–2.2 sp, no book number |
-| the drawing | `engine/rendering/marks/techniqueText/` — a pass at the symbol's rung (450), left edge on the head's centre (§5 a) |
+| the drawing | `engine/rendering/marks/techniqueText/` — a pass at the symbol's rung (450), left edge at the head's left edge (§5 a) |
 | select / paint / keys | `interactions/elements/techniqueText.ts` + `techniqueTextKeys.ts`, rows in `ELEMENT_SPECS` / `ELEMENT_HIT_ORDER` |
 | drag | `interactions/drags/techniqueText.ts` |
 | inline editing | `interactions/text/TechniqueTextSource.ts` (`DynamicTextSource` / `TempoTextSource`) |
@@ -74,10 +75,12 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
 
 ## 5. Open — his call, one at a time
 
-- ✅ **(a) Horizontal anchor — DECIDED (his word, 2026-12-29): the expression words' rule.** The text's
-  left edge on the notehead's CENTRE, running right (`rendering/marks/dynamics/dynamicMarkAnchor.ts` —
-  prose is anchored, only a pure level centres). Verovio's point too; MuseScore's left edge at the
-  head's LEFT edge (half a head further left) is the alternative row. No book states a rule.
+- ✅ **(a) Horizontal anchor — LilyPond's: the text's left edge at the notehead's LEFT edge.** His rule,
+  2026-12-29: *"if is not clear in gould we should use lilypond"* — no book states one. LilyPond's `TextScript`
+  sets no self/parent alignment, so its origin sits on the note column's, the head's left edge
+  (`define-grobs.scm`; `lily/self-alignment-interface.cc:159-175`; `lily/text-engraver.cc:85-98`); MuseScore
+  agrees. ⚠️ Superseded the same day: first recorded as the expression words' point (the head's CENTRE,
+  `dynamicMarkAnchor`), before LilyPond was read — half a head to the right of this.
 - ✅ **(b) Two voices — DECIDED (his word, 2026-12-29): ALWAYS above to start, the user decides.** No
   per-voice rule: **X** flips a selected technique below / back above, as it does other marks
   (`state/flipSelection`). Gould p. 493 (lower part below, `div.` above), Sibelius and Dorico flip
@@ -93,16 +96,26 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
 
 - **T1 — model + drawing.** 🔨 BUILT 2026-12-29, his UI check owed. `Measure.techniques` + `models/techniqueTextOps`
   (re-bar carried in `rebarOps`, per staff in `staffContent`), `commands/techniqueTextCommands` (`engine.technique`),
-  the `technique` row in `textRoles`, `rendering/marks/technique/` (drawn at the head's centre, moved onto its
+  the `technique` row in `textRoles`, `rendering/marks/technique/` (drawn from the head's left edge, moved onto its
   row by `techniqueLinePass` right after the symbols — outside them, inside the tempo). The head lookup the
   symbols used is shared as `rendering/marks/eventHead`. Proof: `e2e/technique.e2e.ts` (above the staff, left edge
-  on the head's centre, symbol → technique → tempo with a break test, a stack of two). Made from the console
+  at the head's left edge, symbol → technique → tempo with a break test, a stack of two). Made from the console
   until T2: `__technique.add('pizz.')` on the selected notes. ⚠️ No registry box yet (selection is T4), and a
   technique clears only its own column's ink — the symbols' first cut.
-- **T2 — making and editing.** Alt+T on a selected note/rest places an empty mark and opens the inline
-  editor; double-click re-edits; empty on commit deletes; Insert ▸ Text ▸ Technique row.
+- **T2 — making and editing.** 🔨 BUILT 2026-12-29, his UI check owed. **Alt+T** on a selected note or rest
+  places a PREVIEW and opens the inline box blank over it; Enter / click-away commits placement + words as ONE
+  undo entry; an empty box leaves nothing; Escape FINISHES as it does for expression and tempo (changed words
+  are kept, an untouched box goes — `TextEditController.escape`). Insert ▸ Text ▸ Technique runs the same
+  registered action. Modules: `interactions/text/techniqueEntry` (registered through `wireShortcuts(…).register`
+  — the controller and `shortcutWiring` are at their line ceilings) and `TechniqueTextSource`. The renderer
+  gained ONE generic seam for the mark being typed in, `RenderPass.suppressedTextId`, ⛔ not a per-kind field.
+  ⚠️ Nothing selected → Alt+T does nothing (no click-to-place tool). The T1 console helper is gone.
+  ⭐ Found in his check, and SHARED by all three text editors (expression, tempo, technique): an open box stayed
+  put on screen through a zoom or a scroll. `DomTextEdit` now holds the box in the score's own coordinates and
+  `reposition()`s it from the viewport's `onChange` (`e2e/textEditFollowsView.e2e.ts`, break-tested).
 - **T3 — the word menu.** Right-click / Menu key while editing: his column 1; then symbols if (c) says so.
-- **T4 — the element.** Select, highlight, drag (offset override), arrows, Delete, copy/paste,
+- **T4 — the element.** Select, highlight, **double-click (or Enter) to re-edit the words** — moved here from T2:
+  a press must HIT the mark, which is this phase's element module — drag (offset override), arrows, Delete, copy/paste,
   Properties panel, **X** flips above/below (§5 b).
 
 Each phase stops for his UI check.

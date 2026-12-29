@@ -9,7 +9,7 @@ import { test, expect } from './fixtures'
  * y grows DOWNWARD: "further above the staff" is a SMALLER y.
  */
 
-test('⭐ it stands ABOVE the staff, its left edge on the notehead\'s CENTRE (the expression words\' rule)', async ({ score }) => {
+test('⭐ it stands ABOVE the staff, its left edge on the notehead\'s LEFT edge (LilyPond\'s rule)', async ({ score }) => {
   const out = await score.evaluate(async () => {
     const h = window.__h
     const n = h.engine.addNoteAtBeat({ step: 'G', octave: 4, duration: 'q', measure: 1, beat: h.frac(1, 1) })!
@@ -23,14 +23,14 @@ test('⭐ it stands ABOVE the staff, its left edge on the notehead\'s CENTRE (th
       words: h.texts('g.technique text'),
       text: h.placed('g.technique text')[0],
       box: h.inkSizes('g.technique text')[0],
-      headCentre: hb.x + hb.width / 2,
+      headLeft: hb.x,
       top: h.staves()[0].top,
     }
   })
   expect(out.words).toEqual(['pizz.'])
   expect(out.text.y, 'its baseline is above the top line').toBeLessThan(out.top)
   expect(out.box.y + out.box.height, 'its whole box clears the top line').toBeLessThanOrEqual(out.top)
-  expect(Math.abs(out.text.x - out.headCentre), 'the text starts on the head\'s centre').toBeLessThan(1)
+  expect(Math.abs(out.text.x - out.headLeft), 'the text starts at the head\'s left edge').toBeLessThan(1)
 })
 
 test('⭐⭐ symbol → technique → tempo: technique text is outside the symbol and inside the tempo', async ({ score }) => {

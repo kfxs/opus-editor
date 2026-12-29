@@ -81,6 +81,18 @@ export function removeTechniqueText(score: Score, id: string): boolean {
   return false
 }
 
+/**
+ * Replace a technique's words. Refused (false) for blank words — removing is {@link removeTechniqueText}'s,
+ * so a mark can never be left drawing nothing — or when there is no such mark.
+ */
+export function setTechniqueText(score: Score, id: string, text: string): boolean {
+  if (text.trim() === '') return false
+  const mark = getTechniqueTextById(score, id)
+  if (!mark) return false
+  mark.text = text
+  return true
+}
+
 /** Find a technique anywhere in the score by id (live reference), or null. */
 export function getTechniqueTextById(score: Score, id: string): TechniqueText | null {
   for (const measure of score.measures) {

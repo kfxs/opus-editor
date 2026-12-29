@@ -32,6 +32,8 @@ import type { PlacedBarlineSign } from '@/engine/layout/barlineSign'
 export interface InsertMenuActions {
   /** Insert ▸ Text ▸ Expression — the same action as the Ctrl+E shortcut. */
   insertExpression?: () => void
+  /** Insert ▸ Text ▸ Technique — the same action as the Alt+T shortcut. */
+  insertTechnique?: () => void
   /** Insert ▸ Text ▸ Tempo — the same action as the Alt+Shift+T shortcut. */
   insertTempo?: () => void
   /**
@@ -124,8 +126,10 @@ function buildInsertItems(actions: InsertMenuActions, windows: WindowLayer): Men
     {
       label: 'Text',
       items: [
-        // The shortcuts are display echoes of ShortcutConfig ('Ctrl+e' / 'Shift+Alt+t'); keep them in step.
+        // The shortcuts are display echoes of ShortcutConfig ('Ctrl+e' / 'Alt+t' / 'Shift+Alt+t'); keep them in
+        // step. Sibelius's order: Expression, Technique, … Tempo.
         { label: 'Expression', shortcut: 'Ctrl+E', onSelect: () => actions.insertExpression?.() },
+        { label: 'Technique', shortcut: 'Alt+T', onSelect: () => actions.insertTechnique?.() },
         { label: 'Tempo', shortcut: 'Alt+Shift+T', onSelect: () => actions.insertTempo?.() },
       ],
     },

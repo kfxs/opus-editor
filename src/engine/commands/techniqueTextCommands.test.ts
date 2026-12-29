@@ -37,4 +37,32 @@ describe('techniqueTextCommands', () => {
     expect(cmds.remove(t.id)).toBe(false)
     expect(ctx.log).toEqual(['mutate:Delete technique'])
   })
+
+  it('⭐ a TYPED technique: the placement is a preview, the words make ONE undo entry', () => {
+    const { ctx, cmds, n } = setup()
+    const t = cmds.placeForTyping(n.id, 'Technique')!
+    expect(ctx.undoEntries()).toBe(0)
+    expect(cmds.commitTyped(t.id, 'pizz.')).toBe(true)
+    expect(ctx.log).toEqual(['dirty', 'mutate:Add technique'])
+    expect(ctx.score.getScore().measures[0].techniques![0].text).toBe('pizz.')
+  })
+
+  it('an abandoned box leaves nothing behind — not even an undo entry', () => {
+    const { ctx, cmds, n } = setup()
+    const t = cmds.placeForTyping(n.id, 'Technique')!
+    expect(cmds.commitTyped(t.id, '')).toBe(false)
+    expect(cmds.discardTyped(t.id)).toBe(true)
+    expect(ctx.undoEntries()).toBe(0)
+    expect(ctx.score.getScore().measures[0].techniques).toBeUndefined()
+  })
+
+  it('setText: one undo entry for new words, ⛔ none for blank or unchanged ones', () => {
+    const { ctx, cmds, n } = setup()
+    const t = cmds.add(n.id, 'pizz.')!
+    ctx.log.length = 0
+    expect(cmds.setText(t.id, 'pizz.')).toBe(false)
+    expect(cmds.setText(t.id, '')).toBe(false)
+    expect(cmds.setText(t.id, 'arco')).toBe(true)
+    expect(ctx.log).toEqual(['mutate:Edit technique'])
+  })
 })

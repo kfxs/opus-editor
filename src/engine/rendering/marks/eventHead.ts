@@ -34,24 +34,26 @@ export function eventSlotIndex(mark: EventAddress, slots: readonly ChordRest[]):
 }
 
 /**
- * The point of the head a mark stands over, in the stave's own coordinates: `x` its CENTRE, `y` the head
+ * The point of the head a mark stands over, in the stave's own coordinates: `x` its CENTRE, `left` its LEFT
+ * edge (where LilyPond's text script starts), `y` the head
  * NEAREST the mark (a chord's top head for a mark above, its bottom one below) — or null when the note
  * gives none, and the mark then draws no guide (⛔ a guide is never a guess). With no event under the
  * mark, `x` is the bar's opening.
  */
 export function eventHeadPoint(
   mark: EventAddress, slots: readonly ChordRest[], notes: readonly EngravedNote[], stave: EngravedStave,
-): { x: number; y: number | null } {
+): { x: number; left: number; y: number | null } {
   const i = eventSlotIndex(mark, slots)
   if (i !== -1 && notes[i]) {
     try {
       const ruler = noteRuler(notes[i])
       const ys = ruler.headYs
       const y = ys.length ? (mark.placement === 'below' ? Math.max(...ys) : Math.min(...ys)) : null
-      return { x: ruler.originX + ruler.glyphWidth / 2, y }
+      return { x: ruler.originX + ruler.glyphWidth / 2, left: ruler.originX, y }
     } catch {
       // not formatted — fall through to the bar's opening
     }
   }
-  return { x: barFrame(stave).noteStartX, y: null }
+  const start = barFrame(stave).noteStartX
+  return { x: start, left: start, y: null }
 }

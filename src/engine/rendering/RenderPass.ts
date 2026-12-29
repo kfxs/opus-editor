@@ -188,6 +188,12 @@ export interface RenderPass {
    *  so the engraved word isn't drawn under the DOM input. Mirrors suppressedDynamicId. */
   suppressedTempoId: string | null
   /**
+   * ⭐ **The TEXT mark being typed in right now** — skipped while its editor is open, so the engraved words
+   * are not drawn under the DOM input. ONE seam for every text kind that joins it (technique text first,
+   * docs/plans/technique-text-plan.md T2), ⛔ not a field per kind as the dynamic and the tempo have.
+   */
+  suppressedTextId: string | null
+  /**
    * **How big a staff is DRAWN**, by 0-based index — 1 for full size (docs/plans/staff-size-plan.md).
    *
    * Every pass that draws OUTSIDE a measure group needs it, because everything it reads back off

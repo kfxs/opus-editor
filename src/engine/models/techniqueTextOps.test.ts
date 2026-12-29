@@ -5,7 +5,8 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { ScoreModel } from './ScoreModel'
 import {
-  addTechniqueText, addTechniqueTextToEvent, getTechniqueTextById, removeTechniqueText, techniqueTextMeasure,
+  addTechniqueText, addTechniqueTextToEvent, getTechniqueTextById, removeTechniqueText, setTechniqueText,
+  techniqueTextMeasure,
 } from './techniqueTextOps'
 import { setEngravingOverride } from './overrideOps'
 import { fracCreate as frac } from '@/utils/fraction'
@@ -48,6 +49,15 @@ describe('techniqueTextOps', () => {
     expect(score.measures[0].techniques).toBeUndefined()
     expect(score.engravingOverrides?.[t.id]).toBeUndefined()
     expect(removeTechniqueText(score, t.id)).toBe(false)
+  })
+
+  it('replaces the words — ⛔ never with blank words, and never on a mark that does not exist', () => {
+    const t = addTechniqueText(score, 1, { text: 'pizz.', beat: frac(0, 1) })!
+    expect(setTechniqueText(score, t.id, 'arco')).toBe(true)
+    expect(t.text).toBe('arco')
+    expect(setTechniqueText(score, t.id, ' ')).toBe(false)
+    expect(t.text).toBe('arco')
+    expect(setTechniqueText(score, 'nope', 'arco')).toBe(false)
   })
 
   it('round-trips through JSON, and an absent list stays absent', () => {

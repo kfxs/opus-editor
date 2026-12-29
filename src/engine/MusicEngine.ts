@@ -3670,6 +3670,12 @@ export class MusicEngine {
     this.renderer.setSuppressedTempoId(tempoId)
   }
 
+  /** Hide the text mark being typed in from the next renders (null = restore) — the inline editor's hook,
+   *  ONE for every text kind on it (technique text first). */
+  setSuppressedTextId(id: string | null): void {
+    this.renderer.setSuppressedTextId(id)
+  }
+
   getDynamicSVGGroup(dynamicId: string): SVGGElement | null {
     return this.renderer.getDynamicSVGGroup(dynamicId)
   }

@@ -88,7 +88,9 @@ export function placeTechniquesOnLine(
     if (measureStart === undefined) continue
     const frame = staveFrame(placement.stave)
 
-    for (const stack of techniqueStacks(staffTechniques(measure, staffId, pass.score))) {
+    // The mark being typed in is not drawn, so it stands on nothing and takes nothing (the tempo pass's rule).
+    const lane = staffTechniques(measure, staffId, pass.score).filter(t => t.id !== pass.suppressedTextId)
+    for (const stack of techniqueStacks(lane)) {
       const at = fracAdd(measureStart, stack.beat)
       const music = staffInkBand(columnsUnder(placement.system.columns, stack.beat), staffId, firstId)
       const taken = bandOver(pass.occupiedBands, placement.line, staffId, stack.side, at, at, firstId)

@@ -7,8 +7,13 @@
  * reason: the row depends on the SYSTEM, so `./techniqueLinePass` translates each mark onto it afterwards
  * (a system-scope y here would have to join the bar's shape key, `rendering/MeasureRedrawKey`).
  *
- * ⭐ **Horizontally it starts where expression words start** — the text's left edge on the notehead's
- * CENTRE, running right (his call, 2026-12-29: `dynamics/dynamicMarkAnchor` anchors prose there).
+ * ⭐ **Horizontally it starts at the notehead's LEFT edge, running right — LilyPond's rule.** His rule,
+ * 2026-12-29: *"if is not clear in gould we should use lilypond"*, and no book states one. LilyPond's
+ * `TextScript` has `self-alignment-X #f` and `parent-alignment-X #f` (`scm/define-grobs.scm`), so
+ * `Self_alignment_interface::aligned_on_parent` adds nothing (`lily/self-alignment-interface.cc:159-175`):
+ * the text's origin sits on its parent's — the NOTE COLUMN (`lily/text-engraver.cc:85-98`), whose origin is
+ * the head's left edge. MuseScore agrees. ⚠️ Not the expression words' point (the head's centre,
+ * `dynamics/dynamicMarkAnchor`) — half a head to the right.
  */
 import type { EngravedNote } from '../../engraved/EngravedNote'
 import type { EngravedStave } from '../../engraved/EngravedStave'
@@ -44,7 +49,8 @@ export function drawTechniques(
   const ctx = pass.context
   for (const mark of view.techniques) {
     if (mark.text.trim() === '') continue
-    const x = eventHeadPoint(mark, slots, notes, stave).x
+    if (mark.id === pass.suppressedTextId) continue // being typed in: the editor shows it instead
+    const x = eventHeadPoint(mark, slots, notes, stave).left
     const y = staffLineY(frame, techniqueOriginLine(mark))
     ctx.openGroup('technique', mark.id)
     try {

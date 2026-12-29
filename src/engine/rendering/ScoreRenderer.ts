@@ -477,6 +477,8 @@ export class ScoreRenderer {
   private readonly markInkMemory = new Map<string, { left: number; right: number; top: number; bottom: number }>()
   /** Tempo mark suppressed while its text overlay is open (mirrors suppressedDynamicId). */
   private suppressedTempoId: string | null = null
+  /** The text mark being typed in — `RenderPass.suppressedTextId`, one seam for every text kind on it. */
+  private suppressedTextId: string | null = null
   /** Map of measure numbers to their layout info (including line number) */
   private measureLayoutInfo: Map<number, MeasureWidthInfo> = new Map()
   /** Measure number → the column solve's own answer for that bar — see `RenderPass.solvedColumns`. */
@@ -597,6 +599,7 @@ export class ScoreRenderer {
       [...this.linearStaffSpacing.entries()].sort((a, b) => a[0].localeCompare(b[0])),
       this.suppressedDynamicId,
       this.suppressedTempoId,
+      this.suppressedTextId,
       this.frozenLayout !== null,
       this.draggingClef && [this.draggingClef.measure, this.draggingClef.beat],
     ])
@@ -721,6 +724,7 @@ export class ScoreRenderer {
       suppressedDynamicInkWidth: this.suppressedDynamicInkWidth,
       markInkMemory: this.markInkMemory,
       suppressedTempoId: this.suppressedTempoId,
+      suppressedTextId: this.suppressedTextId,
       staffScale: (staffIndex: number) => this.staffScaleOf(score, staffIndex),
     }
   }
@@ -3574,6 +3578,7 @@ export class ScoreRenderer {
       //    bar's content, so without this every group is REUSED and the console call does nothing
       //    visible — which is exactly what he reported. See the parameter's comment.
       beamSlopeGeneration(),
+      this.suppressedTextId,
     ))
 
     probeSub('shapeKey', tShapeKey)
@@ -4391,6 +4396,11 @@ export class ScoreRenderer {
    *  overlay's twin of {@link setSuppressedDynamicId}. */
   setSuppressedTempoId(tempoId: string | null): void {
     this.suppressedTempoId = tempoId
+  }
+
+  /** Hide the text mark being typed in from the next renders (null = restore) — `RenderPass.suppressedTextId`. */
+  setSuppressedTextId(id: string | null): void {
+    this.suppressedTextId = id
   }
 
   /**

@@ -451,6 +451,13 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
     action: 'insertTempoOnSelection',
     description: 'Insert a tempo mark on the selected note/rest (or click to place) and type it inline',
   },
+  // Technique text (`pizz.`, `arco`): attach one to the selected note/rest and type it inline — HIS key,
+  // 2026-12-29. Sibelius's is Ctrl+T, which Chrome reserves (see the note above `'u'`). The action is
+  // registered by `interactions/text/techniqueEntry`, not by `shortcutWiring`.
+  'Alt+t': {
+    action: 'insertTechniqueOnSelection',
+    description: 'Insert technique text on the selected note/rest and type it inline',
+  },
 
   // Zoom (Ctrl+=/Ctrl+- snap the ladder toward the viewport center; Ctrl+0 resets to 100%).
   // Routed through ShortcutManager so its preventDefault suppresses the browser's own page-zoom.

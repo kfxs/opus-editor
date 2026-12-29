@@ -10,7 +10,7 @@ export interface EditableTextSource {
   /** Stable id of the target (mirrored into `state.editingText.targetId`). */
   readonly targetId: string
   /** Discriminator for the kind of target (mirrored into `state.editingText.kind`). */
-  readonly kind: 'dynamic' | 'tempo'
+  readonly kind: 'dynamic' | 'tempo' | 'technique'
   /** True when the target was *just placed*; an empty commit deletes it. */
   readonly isNew: boolean
   /** Current text to seed the editor with. */
