@@ -101,7 +101,7 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
   symbols used is shared as `rendering/marks/eventHead`. Proof: `e2e/technique.e2e.ts` (above the staff, left edge
   at the head's left edge, symbol → technique → tempo with a break test, a stack of two). Made from the console
   until T2: `__technique.add('pizz.')` on the selected notes. ⚠️ No registry box yet (selection is T4), and a
-  technique clears only its own column's ink — the symbols' first cut.
+  technique cleared only its own column's ink — ✅ FIXED 2026-12-29: it measures its drawn words and clears every column they cover (a long instruction ran under a high note's ledger lines one beat on; `e2e/technique.e2e.ts`, break-tested). Still stops at the barline.
 - **T2 — making and editing.** 🔨 BUILT 2026-12-29, his UI check owed. **Alt+T** on a selected note or rest
   places a PREVIEW and opens the inline box blank over it; Enter / click-away commits placement + words as ONE
   undo entry; an empty box leaves nothing; Escape FINISHES as it does for expression and tempo (changed words

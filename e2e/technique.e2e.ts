@@ -102,3 +102,26 @@ test('⭐ T3: a symbol inside the words is drawn in the MUSIC face, in line, sta
   expect(Math.abs(sharp.y - words.y)).toBeLessThan(0.5)
   expect(words.y - note.y).toBeGreaterThan(2)
 })
+
+test('⭐ long words clear the notes they RUN OVER — not only their own (a high note one beat on)', async ({ score }) => {
+  const out = await score.evaluate(async () => {
+    const h = window.__h
+    const a = h.engine.addNoteAtBeat({ step: 'C', octave: 5, duration: 'q', measure: 1, beat: h.frac(0, 1) })!
+    h.engine.addNoteAtBeat({ step: 'C', octave: 6, duration: 'q', measure: 1, beat: h.frac(1, 1) }) // HIGH, under the words
+    h.engine.technique.add(a.id, 'senza sord. and a long instruction')
+    await h.render()
+    const words = h.placed('g.technique text')[0]
+    const box = document.querySelector<SVGTextElement>('g.technique text')!.getBoundingClientRect()
+    const st = h.staves()[0]
+    return { baseline: words.y, left: box.left, right: box.right, heads: h.noteheads(), space: (st.bottom - st.top) / 4 }
+  })
+  // ⚠️ INK-true readers only: a music glyph's `getBoundingClientRect` is its whole em box (4+ spaces tall).
+  // A head's anchor y IS its pitch line, its ink half a space either side; the words' ink ends a descender
+  // (0.22 em of 21.33 px) under their baseline.
+  const high = out.heads.reduce((p, q) => (q.y < p.y ? q : p))
+  expect(high.x, 'the high note IS under the words').toBeGreaterThan(out.left)
+  expect(high.x).toBeLessThan(out.right)
+  const wordsInkBottom = out.baseline + 0.22 * 21.33
+  const headInkTop = high.y - out.space / 2
+  expect(wordsInkBottom, 'the words end above the high head').toBeLessThan(headInkTop)
+})

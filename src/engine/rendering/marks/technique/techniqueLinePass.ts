@@ -12,10 +12,12 @@
  * furthest from a note"*, outside every sign on it, so after the symbols too. It READS what those filed
  * in `pass.occupiedBands` and FILES its own claim, which the tempo pass then clears. ⛔ No priority table.
  *
- * ⚠️ **A first cut, written down** (the symbols' and the tempo's): a technique clears the ink of ITS
- * column only. Words run right over the next beat, so a high note just after `sul tasto` can reach up
- * under the end of it unseen — the honest answer is the measured WIDTH, a font measurement (0 in jsdom)
- * turned into a beat range. The first thing to fix if his eye finds a case.
+ * ⭐ **It clears every column its WORDS cover** (fixed 2026-12-29 — a long technique ran under the ledger
+ * lines of a high note one beat on): the words are drawn by now, so their WIDTH is measured off the
+ * `<text>` and every note or rest of this staff starting before they end — read from the element registry,
+ * where each drawn event's box and beat are — joins the stretch. The band it files spans the same beats,
+ * so the tempo above clears the whole of it. ⚠️ It stops at the BARLINE (the tempo pass's limit), and a
+ * staff drawn at another size compares in its own scale — the first things to fix if his eye finds a case.
  *
  * Pure no-op without a DOM, like every pass that repositions rendered SVG.
  */
@@ -23,6 +25,7 @@ import type { EngravedStave } from '../../engraved/EngravedStave'
 import type { Fraction, Measure, TechniqueText } from '@/types/music'
 import type { Column } from '@/engine/layout/spacing'
 import { columnsUnder, mergeInkBands, staffInkBand, type StaffSide } from '@/engine/layout/inkBand'
+import { fracToNumber } from '@/utils/fraction'
 import { bandOver, markBand, measureStartOffsets } from '@/engine/layout/outsideStaffBand'
 import { glyphMarkStackBaselines } from '@/engine/layout/glyphMarkStack'
 import { staffTechniques } from '@/engine/models/staffContent'
@@ -36,6 +39,8 @@ import { techniqueOriginLine } from './techniqueLayout'
 /** What the pass needs of a `MeasurePlacement` — declared structurally, as the symbols' pass does. */
 interface TechniqueLinePlacement {
   measureNumber: number
+  /** This staff's drawn scale — the registry's boxes are in the page's space, the words' in the staff's. */
+  scale: number
   staffIndex: number
   /** Which system it is on: the scope of one row. */
   line: number
@@ -91,24 +96,58 @@ export function placeTechniquesOnLine(
     const lane = staffTechniques(measure, staffId, pass.score).filter(t => t.id !== pass.suppressedTextId)
     for (const stack of techniqueStacks(lane)) {
       const at = fracAdd(measureStart, stack.beat)
-      const music = staffInkBand(columnsUnder(placement.system.columns, stack.beat), staffId, firstId)
-      const taken = bandOver(pass.occupiedBands, placement.line, staffId, stack.side, at, at, firstId)
+      // Scoped to THIS render's root — ids repeat across a torn-down SVG.
+      const els = stack.marks.map(m => svg.querySelector(`[id="${m.id}"]`) as SVGGraphicsElement | null)
+      const covered = coveredColumns(pass, placement, stack.beat, els)
+      const last = covered.reduce((max, c) => (fracCompare(c.beat, max) > 0 ? c.beat : max), stack.beat)
+      const to = fracAdd(measureStart, last)
+      const music = staffInkBand(covered, staffId, firstId)
+      const taken = bandOver(pass.occupiedBands, placement.line, staffId, stack.side, at, to, firstId)
       // Each mark's OWN ink — a symbol inside it may rise above any letter (`techniqueMarkInk`).
       const inks = stack.marks.map(m => techniqueMarkInk(m.text))
       const baselines = glyphMarkStackBaselines(
         mergeInkBands(music, taken), stack.side, inks, TECHNIQUE_LINE, TECHNIQUE_STACK_GAP)
 
       stack.marks.forEach((mark, i) => {
-        // Scoped to THIS render's root — ids repeat across a torn-down SVG.
-        const el = svg.querySelector(`[id="${mark.id}"]`)
+        const el = els[i]
         if (el) {
           const dy = staffSpacesToPixels(baselines[i] - techniqueOriginLine(mark), frame)
           el.setAttribute('transform', `translate(0, ${dy})`)
         }
         pass.occupiedBands.push({
-          line: placement.line, staffId, side: stack.side, from: at, to: at, band: markBand(baselines[i], inks[i]),
+          line: placement.line, staffId, side: stack.side, from: at, to, band: markBand(baselines[i], inks[i]),
         })
       })
     }
   }
+}
+
+/**
+ * The columns a stack's WORDS stand over: its own (`columnsUnder` — the column at or after its beat), and every
+ * later column of the bar whose drawn note or rest on THIS staff starts left of where the widest mark's words
+ * end. Without a measurable width (jsdom: every glyph is 0 wide) it is the own column alone — the old answer.
+ */
+function coveredColumns(
+  pass: RenderPass,
+  placement: TechniqueLinePlacement,
+  beat: Fraction,
+  els: readonly (SVGGraphicsElement | null)[],
+): Column[] {
+  const own = columnsUnder(placement.system.columns, beat)
+  let right = -Infinity
+  for (const el of els) {
+    if (!el || typeof el.getBBox !== 'function') continue
+    const box = el.getBBox()
+    if (box.width > 0) right = Math.max(right, (box.x + box.width) * placement.scale)
+  }
+  if (right === -Infinity) return own
+  const from = fracToNumber(beat)
+  const reached = new Set<number>()
+  for (const ev of pass.elementRegistry.getByMeasure(placement.measureNumber)) {
+    if ((ev.type !== 'note' && ev.type !== 'rest') || ev.beat === undefined) continue
+    if ((ev.staff ?? 0) !== placement.staffIndex || ev.beat < from) continue
+    if (ev.bbox.x < right) reached.add(ev.beat)
+  }
+  const more = placement.system.columns.filter(c => reached.has(fracToNumber(c.beat)))
+  return [...new Set([...own, ...more])]
 }
