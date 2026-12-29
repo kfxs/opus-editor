@@ -475,6 +475,10 @@ export class ScoreRenderer {
   /** ⭐ The last ink each dynamic was MEASURED at, kept across renders so a mark hidden behind its
    *  editor still occupies the page. See `RenderPass.markInkMemory`. */
   private readonly markInkMemory = new Map<string, { left: number; right: number; top: number; bottom: number }>()
+  /** The box each co-located dynamic was last drawn at — `RenderPass.markRowWidths`. */
+  private readonly markRowWidths = new Map<string, { x: number; width: number }>()
+  /** The anchor shift each row's first dynamic was last drawn with — `RenderPass.markRowShifts`. */
+  private readonly markRowShifts = new Map<string, number>()
   /** Tempo mark suppressed while its text overlay is open (mirrors suppressedDynamicId). */
   private suppressedTempoId: string | null = null
   /** The text mark being typed in — `RenderPass.suppressedTextId`, one seam for every text kind on it. */
@@ -723,6 +727,8 @@ export class ScoreRenderer {
       suppressedDynamicId: this.suppressedDynamicId,
       suppressedDynamicInkWidth: this.suppressedDynamicInkWidth,
       markInkMemory: this.markInkMemory,
+      markRowWidths: this.markRowWidths,
+      markRowShifts: this.markRowShifts,
       suppressedTempoId: this.suppressedTempoId,
       suppressedTextId: this.suppressedTextId,
       staffScale: (staffIndex: number) => this.staffScaleOf(score, staffIndex),

@@ -7,6 +7,7 @@ import { levelToGlyphString, dynamicLevelOf } from '@/utils/dynamics'
 import { MusicEngine } from '../MusicEngine'
 import { dynamicOffsetOverrideOf } from '../models/engravingOverrides'
 import { fracCreate as frac } from '@/utils/fraction'
+import { dynamicRowSpaces } from '../rendering/marks/dynamics/coLocatedDynamics'
 
 // Stub ScoreRenderer (needs canvas/SVG) and PlaybackEngine (needs Web Audio)
 const fakeRegistry = {
@@ -93,6 +94,28 @@ describe('dynamicCommands — through the facade', () => {
 
     expect(engine.redo()).toBe(true)
     expect(dynamicLevelOf(dynsOf(1)![0])).toBe('f')
+  })
+
+  describe('⭐⭐ MANUAL mode: a collision is answered ONCE, as the new mark\'s OFFSET (his call, 2026-12-29)', () => {
+    it('a second mark at one beat is offset one row DOWN (below the staff); the first is untouched', () => {
+      const a = engine.dynamic.addDynamic(1, { beat: frac(0, 1), text: 'sempre legato' })!
+      const b = engine.dynamic.placeDynamicForTyping(1, { beat: frac(0, 1), text: 'dolce' })!
+      expect(dynamicOffsetOverrideOf(engine.getScore(), a.id)).toBeUndefined()
+      expect(dynamicOffsetOverrideOf(engine.getScore(), b.id)?.y).toBeCloseTo(dynamicRowSpaces())
+    })
+    it('a mark above goes UP; another beat or another staff is not a collision', () => {
+      engine.dynamic.addDynamic(1, { beat: frac(0, 1), text: 'dolce', placement: 'above' })
+      const up = engine.dynamic.addDynamic(1, { beat: frac(0, 1), text: 'espress.', placement: 'above' })!
+      expect(dynamicOffsetOverrideOf(engine.getScore(), up.id)?.y).toBeCloseTo(-dynamicRowSpaces())
+      const elsewhere = engine.dynamic.addDynamic(1, { beat: frac(1, 1), text: 'dolce', placement: 'above' })!
+      expect(dynamicOffsetOverrideOf(engine.getScore(), elsewhere.id)).toBeUndefined()
+    })
+    it('a row the hand emptied is taken again — the first was dragged away, so the new one stands at 0', () => {
+      const a = engine.dynamic.addDynamic(1, { beat: frac(0, 1), text: 'dolce' })!
+      engine.dynamic.nudgeDynamicOffset(a.id, 0, 5)
+      const b = engine.dynamic.addDynamic(1, { beat: frac(0, 1), text: 'espress.' })!
+      expect(dynamicOffsetOverrideOf(engine.getScore(), b.id)).toBeUndefined()
+    })
   })
 
   describe('⭐ a typed-in dynamic is ONE edit (his report, 2026-09-22)', () => {

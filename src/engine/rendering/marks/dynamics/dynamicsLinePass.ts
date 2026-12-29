@@ -39,6 +39,7 @@ import { dynamicGlyphInkAbove, dynamicGlyphInkBelow } from './dynamicStyle'
 import { dynamicMarkAnchorShift } from './dynamicMarkAnchor'
 import { drawnTextOrigin, firstDrawnText } from '../../painter/drawnText'
 import { placeDynamicMark } from './dynamicMarkTransform'
+import { CO_LOCATED_DYNAMICS } from './coLocatedDynamics'
 import { staffSpacesToPixels } from '../../staff/staffSpace'
 import type { RenderPass } from '../../RenderPass'
 import { staffDynamics } from '@/engine/models/staffContent'
@@ -111,12 +112,19 @@ export function placeDynamicsOnLine(
       : placement.view.dynamics
     if (!dynamics?.length) continue
 
-    /** Marks sharing a beat are laid out as a ROW, and that row owns their x (`dynamicMarkAnchor`). */
-    const atBeat = new Map<string, number>()
+    /**
+     * ⭐⭐ Marks sharing a beat are laid out as a ROW (`DynamicsLayout.layoutCoLocatedDynamics`), and the WHOLE ROW
+     * takes its FIRST member's anchor shift — the shift that mark has when it stands alone (a level centred on its
+     * head, prose anchored). His rule, 2026-12-29: *"the user should have real control of placement"* — adding a
+     * second mark must not move the first, and the offset must tell the truth about where a mark is. Each beat's
+     * first member is the first in stored order (the placement order the row already follows).
+     */
+    const firstAtBeat = new Map<string, string>()
     for (const dyn of dynamics) {
       const key = `${dyn.beat.num}/${dyn.beat.den}`
-      atBeat.set(key, (atBeat.get(key) ?? 0) + 1)
+      if (!firstAtBeat.has(key)) firstAtBeat.set(key, dyn.id)
     }
+    const rowShift = new Map<string, number>()
 
     // The translate is local to the staff's scale group; the registry is told in the same units.
     pass.elementRegistry.withScale(placement.scale, () => {
@@ -155,11 +163,23 @@ export function placeDynamicsOnLine(
         const ink = box
           ? { left: box.x - origin.x, width: box.width }
           : { left: 0, width: 0 }
-        const shared = (atBeat.get(`${dyn.beat.num}/${dyn.beat.den}`) ?? 1) > 1
+        const key = `${dyn.beat.num}/${dyn.beat.den}`
+        const firstId = firstAtBeat.get(key)
+        let anchor: number
+        if (firstId === dyn.id || CO_LOCATED_DYNAMICS.layout === 'manual') {
+          // The first of a row — or, in MANUAL mode, ANY mark: it stands where it would alone (plus its offset).
+          anchor = dynamicMarkAnchorShift(dyn, ink, false)
+          rowShift.set(key, anchor)
+          pass.markRowShifts.set(dyn.id, anchor) // remembered, for when this mark is behind its editor
+        } else {
+          // A later member rides its row's first: that one's shift as drawn now, or — when the first is the mark
+          // being edited (not drawn) — the shift it had when last drawn.
+          anchor = rowShift.get(key) ?? (firstId ? pass.markRowShifts.get(firstId) : undefined) ?? 0
+        }
 
         placeDynamicMark(pass, dyn.id, el, {
           line: target - drawn,
-          anchor: dynamicMarkAnchorShift(dyn, ink, shared),
+          anchor,
         })
       }
     })

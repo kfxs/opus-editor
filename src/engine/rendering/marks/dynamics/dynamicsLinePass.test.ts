@@ -49,14 +49,15 @@ const noteBox = (top: number, bottom: number, staff?: string): InkBox =>
 
 const columnsWith = (...ink: InkBox[]): Column[] => [{ ...plainColumn(frac(0, 1), frac(4, 1)), ink }]
 
-const dynamicAt = (id: string, placement?: Dynamic['placement']): Dynamic =>
-  ({ id, beat: frac(0, 1), text: 'p', ...(placement ? { placement } : {}) })
+const dynamicAt = (id: string, placement?: Dynamic['placement'], beat = frac(0, 1)): Dynamic =>
+  ({ id, beat, text: 'p', ...(placement ? { placement } : {}) })
 
 function passWith(marks: Map<string, SVGGraphicsElement>, suppressedDynamicId?: string): RenderPass {
   return {
     suppressedDynamicId,
     dynamicObjectMap: new Map([...marks].map(([id, el]) => [id, { getSVGElement: () => el }])),
     elementRegistry: { withScale: (_k: number, fn: () => void) => fn(), shiftById: vi.fn() },
+    markRowShifts: new Map(),
   } as unknown as RenderPass
 }
 
@@ -91,7 +92,8 @@ describe('placeDynamicsOnLine', () => {
     const low = drawnMark(180)
     const pass = passWith(new Map([['a', high.group], ['b', low.group]]))
     const placement: DynamicsLinePlacement = {
-      view: measureWith([dynamicAt('a'), dynamicAt('b')]),
+      // ⚠️ At DIFFERENT beats: two marks at ONE beat are a STACK since 2026-12-29 (the next test).
+      view: measureWith([dynamicAt('a'), dynamicAt('b', undefined, frac(1, 1))]),
       line: 0,
       staffIndex: 0,
       system: { columns: columnsWith(noteBox(2, 3.2)) },
@@ -104,6 +106,26 @@ describe('placeDynamicsOnLine', () => {
     expect(high.y()).toBe(low.y())
     // Below the staff — the bottom line is at 140 here.
     expect(high.y()).toBeGreaterThan(140)
+  })
+
+  it('⭐ MANUAL mode: two marks at ONE beat are drawn on ONE baseline — the render stacks nothing', () => {
+    // The row a second mark needs is its OFFSET, written when it was made (`commands/dynamicCommands`) — so a mark
+    // with offset 0 stands exactly where it would alone, partner or not.
+    const alone = drawnMark(150)
+    place(passWith(new Map([['a', alone.group]])), [{
+      view: measureWith([dynamicAt('a')]), line: 0, staffIndex: 0,
+      system: { columns: columnsWith(noteBox(2, 3.2)) }, stave: staveAt(100), scale: 1,
+    }], [undefined])
+
+    const first = drawnMark(150)
+    const second = drawnMark(150)
+    place(passWith(new Map([['a', first.group], ['b', second.group]])), [{
+      view: measureWith([dynamicAt('a'), dynamicAt('b')]), line: 0, staffIndex: 0,
+      system: { columns: columnsWith(noteBox(2, 3.2)) }, stave: staveAt(100), scale: 1,
+    }], [undefined])
+
+    expect(first.y()).toBe(alone.y())
+    expect(second.y()).toBe(first.y())
   })
 
   it('⭐⭐ a low note in ANOTHER bar leaves the mark alone — the deviation is LOCAL', () => {

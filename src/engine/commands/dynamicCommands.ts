@@ -13,6 +13,30 @@ import { dynamicLabel } from '@/utils/dynamics'
 import type { DynamicSlotTarget, DynamicStaffSlotTarget } from '../models/dynamicOps'
 import { dynamicOffsetOverrideOf } from '../models/engravingOverrides'
 import type { CommandContext } from './commandContext'
+import { nudgeDynamicOffset } from '../models/overrideOps'
+import { matchesStaff } from '../models/staffContent'
+import { freeRowOffset } from '../models/coLocatedOffset'
+import { fracCompare } from '@/utils/fraction'
+import { dynamicRowSpaces } from '../rendering/marks/dynamics/coLocatedDynamics'
+import type { Score } from '@/types/music'
+
+/**
+ * ⭐ MANUAL MODE (`models/coLocatedOffset`, his call 2026-12-29): a new mark that would land on one already at its
+ * beat — same staff, same side — is given the first free ROW as its own offset, once, here. Nothing at render time
+ * stacks, so the offset Properties shows is the whole truth. ⛔ Never re-run on an existing mark.
+ */
+function offsetClearOfPartners(score: Score, id: string): void {
+  const measure = score.measures.find(m => m.dynamics?.some(d => d.id === id))
+  const mark = measure?.dynamics?.find(d => d.id === id)
+  if (!measure || !mark) return
+  const side = mark.placement === 'above' ? 'above' : 'below'
+  const taken = (measure.dynamics ?? [])
+    .filter(d => d.id !== id && fracCompare(d.beat, mark.beat) === 0
+      && (d.placement === 'above' ? 'above' : 'below') === side && matchesStaff(d.staffId, mark.staffId, score))
+    .map(d => dynamicOffsetOverrideOf(score, d.id)?.y ?? 0)
+  const y = freeRowOffset(taken, side, dynamicRowSpaces())
+  if (y !== 0) nudgeDynamicOffset(score, id, 0, y)
+}
 
 export type DynamicCommands = ReturnType<typeof dynamicCommands>
 
@@ -28,6 +52,7 @@ export function dynamicCommands(ctx: CommandContext) {
     addDynamic(measureNumber: number, dynamic: Omit<Dynamic, 'id'>): Dynamic | null {
       const created = ctx.model().addDynamic(measureNumber, dynamic)
       if (created) {
+        offsetClearOfPartners(ctx.model().getScore(), created.id)
         ctx.mutate(`Add dynamic ${dynamicLabel(created)} at measure ${measureNumber}`)
       }
       return created
@@ -46,7 +71,10 @@ export function dynamicCommands(ctx: CommandContext) {
      */
     placeDynamicForTyping(measureNumber: number, dynamic: Omit<Dynamic, 'id'>): Dynamic | null {
       const created = ctx.model().addDynamic(measureNumber, dynamic)
-      if (created) ctx.markDirty()
+      if (created) {
+        offsetClearOfPartners(ctx.model().getScore(), created.id)
+        ctx.markDirty()
+      }
       return created
     },
 

@@ -2297,3 +2297,47 @@ neither). ⭐ The WHOLE wedge still lights when one piece is picked — his call
 so the ink must not promise less (a piece-only highlight was built and taken out).
 
 **Not built:** Properties rows for break ends / piece moves; a drag for the orange squares.
+
+
+## ⭐⭐ 2026-12-29 — several marks on ONE note: MANUAL mode, the collision answered as an OFFSET (his call)
+
+**The defect** (his report): two expressions on one note were laid side by side (`layoutCoLocatedDynamics`), so the
+second was DRAWN one word-width right of its note while the walk measured it FROM the note. Dragging it left, the walk
+re-anchored it onto the previous event (bar 1's rest) before its text had even got back to its own note — it could
+never be placed over the first. Reproduced: second at x 287 for a note at 144; the previous stop was 6.7 sp away.
+
+**The rule now** — *"for the moment the editor should be in manual mode… we should allow user to overlap"*, and
+then *"the system detect first it will collide and then offset… so the properties is not lying"*:
+- **Every mark is drawn where it would stand ALONE on its note, plus its offset** — ⛔ nothing at render time stacks,
+  rows or pushes a mark. So offset 0 means one thing for every mark, and the Properties window is the truth.
+- **A collision is answered ONCE, when the mark is MADE** (typed, from the menu, pasted): if another mark at its
+  beat, staff and side stands within a row of its place, it is given the first free row OUTWARD as its own offset
+  (`models/coLocatedOffset.freeRowOffset`, called by `commands/dynamicCommands`). A row is the line's ink + 0.4 sp
+  (`coLocatedDynamics.dynamicRowSpaces`, a house default). ⛔ Never re-run on an existing mark.
+- So adding a mark never moves another, **deleting the inner one moves nothing**, and a hand may drag one right over
+  another — it then reads ≈ 0.
+- The side-by-side row is KEPT, switched off — `CO_LOCATED_DYNAMICS.layout: 'row'`
+  (`rendering/marks/dynamics/coLocatedDynamics`), the seed of a future AUTOMATIC mode (perhaps MuseScore's model — a
+  layout push the offset does not show; his words: *"i dont know if we will do auto layout mode in the future that
+  the musescore model can be best"*).
+- In `'row'` mode the two fixes made earlier the same day stay: the row STARTS at its first mark (⛔ no centring —
+  adding a second moved the first ~100 px with its offset still 0), and a mark hidden behind its editor keeps its
+  slot from the box it was last drawn at (`RenderPass.markRowWidths` / `markRowShifts`).
+- ⚠️ A score saved BEFORE this with two marks on one beat and no offsets now draws them on top of each other — no
+  migration. The examples have none, so none of them changes.
+- Technique text does the same (`commands/techniqueCommands`, `techniqueStyle.techniqueRowSpaces`; its line pass lays
+  each technique out alone).
+
+**What the research says** (two surveys, both 2026-12-29 — read them for the quotes):
+- `docs/research/colocated-dynamics-research.md` (engines + books). The dynamic always keeps its own place on the note;
+  words go AROUND it. MuseScore 4 puts an Expression just RIGHT of a Dynamic on the same note (0.2 sp after `f`, else
+  0.5 sp; the dynamic never moves sideways; two Expressions are NOT separated — they overlap). LilyPond and Verovio
+  STACK by default (text outside the dynamics line). Centring a whole `p dolce` is treated as a defect.
+- `docs/research/dynamics-stacking-books-research.md` (the four books). A dynamic + its qualifying word = ONE line,
+  dynamic first (Gould pp. 105/107/495, Stone p. 33); the only second line the books give is a word under a HAIRPIN
+  (Gould p. 106, p. 495 b; Ross pp. 187–8). Outward from the staff: articulation/8va → dynamic + hairpin → expression
+  → technique (Gould pp. 101, 493, 495). Two words at one point are joined into one phrase (`f feroce, in rilievo`).
+  Measured: dynamic→word 0.33–0.6 sp; two-line stacks left-aligned. UNKNOWN: a rule for breaking one long text onto two
+  lines, the alignment of a word stacked under a dynamic, stacking two expression words.
+- ⚠️ So the books' print of `p dolce` is the ROW, not the stack: manual mode is his choice for EDITING control, and the
+  row (or a MuseScore-style "words after the dynamic") is what an automatic mode would answer with.

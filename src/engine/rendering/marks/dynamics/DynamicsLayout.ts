@@ -12,6 +12,7 @@
  * {@link buildDynamicAnnotation} is also used by the renderer's dynamic-ghost preview,
  * so it is exported.
  */
+import { CO_LOCATED_DYNAMICS } from './coLocatedDynamics'
 import type { EngravedNote } from '../../engraved/EngravedNote'
 import { EngravedAnnotation } from '../../engraved/EngravedAnnotation'
 import { attachModifier } from '../../engraved/EngravedModifier'
@@ -120,11 +121,17 @@ export function attachDynamicsToSlots(pass: RenderPass, sortedSlots: ChordRest[]
 
   const byTarget = new Map<number, string[]>()
   for (const dyn of dynamics) {
-    if (dyn.id === pass.suppressedDynamicId) continue // being edited in the text overlay
-
     let targetIdx = anchorSlotIndex(sortedSlots, dyn.beat)
     if (targetIdx === -1) targetIdx = staveNotes.length - 1
     if (targetIdx < 0 || targetIdx >= staveNotes.length) continue
+
+    // ⭐ Being edited in the text overlay: NOT drawn — but it stays a MEMBER of its note's group, so a co-located
+    //   row keeps its slot and its partners do not slide (his report, 2026-12-29, the technique stack's twin:
+    //   editing the `p` of `p dolce` moved `dolce`). `layoutCoLocatedDynamics` lays it out from its remembered width.
+    if (dyn.id === pass.suppressedDynamicId) {
+      byTarget.set(targetIdx, [...(byTarget.get(targetIdx) ?? []), dyn.id])
+      continue
+    }
 
     const annotation = buildDynamicAnnotation(dyn)
     attachModifier(staveNotes[targetIdx], annotation, 0)
@@ -153,31 +160,47 @@ export function attachDynamicsToSlots(pass: RenderPass, sortedSlots: ChordRest[]
  * (`dynamicsLinePass`), which gives both marks the same baseline for free — so putting a `dy` back
  * here would be two answers to one question.
  *
+ * ⭐ **A member hidden behind its editor keeps its SLOT** (the suppressed mark — see {@link attachDynamicsToSlots}):
+ * it has no element, so it is laid out from the box it was last drawn at, before the row moved it
+ * (`RenderPass.markRowWidths` — its x AND width: a glyph's box does not start where a word's does), and its partners
+ * stay put. Never measured (a mark opened before it was ever drawn) ⇒ it is left out, as before.
+ *
  * @param groups dynamic-id groups (placement order) from {@link attachDynamicsToSlots}.
  */
 export function layoutCoLocatedDynamics(pass: RenderPass, groups: string[][]): void {
+  // ⭐ Only in the AUTOMATIC row layout — the default is manual, a STACK (`./coLocatedDynamics`).
+  if (CO_LOCATED_DYNAMICS.layout !== 'row') return
   // 0.6 staff-spaces of INK, in the bar's own space — the mark is drawn inside the staff's scale
   // group, so a small staff's row closes up with it (docs/plans/staff-size-plan.md §1).
   const GAP = 6
   for (const ids of groups) {
-    const items: Array<{ id: string; el: SVGGraphicsElement; box: { x: number; y: number; width: number; height: number } }> = []
+    const items: Array<{ id: string; el: SVGGraphicsElement | null; box: { x: number; y: number; width: number; height: number } }> = []
     for (const id of ids) {
+      if (id === pass.suppressedDynamicId) {
+        const was = pass.markRowWidths.get(id)
+        if (was) items.push({ id, el: null, box: { x: was.x, y: 0, width: was.width, height: 0 } })
+        continue
+      }
       const el = pass.dynamicObjectMap.get(id)?.getSVGElement?.() as SVGGraphicsElement | undefined
       if (!el?.getBBox) continue
       try {
         const box = el.getBBox()
         items.push({ id, el, box: { x: box.x, y: box.y, width: box.width, height: box.height } })
+        pass.markRowWidths.set(id, { x: box.x, width: box.width })
       } catch { /* getBBox can throw before layout in some envs */ }
     }
     if (items.length < 2) continue
 
-    // Center the row where the group currently sits (placement-order first = leftmost).
-    const centerX = items[0].box.x + items[0].box.width / 2
-    const total = items.reduce((s, it) => s + it.box.width, 0) + GAP * (items.length - 1)
+    // ⭐⭐ The row STARTS where its first mark stands (placement order = left to right) and grows rightward — his
+    //   rule, 2026-12-29: adding a second mark must not move the first (it used to CENTRE the row on the note,
+    //   throwing the first ~100 px left while its offset still read 0 — *"it does not reflect the true"*). The
+    //   first member's own anchor shift (a level centred on its head) is applied to the whole row by
+    //   `dynamicsLinePass`. ⏭️ Centring may come back one day as a house-style choice — not the default.
+    const startX = items[0].box.x
 
     let cursor = 0
     for (const it of items) {
-      const targetX = centerX - total / 2 + cursor
+      const targetX = startX + cursor
       cursor += it.box.width + GAP
 
       // The TIGHT bbox registerDynamics already stored (rebuilt from the <text> baseline for level
@@ -186,7 +209,7 @@ export function layoutCoLocatedDynamics(pass: RenderPass, groups: string[][]): v
       // stripped). Writing it.box back re-inflated co-located level marks, throwing off hit-testing
       // and the attachment line's dynamic-side endpoint. `shiftDynamicMark` does both, and owns the
       // element's transform so this and the line pass cannot overwrite each other.
-      shiftDynamicMark(pass, it.id, it.el, targetX - it.box.x, 0)
+      if (it.el) shiftDynamicMark(pass, it.id, it.el, targetX - it.box.x, 0)
     }
   }
 }

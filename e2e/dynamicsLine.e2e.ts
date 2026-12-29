@@ -163,7 +163,7 @@ test('⭐ a LEVEL straddles its notehead; a WORD is anchored to it', async ({ sc
   expect(dolce.left).toBeGreaterThan(head2) // the word starts at the head and runs right
 })
 
-test('⭐ `p dolce` shares a baseline — the co-located pair is no longer centred', async ({ score }) => {
+test('⭐ `p dolce` at one beat: the word stands one ROW further out (manual mode)', async ({ score }) => {
   const marks = await score.evaluate(async () => {
     const h = window.__h
     h.engine.addNoteAtBeat({ step: 'C', octave: 4, duration: 'w', measure: 1, beat: h.frac(0, 1) })
@@ -176,8 +176,9 @@ test('⭐ `p dolce` shares a baseline — the co-located pair is no longer centr
   expect(marks.length, 'the glyph and the word').toBe(2)
   // A 30px Bravura `p` and a 14px italic word look aligned only on a shared BASELINE; the old
   // co-location layout aligned their boxes' centres instead, which reads as a step.
-  expect(marks[1].y).toBeCloseTo(marks[0].y, 1)
-  expect(marks[1].x).toBeGreaterThan(marks[0].x) // still a left-to-right row
+  // ⭐ MANUAL mode (`coLocatedDynamics`, 2026-12-29): the word is a STACK row below, not beside — so the `p`
+  //   and the word no longer share a baseline; the row's `'row'` layout (kept, off) is what put them side by side.
+  expect(marks[1].y).toBeGreaterThan(marks[0].y + 10)
 })
 
 test('⭐⭐ the GUIDE POINT sits on the ink, not on the box — and it differs per letter', async ({ score }) => {
@@ -219,4 +220,52 @@ test('⭐⭐ the GUIDE POINT sits on the ink, not on the box — and it differs 
   const fAir = seen.f.guideY - seen.f.boxTop
   expect(pAir, 'the p reclaims several pixels').toBeGreaterThan(5)
   expect(pAir, '…and more than the f, which nearly filled its box').toBeGreaterThan(fAir + 3)
+})
+
+test('⭐ editing one mark of a co-located row (`p dolce`) leaves its PARTNER where it was', async ({ score }) => {
+  const out = await score.evaluate(async () => {
+    const h = window.__h
+    h.engine.addNoteAtBeat({ step: 'C', octave: 5, duration: 'q', measure: 1, beat: h.frac(0, 1) })
+    const p = h.engine.dynamic.addDynamic(1, { beat: h.frac(0, 1), text: '' })!
+    const dolce = h.engine.dynamic.addDynamic(1, { beat: h.frac(0, 1), text: 'dolce' })!
+    await h.render()
+    const x = () => document.querySelector(`[id="${dolce.id}"]`)!.getBoundingClientRect().x
+    const before = x()
+    h.engine.setSuppressedDynamicId(p.id) // the `p` is in the edit box
+    await h.render()
+    const during = x()
+    h.engine.setSuppressedDynamicId(null)
+    return { before, during }
+  })
+  // His report, 2026-12-29 (the technique stack's twin): the row was re-laid without the hidden mark.
+  expect(Math.abs(out.during - out.before)).toBeLessThan(0.5)
+})
+
+test('⭐⭐ adding a second mark on the same beat NEVER moves the first — it stacks one row further out', async ({ score }) => {
+  const out = await score.evaluate(async () => {
+    const h = window.__h
+    const e = h.engine
+    e.addNoteAtBeat({ step: 'G', octave: 4, duration: 'q', measure: 1, beat: h.frac(0, 1) })
+    e.addNoteAtBeat({ step: 'G', octave: 4, duration: 'q', measure: 1, beat: h.frac(2, 1) })
+    const box = (id: string) => document.querySelector(`[id="${id}"]`)!.getBoundingClientRect()
+    const words = e.dynamic.addDynamic(1, { beat: h.frac(0, 1), text: 'sempre legato' })!
+    const level = e.dynamic.addDynamic(1, { beat: h.frac(2, 1), text: '' })! // p — CENTRED on its head alone
+    await h.render()
+    const alone = { words: box(words.id).x, level: box(level.id).x }
+    const second = e.dynamic.addDynamic(1, { beat: h.frac(0, 1), text: 'dolce' })!
+    e.dynamic.addDynamic(1, { beat: h.frac(2, 1), text: 'dolce' })
+    await h.render()
+    return {
+      alone, paired: { words: box(words.id).x, level: box(level.id).x },
+      secondLeft: box(second.id).x, secondTop: box(second.id).y, wordsBottom: box(words.id).bottom,
+    }
+  })
+  // His report, 2026-12-29: the row CENTRED itself on the note, throwing the first mark ~100 px left with an offset of 0.
+  expect(Math.abs(out.paired.words - out.alone.words)).toBeLessThan(0.5)
+  expect(Math.abs(out.paired.level - out.alone.level)).toBeLessThan(0.5)
+  // ⭐ MANUAL mode (2026-12-29): the second stands where its note puts it — ⛔ never pushed sideways, so the walk's
+  //   ruler (the note's x) is the mark's — one row further out (below the staff: lower).
+  expect(Math.abs(out.secondLeft - out.alone.words)).toBeLessThan(2)
+  expect(out.secondTop).toBeGreaterThan(out.wordsBottom)
+  // (The level's partner is checked on its BASELINE by the `p dolce` test above — a glyph's client rect is its em box.)
 })

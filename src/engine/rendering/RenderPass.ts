@@ -184,6 +184,16 @@ export interface RenderPass {
    * dynamics list.
    */
   markInkMemory: Map<string, { left: number; right: number; top: number; bottom: number }>
+  /**
+   * ⭐ **The box each co-located dynamic was last drawn at, before its row moved it** (`x`, `width`), by id —
+   * alive ACROSS renders like
+   * {@link markInkMemory}, so a row member hidden behind its editor keeps its slot and its partners stay put
+   * (`DynamicsLayout.layoutCoLocatedDynamics`). Stale entries are harmless: nothing asks for an id no row holds.
+   */
+  markRowWidths: Map<string, { x: number; width: number }>
+  /** The anchor shift each row's FIRST dynamic was last drawn with, by id — alive across renders, so a row whose
+   *  first member is behind its editor keeps its shift (`dynamicsLinePass`). */
+  markRowShifts: Map<string, number>
   /** Tempo mark currently being edited in the text overlay — skipped while it is open,
    *  so the engraved word isn't drawn under the DOM input. Mirrors suppressedDynamicId. */
   suppressedTempoId: string | null
