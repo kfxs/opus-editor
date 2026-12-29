@@ -190,6 +190,15 @@ Click-away-to-commit fires a canvas `click` after the overlay closes. Two defens
   (`clip-path`), so a mark scrolled out of the score shows no box over the shell, and the caret hides there.
   And a Ctrl+wheel zoom while typing holds the BOX still, not the pointer (`TextEditController.zoomFocus`).
   `e2e/textEditFollowsView.e2e.ts` drives the real app; each part was break-tested.
+  ⏭️ **Later — the box's PIXELS differ from the engraving's (his note, 2026-12-29: *"not a big deal… we can improve
+  in the future"*).** Same face, size, width and place (measured: Academico 14.93 px = 21.33 × zoom 0.7, 61 px
+  wide both), but painted by two routes: the score's text is rasterised at full size and shrunk by the zoom
+  layer's `scale()`, the box's is drawn straight at the zoomed size with the browser's small-size hinting — so
+  UPRIGHT letters (technique, tempo) look crisper/darker in the box; italic (expression) barely shows it (its
+  stems are slanted — a hypothesis, unmeasured). The likely fix: set the box at the FULL size and give it the
+  same `transform: scale(zoom)` from its top-left, so both take one rendering path — `DomTextEdit` (mount +
+  `reposition`) and the three sources' sizes, ~40–80 lines; caret, baseline, clipping and the chip sizes to
+  re-check. Try it as an experiment judged by eye.
 - **Font:** copy `font-family`, `font-size`, `font-style: italic`, and `color` from the annotation's
   resolved `fontInfo` so the typed glyphs match the engraving.
 - **Hide the original — by NOT rendering it (implemented).** CSS-hiding the annotation group proved

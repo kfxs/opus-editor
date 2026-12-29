@@ -68,11 +68,37 @@ test('two techniques at one note stack outward in the order added', async ({ sco
     await h.render()
     // By its WORDS, ⛔ not `placed()`'s x order: both start at the same x.
     const baseline = (words: string) => {
-      const t = [...document.querySelectorAll<SVGTextElement>('g.technique text')].find(e => e.textContent === words)!
+      // ⚠️ A words run's spaces are drawn as NO-BREAK spaces (`painter/keepSpaces`) — compare as typed.
+      const t = [...document.querySelectorAll<SVGTextElement>('g.technique text')].find(e => e.textContent?.replace(/\u00A0/g, ' ') === words)!
       return t.getBoundingClientRect().bottom
     }
-    return { words: h.texts('g.technique text'), first: baseline('pizz.'), second: baseline('con sord.') }
+    return { words: h.texts('g.technique text').map(w => w.replace(/\u00A0/g, ' ')), first: baseline('pizz.'), second: baseline('con sord.') }
   })
   expect(out.words).toEqual(['pizz.', 'con sord.'])
   expect(out.second, 'the second is further from the staff').toBeLessThan(out.first)
+})
+
+test('⭐ T3: a symbol inside the words is drawn in the MUSIC face, in line, standing on the words\' baseline', async ({ score }) => {
+  const out = await score.evaluate(async () => {
+    const h = window.__h
+    const n = h.engine.addNoteAtBeat({ step: 'C', octave: 5, duration: 'q', measure: 1, beat: h.frac(0, 1) })!
+    // `sul G` + a chord-symbol ♯ (sits on its line as cut) + ` = ` + a metronome ♩ (its head hangs: raised).
+    h.engine.technique.add(n.id, 'sul G = ')
+    await h.render()
+    return [...document.querySelectorAll<SVGTextElement>('g.technique text')].map(t => ({
+      text: t.textContent, family: getComputedStyle(t).fontFamily, x: t.x.baseVal.getItem(0).value, y: t.y.baseVal.getItem(0).value,
+    }))
+  })
+  expect(out.map(r => r.text)).toEqual(['sul G', '', ' = ', ''])
+  const [words, sharp, equals, note] = out
+  expect(words.family).toMatch(/^Academico/)
+  expect(sharp.family).toMatch(/^Bravura/)
+  expect(note.family).toMatch(/^Bravura/)
+  // Left to right, each run after the one before.
+  expect(sharp.x).toBeGreaterThan(words.x)
+  expect(equals.x).toBeGreaterThan(sharp.x)
+  expect(note.x).toBeGreaterThan(equals.x)
+  // The ♯ is cut ON the line (raised by its 0.05-space reach — a fraction of a px); the ♩ is raised by its head's hang.
+  expect(Math.abs(sharp.y - words.y)).toBeLessThan(0.5)
+  expect(words.y - note.y).toBeGreaterThan(2)
 })

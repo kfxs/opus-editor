@@ -30,7 +30,7 @@ import { fracAdd, fracCompare } from '@/utils/fraction'
 import type { RenderPass } from '../../RenderPass'
 import { staveFrame } from '../../staff/staveFrame'
 import { staffSpacesToPixels } from '../../staff/staffSpace'
-import { TECHNIQUE_LINE, TECHNIQUE_STACK_GAP, techniqueInk } from './techniqueStyle'
+import { TECHNIQUE_LINE, TECHNIQUE_STACK_GAP, techniqueMarkInk } from './techniqueStyle'
 import { techniqueOriginLine } from './techniqueLayout'
 
 /** What the pass needs of a `MeasurePlacement` — declared structurally, as the symbols' pass does. */
@@ -78,7 +78,6 @@ export function placeTechniquesOnLine(
   //   (the tempo pass's 🚨 note).
   const byNumber = new Map<number, Measure>(pass.score.measures.map(m => [m.number, m]))
   const firstId = staffIds[0]
-  const ink = techniqueInk()
 
   for (const placement of placements) {
     const measure = byNumber.get(placement.measureNumber)
@@ -94,8 +93,10 @@ export function placeTechniquesOnLine(
       const at = fracAdd(measureStart, stack.beat)
       const music = staffInkBand(columnsUnder(placement.system.columns, stack.beat), staffId, firstId)
       const taken = bandOver(pass.occupiedBands, placement.line, staffId, stack.side, at, at, firstId)
+      // Each mark's OWN ink — a symbol inside it may rise above any letter (`techniqueMarkInk`).
+      const inks = stack.marks.map(m => techniqueMarkInk(m.text))
       const baselines = glyphMarkStackBaselines(
-        mergeInkBands(music, taken), stack.side, stack.marks.map(() => ink), TECHNIQUE_LINE, TECHNIQUE_STACK_GAP)
+        mergeInkBands(music, taken), stack.side, inks, TECHNIQUE_LINE, TECHNIQUE_STACK_GAP)
 
       stack.marks.forEach((mark, i) => {
         // Scoped to THIS render's root — ids repeat across a torn-down SVG.
@@ -105,7 +106,7 @@ export function placeTechniquesOnLine(
           el.setAttribute('transform', `translate(0, ${dy})`)
         }
         pass.occupiedBands.push({
-          line: placement.line, staffId, side: stack.side, from: at, to: at, band: markBand(baselines[i], ink),
+          line: placement.line, staffId, side: stack.side, from: at, to: at, band: markBand(baselines[i], inks[i]),
         })
       })
     }

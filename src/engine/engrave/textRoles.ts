@@ -44,6 +44,7 @@ export type TextRole =
   | 'lineParenthesis'
   | 'glissandoText'
   | 'technique'
+  | 'techniqueSymbol'
 
 export interface TextRoleRow {
   /** Which document-level face sets it: the score's WORDS, or the MUSIC font. */
@@ -143,6 +144,18 @@ export const TEXT_ROLES: Record<TextRole, TextRoleRow> = {
    * conspicuous"*) — `docs/research/score-text-roles-research.md` §2, docs/plans/technique-text-plan.md.
    */
   technique: { face: 'words', style: 'regular', size: pt(16) },
+  /**
+   * A SYMBOL inside technique text (♯, ♩, an arrow, `+`) — the music face at the WORDS' size, 16 pt: the
+   * convention of a SMuFL text face (Bravura Text keeps the music font's em — one staff height — and is set
+   * at the text's own size), so a chord-symbol ♯ (`csymAccidentalSharp`, 3 spaces tall) stands about one
+   * capital high. ⭐ STANDS ON the words' baseline — his rule for the tempo's ♩, the books' too
+   * (`docs/research/symbol-in-text-baseline-books.md`); each glyph is raised by its OWN reach below its origin.
+   * ⚠️ A first cut, not a finding — his eye owed (docs/plans/technique-text-plan.md T3).
+   */
+  techniqueSymbol: {
+    face: 'music', style: 'regular', size: pt(16),
+    baseline: { rule: 'onWordsBaseline', offsetSpaces: 0 },
+  },
 }
 
 /** The roles whose size the table states outright — everything but an `'ofItsSign'` row. */

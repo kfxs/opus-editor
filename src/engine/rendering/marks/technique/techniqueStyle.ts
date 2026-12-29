@@ -5,7 +5,9 @@
 import type { Clearance, MarkInk } from '@/engine/layout/inkBand'
 import { STAFF_SPACE_PX } from '@/engine/models/staffSize'
 import { musicOnlyStack } from '@/engine/fonts/musicFont'
-import { textRoleFamily, textRoleSizePt, textRoleSlant, textRoleWeight } from '@/engine/engrave/textRoles'
+import { TEXT_ROLES, textRoleFamily, textRoleSizePt, textRoleSlant, textRoleWeight } from '@/engine/engrave/textRoles'
+import type { SmuflGlyph } from '@/engine/fonts/smuflGlyphs'
+import { techniqueRuns } from './techniqueRuns'
 import { drawnFontPx } from '../../painter/drawnFontSize'
 import type { TextRunFont } from '../../painter/glyphPainter'
 
@@ -35,9 +37,45 @@ export function techniqueInkBelow(): number {
   return drawnFontPx(textRoleSizePt('technique')) * 0.22
 }
 
-/** How far a technique's ink reaches either side of its baseline, in staff spaces. */
+/** How far a technique's WORDS reach either side of their baseline, in staff spaces. */
 export function techniqueInk(): MarkInk {
   return { above: techniqueInkAbove() / STAFF_SPACE_PX, below: techniqueInkBelow() / STAFF_SPACE_PX }
+}
+
+/** A symbol inside the words is set at the `techniqueSymbol` row's size, in POINTS. */
+export function techniqueSymbolSizePt(): number {
+  return textRoleSizePt('techniqueSymbol')
+}
+
+/** One staff space OF THE SYMBOL'S OWN EM, in px — a glyph's box is stated in those (em = 4 spaces). */
+function symbolSpacePx(): number {
+  return drawnFontPx(techniqueSymbolSizePt()) / 4
+}
+
+/**
+ * ⭐ **How far a symbol is raised so it STANDS ON the words' baseline**, in px — the `techniqueSymbol` row's rule:
+ * by its OWN reach below its origin (a metronome note hangs its head below; a chord-symbol ♯ already sits on
+ * the line and is not moved), ⛔ never down, plus the row's free offset. The tempo's `tempoSymbolRaisePx`, per glyph.
+ */
+export function techniqueSymbolRaisePx(glyph: SmuflGlyph): number {
+  const baseline = TEXT_ROLES.techniqueSymbol.baseline
+  const hangs = baseline?.rule === 'onWordsBaseline' ? Math.max(0, glyph.box.down) : 0
+  return hangs * symbolSpacePx() + (baseline?.offsetSpaces ?? 0) * STAFF_SPACE_PX
+}
+
+/**
+ * How far a technique's ink reaches either side of its baseline, in staff spaces — its words AND every symbol in
+ * it (a ♩ rises above any letter). What the line pass clears and files.
+ */
+export function techniqueMarkInk(text: string): MarkInk {
+  const ink = techniqueInk()
+  for (const run of techniqueRuns(text)) {
+    if (run.kind !== 'symbol') continue
+    const raise = techniqueSymbolRaisePx(run.glyph)
+    ink.above = Math.max(ink.above, (run.glyph.box.up * symbolSpacePx() + raise) / STAFF_SPACE_PX)
+    ink.below = Math.max(ink.below, (run.glyph.box.down * symbolSpacePx() - raise) / STAFF_SPACE_PX)
+  }
+  return ink
 }
 
 /**

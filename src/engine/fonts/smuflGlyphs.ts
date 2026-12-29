@@ -41,3 +41,20 @@ export function smuflGlyph(name: string): SmuflGlyph | null {
     centerX: row.length === 8 ? row[6] : advance / 2,
   }
 }
+
+/** Built on first use: character → glyph name, for {@link smuflGlyphByChar}. */
+let byChar: Map<string, string> | null = null
+
+/**
+ * The glyph a CHARACTER draws — for a SMuFL symbol stored inside WORDS (technique text, a tempo mark), where
+ * the model keeps the character, not the name (docs/plans/technique-text-plan.md T3). Null for a character the
+ * table has no row for — every ordinary letter.
+ */
+export function smuflGlyphByChar(char: string): SmuflGlyph | null {
+  if (!byChar) {
+    byChar = new Map()
+    for (const [name, row] of Object.entries(SMUFL_GLYPH_TABLE)) byChar.set(String.fromCodePoint(row[0]), name)
+  }
+  const name = byChar.get(char)
+  return name ? smuflGlyph(name) : null
+}

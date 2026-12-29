@@ -2,7 +2,7 @@
  * {@link smuflGlyph} — any SMuFL glyph by name, for the user's symbols (docs/plans/symbol-plan.md P1a).
  */
 import { describe, it, expect } from 'vitest'
-import { smuflGlyph } from './smuflGlyphs'
+import { smuflGlyphByChar, smuflGlyph } from './smuflGlyphs'
 import { SMUFL_GLYPH_TABLE } from './smuflGlyphTable'
 import { GLYPH_BOXES, GLYPH_CODEPOINTS, type GlyphName } from './bravuraMetrics'
 
@@ -37,3 +37,12 @@ describe('smuflGlyph', () => {
     }
   })
 })
+
+describe('smuflGlyphByChar', () => {
+  it('finds a glyph by the CHARACTER stored in words, and nothing for an ordinary letter', () => {
+    expect(smuflGlyphByChar('\uED62')?.char).toBe('\uED62') // csymAccidentalSharp
+    expect(smuflGlyphByChar('\uED62')?.box.down).toBeCloseTo(0.052, 3)
+    expect(smuflGlyphByChar('p')).toBeNull()
+  })
+})
+

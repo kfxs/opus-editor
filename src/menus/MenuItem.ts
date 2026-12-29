@@ -48,8 +48,9 @@
  *              text, so smaller than a dynamic and centred on the notehead, not the whole glyph.
  *   `italic` — the serif italic the score engraves expression text in (`dolce`, `sempre`).
  *   `bold`   — the upright bold serif the score engraves tempo text in (`Allegro`, `Moderato`).
+ *   `roman`  — the upright serif the score engraves technique text in (`pizz.`, `con sord.` — Gould p. 492).
  */
-type LabelFont = 'music' | 'note' | 'italic' | 'bold'
+type LabelFont = 'music' | 'note' | 'italic' | 'bold' | 'roman'
 
 /**
  * A row's text — or a function read as the row is PAINTED, for the row whose label IS its state.

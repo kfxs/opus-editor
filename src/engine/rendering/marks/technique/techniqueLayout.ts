@@ -20,10 +20,12 @@ import type { EngravedStave } from '../../engraved/EngravedStave'
 import type { ChordRest, Measure, TechniqueText } from '@/types/music'
 import { staffLineY } from '@/engine/engrave/staff/staffFrame'
 import type { RenderPass } from '../../RenderPass'
-import { drawTextRun } from '../../painter/glyphPainter'
+import { drawGlyph, drawTextRun } from '../../painter/glyphPainter'
+import { keepSpaces } from '../../painter/keepSpaces'
 import { staveFrame } from '../../staff/staveFrame'
 import { eventHeadPoint } from '../eventHead'
-import { techniqueTextFont } from './techniqueStyle'
+import { techniqueSymbolRaisePx, techniqueSymbolSizePt, techniqueTextFont } from './techniqueStyle'
+import { techniqueRuns } from './techniqueRuns'
 
 /** The staff line (on `InkBox`'s axis) a technique is drawn on before its row is known — the near line. */
 export function techniqueOriginLine(mark: TechniqueText): number {
@@ -54,9 +56,22 @@ export function drawTechniques(
     const y = staffLineY(frame, techniqueOriginLine(mark))
     ctx.openGroup('technique', mark.id)
     try {
-      drawTextRun(ctx, 'techniqueLayout.text', mark.text, x, y, techniqueTextFont())
+      drawTechniqueText(ctx, mark.text, x, y)
     } finally {
       ctx.closeGroup() // never leave the group open — everything after would nest inside it
     }
+  }
+}
+
+/**
+ * Draw a technique's string at (x, y), its baseline — the runs laid end to end, each answering how wide it
+ * was drawn: words in the `technique` row's face, each symbol in the music face at `techniqueSymbol`'s size,
+ * raised to stand on the words' baseline (`./techniqueStyle`).
+ */
+export function drawTechniqueText(ctx: RenderPass['context'], text: string, x: number, y: number): void {
+  for (const run of techniqueRuns(text)) {
+    x += run.kind === 'words'
+      ? drawTextRun(ctx, 'techniqueLayout.text', keepSpaces(run.text), x, y, techniqueTextFont())
+      : drawGlyph(ctx, 'techniqueLayout.glyph', run.glyph.char, x, y - techniqueSymbolRaisePx(run.glyph), techniqueSymbolSizePt())
   }
 }

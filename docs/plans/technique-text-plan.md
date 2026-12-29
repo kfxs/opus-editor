@@ -113,7 +113,18 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
   ⭐ Found in his check, and SHARED by all three text editors (expression, tempo, technique): an open box stayed
   put on screen through a zoom or a scroll. `DomTextEdit` now holds the box in the score's own coordinates and
   `reposition()`s it from the viewport's `onChange` (`e2e/textEditFollowsView.e2e.ts`, break-tested).
-- **T3 — the word menu.** Right-click / Menu key while editing: his column 1; then symbols if (c) says so.
+- **T3 — the word menu.** 🔨 BUILT 2026-12-29, his UI check owed. Right-click / Menu key while typing:
+  `menus/techniqueMenu` — his screenshot's 17 words (roman specimens), then `unis.`, ♮ ♯ ♭ (Ctrl+Num 7/8/9) 𝄪 𝄫
+  (SMuFL's chord-symbol cut), the note values (Ctrl+Num 1–6) and breve, the dot (Ctrl+Num .), ← (Ctrl+') → (Ctrl+¡),
+  the beamed pair, the bracketed triplet (Ctrl+3 a LABEL only — the browser's), `+` left-hand pizz. (Ctrl+Alt+Num 7).
+  ONE table for labels and keys (`techniqueSymbolKeys`). ⭐ The EXPRESSION's way, his steer: a symbol goes into
+  the box as an ATOMIC CHIP (`TechniqueTextSource.techniqueSymbolChipHtml` — a multi-codepoint symbol is one
+  token; Backspace takes it whole), sized and raised as `em` ratios; drawn by `techniqueRuns` — words in the text
+  face, each symbol in the music face at the new `techniqueSymbol` row (16 pt, the words' size = the SMuFL text-face
+  convention) standing on the words' baseline. `keepSpaces` moved to `painter/` (tempo + technique).
+  ⏭️ Owed his word: the screenshot's `⊥` (Ctrl+Alt+9), `⊤` (Ctrl+Alt+8), `ǂ` (Ctrl+Alt+plus) and the
+  notes-with-tremolo-strokes rows (their meaning is not in the screenshot); the accented letters and quotes /
+  dashes left to the OS keyboard, as the tempo menu does.
 - **T4 — the element.** Select, highlight, **double-click (or Enter) to re-edit the words** — moved here from T2:
   a press must HIT the mark, which is this phase's element module — drag (offset override), arrows, Delete, copy/paste,
   Properties panel, **X** flips above/below (§5 b).

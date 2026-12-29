@@ -24,6 +24,7 @@ import type { EngravedNote } from '../../engraved/EngravedNote'
 import type { EngravedStave } from '../../engraved/EngravedStave'
 import type { DrawContext } from '@/engine/paint/DrawContext'
 import { drawGlyph, drawTextRun, measureGlyph, measureTextRun, type TextRunFont } from '../../painter/glyphPainter'
+import { keepSpaces } from '../../painter/keepSpaces'
 import type { ChordRest, Fraction, Measure, NoteDuration, TempoMark } from '@/types/music'
 import { fracCompare, fracToNumber } from '@/utils/fraction'
 import { STAFF_SPACE_PX } from '@/engine/models/staffSize'
@@ -161,22 +162,6 @@ export function tempoTextRuns(text: string): TempoTextRun[] {
     : { text: keepSpaces(run.text!), tag: 'TempoLayout.text', font: tempoTextFont(), advance: measureTextRun('TempoLayout.text', keepSpaces(run.text!), tempoTextFont()).width })
 }
 
-/**
- * Spaces that SVG cannot swallow.
- *
- * A run is a fragment of the mark — `'Moderato '`, `' = 112'` — so its spaces are at the EDGES,
- * and SVG collapses leading/trailing whitespace in a `<text>` node. The word then paints hard
- * against the ♩ and the ♩ hard against the `=`, even though the layout advanced past the space
- * (our width is measured WITH it) — the mark looked right in the editor and wrong on the page.
- *
- * `xml:space="preserve"` is the documented cure and it did NOT work here, so we sidestep the
- * renderer's whitespace rules entirely: a non-breaking space is not whitespace to collapse. It is
- * the same width as the space it replaces, and the string on the page is unaffected — this is a
- * RENDER-time substitution only, never stored (the model keeps the plain spaces you typed).
- */
-function keepSpaces(text: string): string {
-  return text.replace(/ /g, '\u00A0') // U+00A0 NO-BREAK SPACE
-}
 
 /**
  * ⭐⭐ **THE X A MARK ANCHORS TO — Gould p. 183, and ⛔ NEVER the barline.**

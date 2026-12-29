@@ -46,7 +46,7 @@ const DURATIONS: ReadonlyArray<{ duration: NoteDuration; glyph: string }> = [
 
 /** The note glyphs keyed by duration, so a row can look its metronome specimen up by name. Built
  *  from {@link DURATIONS} so the two never drift; the glyph literals live there. */
-const NOTE_GLYPH = Object.fromEntries(DURATIONS.map(d => [d.duration, d.glyph])) as Record<NoteDuration, string>
+export const NOTE_GLYPH = Object.fromEntries(DURATIONS.map(d => [d.duration, d.glyph])) as Record<NoteDuration, string>
 
 /**
  * The Italian tempo vocabulary, Sibelius's own list (its column 1), verbatim and in its order — the

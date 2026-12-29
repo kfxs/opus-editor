@@ -173,6 +173,12 @@ const CSS = `
   font-style: italic;
   font-size: 1.15em;
 }
+/* Technique words (pizz., con sord.), set as the score sets them: upright ROMAN serif, the same
+   specimen-not-description reasoning (Gould p. 492: roman for technical instructions). */
+.menu-row-label-roman {
+  font-family: Academico, Georgia, "Times New Roman", Times, serif;
+  font-size: 1.15em;
+}
 /* Tempo words, set as the score sets them: upright bold serif, the same specimen-not-description
    reasoning as the italic above. The engraver draws tempo text bold (VexFlow's StaveTempo), and a
    row reading a word like Allegro in the thin UI sans would describe the mark rather than BE it. */

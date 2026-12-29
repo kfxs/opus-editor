@@ -1,6 +1,38 @@
 import type { MusicEngine } from '../../engine/MusicEngine'
 import { getTechniqueTextById } from '../../engine/models/techniqueTextOps'
-import type { EditableTextSource } from './TextEditController'
+import type { EditableTextSource, TextEditInsert, TextEditInsertion } from './TextEditController'
+import type { MenuItem } from '../../menus/MenuItem'
+import { buildTechniqueMenu, techniqueSymbolKeys } from '../../menus/techniqueMenu'
+import { techniqueRuns } from '../../engine/rendering/marks/technique/techniqueRuns'
+import {
+  techniqueSymbolRaisePx, techniqueSymbolSizePt, techniqueTextFont,
+} from '../../engine/rendering/marks/technique/techniqueStyle'
+import { drawnFontPx } from '../../engine/rendering/painter/drawnFontSize'
+import { smuflGlyphByChar } from '../../engine/fonts/smuflGlyphs'
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/**
+ * ⭐ **A symbol as an ATOMIC CHIP** — the expression editor's mechanism (`DynamicTextSource.glyphChipHtml`), for
+ * the same reasons: a `contenteditable="false"` span the caret cannot enter, so a symbol built from SEVERAL
+ * codepoints (the beamed pair, the bracketed triplet) is one token, and it reads back as its characters. Sized
+ * and raised as RATIOS of the box's font (`em`), so zoom stays decided in one place (`getFontCSS`): the
+ * `techniqueSymbol` row's size over the words', and the score's own raise onto the words' baseline
+ * (`techniqueStyle.techniqueSymbolRaisePx`) — so the box shows a ♩ standing on the line as the score does.
+ * `line-height: 0` for the expression chip's reason: an oversized inline box must not grow the line.
+ */
+export function techniqueSymbolChipHtml(chars: string): string {
+  const wordsPx = drawnFontPx(techniqueTextFont().sizePt)
+  const em = techniqueSymbolSizePt() / techniqueTextFont().sizePt
+  const raisePx = Math.max(0, ...[...chars].map(ch => {
+    const glyph = smuflGlyphByChar(ch)
+    return glyph ? techniqueSymbolRaisePx(glyph) : 0
+  }))
+  const raiseEm = Math.round((raisePx / wordsPx) * 1000) / 1000
+  return `<span contenteditable="false" style="font-size:${em}em;font-style:normal;line-height:0;position:relative;top:-${raiseEm}em">${escapeHtml(chars)}</span>`
+}
 
 /** Used only if the engraved mark cannot be measured (it always can in a real browser). */
 const FALLBACK_FONT = { family: 'Academico, serif', sizePx: 21.33, weight: 'normal', style: 'normal' }
@@ -11,8 +43,8 @@ const FALLBACK_FONT = { family: 'Academico, serif', sizePx: 21.33, weight: 'norm
  * read off the ENGRAVED mark while it is still drawn (snapshotted at construction — once
  * {@link hideOriginal} runs it is gone from the render), so they are true by construction.
  *
- * The mark IS its words: the box edits the whole string, and the commit writes it back verbatim.
- * ⏭️ No word menu and no Ctrl+number-pad symbols yet — T3.
+ * The mark IS its words: the box edits the whole string, and the commit writes it back verbatim — a symbol
+ * inside it (♯, ♩, an arrow) is a character too, drawn in the music face (`rendering/marks/technique/techniqueRuns`).
  */
 export class TechniqueTextSource implements EditableTextSource {
   readonly kind = 'technique' as const
@@ -87,8 +119,47 @@ export class TechniqueTextSource implements EditableTextSource {
     return this.seedText ?? getTechniqueTextById(this.engine.getScore(), this.targetId)?.text ?? ''
   }
 
+  /**
+   * The box's seed for a mark that holds SYMBOLS: each run of symbols as one chip, the words escaped with their
+   * spaces kept (NBSP — the box gives them back as spaces). Null for plain words or the blank Alt+T seed: the
+   * box then seeds as plain text. Its `textContent` is {@link getText}, so the commit reads the same string.
+   */
+  getSeedHtml(): string | null {
+    if (this.seedText !== undefined) return null
+    const text = getTechniqueTextById(this.engine.getScore(), this.targetId)?.text ?? ''
+    const runs = techniqueRuns(text)
+    if (!runs.some(r => r.kind === 'symbol')) return null
+    let html = ''
+    let symbols = ''
+    const flush = (): void => { if (symbols) html += techniqueSymbolChipHtml(symbols); symbols = '' }
+    for (const run of runs) {
+      if (run.kind === 'symbol') { symbols += run.glyph.char; continue }
+      flush()
+      html += escapeHtml(run.text).replace(/ /g, '\u00A0')
+    }
+    flush()
+    return html
+  }
+
   getScreenRect(): { x: number; y: number; width: number; height: number } {
     return this.screenRect
+  }
+
+  /** The word menu (`menus/techniqueMenu`, Sibelius's Technique words + symbols): every row a string at the caret. */
+  getContextMenu(insert: TextEditInsert): MenuItem[] {
+    return buildTechniqueMenu({ text: s => insert.text(s), symbol: chars => insert.html(techniqueSymbolChipHtml(chars)) })
+  }
+
+  /**
+   * The menu's keys, wired for real — the SAME table its labels echo (`techniqueSymbolKeys`): ♮ ♯ ♭ on
+   * Ctrl+Num 7/8/9, the note values on Ctrl+Num 1–6, the dot, the two arrows, `+` on Ctrl+Alt+Num 7. Each drops
+   * the SAME chip its row does — a symbol typed and one picked read back identically (the expression's rule).
+   */
+  getInsertions(): TextEditInsertion[] {
+    return techniqueSymbolKeys().map(s => ({
+      ...(s.code ? { code: s.code } : { key: s.key }), ctrl: true, ...(s.alt ? { alt: true } : {}),
+      html: techniqueSymbolChipHtml(s.char),
+    }))
   }
 
   getBaselineY(): number | undefined {

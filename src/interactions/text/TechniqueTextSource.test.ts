@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, type Mock } from 'vitest'
-import { TechniqueTextSource } from './TechniqueTextSource'
+import { TechniqueTextSource, techniqueSymbolChipHtml } from './TechniqueTextSource'
 import type { MusicEngine } from '../../engine/MusicEngine'
 import type { Score, TechniqueText } from '../../types/music'
 
@@ -79,4 +80,41 @@ describe('TechniqueTextSource', () => {
     expect(engine.technique.setText).not.toHaveBeenCalled()
     expect(render).not.toHaveBeenCalled()
   })
+
+  it('⭐ T3: a menu word goes in as TEXT; a symbol — from the menu or its key — as the SAME atomic chip', () => {
+    const { source } = sourceFor(pizz)
+    const text = vi.fn()
+    const html = vi.fn()
+    const rows = source.getContextMenu({ text, html })
+    const pick = (label: string) => { const r = rows.find(x => 'label' in x && x.label === label); if (r && 'onSelect' in r) r.onSelect() }
+    pick('arco')
+    pick('\uED62')
+    expect(text).toHaveBeenCalledWith('arco')
+    expect(html).toHaveBeenCalledWith(techniqueSymbolChipHtml('\uED62'))
+    const keys = source.getInsertions()
+    expect(keys.find(k => k.code === 'Numpad8' && !k.alt)).toMatchObject({ ctrl: true, html: techniqueSymbolChipHtml('\uED62') })
+    expect(keys.find(k => k.code === 'Numpad7' && k.alt)).toMatchObject({ ctrl: true, html: techniqueSymbolChipHtml('\uE633') })
+  })
+
+  it('a chip is atomic, reads back as its characters, and stands a hanging ♩ on the line (raised), not a ♯', () => {
+    const chip = techniqueSymbolChipHtml('\uECA5') // metNoteQuarterUp
+    expect(chip).toContain('contenteditable="false"')
+    const el = document.createElement('div')
+    el.innerHTML = chip
+    expect(el.textContent).toBe('\uECA5')
+    expect(chip).toMatch(/top:-0\.[1-9]/)
+    expect(techniqueSymbolChipHtml('\uED62')).toMatch(/top:-0(\.0\d*)?em/) // the ♯ is cut on the line
+  })
+
+  it('re-opening a mark with symbols seeds CHIPS — a symbol run as one; plain words seed as text', () => {
+    const triplet = '\uE1FE\uE1FF\uE200'
+    const withSymbols = sourceFor({ ...pizz, text: `pizz. ${triplet}` }).source
+    const el = document.createElement('div')
+    el.innerHTML = withSymbols.getSeedHtml()!
+    expect(el.querySelectorAll('span[contenteditable="false"]')).toHaveLength(1)
+    expect(el.textContent?.replace(/\u00A0/g, ' ')).toBe(`pizz. ${triplet}`)
+    expect(sourceFor(pizz).source.getSeedHtml()).toBeNull()
+    expect(sourceFor(pizz, true, '').source.getSeedHtml()).toBeNull()
+  })
 })
+

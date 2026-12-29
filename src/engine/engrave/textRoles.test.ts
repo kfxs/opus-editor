@@ -65,8 +65,9 @@ describe('a symbol inside words — the `baseline` row', () => {
     expect(TEXT_ROLES.tempoSymbol.baseline).toEqual({ rule: 'onWordsBaseline', offsetSpaces: 0 })
   })
 
-  it('no other role carries one — a dynamic’s letters are cut for a text line already', () => {
-    const others = (Object.keys(TEXT_ROLES) as TextRole[]).filter(role => role !== 'tempoSymbol')
+  it('only the symbols set INSIDE words carry one — a dynamic’s letters are cut for a text line already', () => {
+    expect(TEXT_ROLES.techniqueSymbol.baseline).toEqual({ rule: 'onWordsBaseline', offsetSpaces: 0 })
+    const others = (Object.keys(TEXT_ROLES) as TextRole[]).filter(role => role !== 'tempoSymbol' && role !== 'techniqueSymbol')
     expect(others.every(role => TEXT_ROLES[role].baseline === undefined)).toBe(true)
   })
 })
