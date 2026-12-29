@@ -2,13 +2,16 @@
  * TECHNIQUE TEXT (`pizz.`, `arco`) — words above (or below) a staff at an event (docs/plans/technique-text-plan.md
  * T4). Selected by its own id, since several may stand on one note — the symbol's arrangement (`./glyphMark`).
  *
- * A double-click re-opens its words in the inline box (the tempo's and the dynamic's gesture).
+ * A double-click re-opens its words in the inline box (the tempo's and the dynamic's gesture); a press that travels
+ * drags its ink (`../drags/techniqueText`); the arrows nudge it (`./techniqueTextKeys`).
  */
 import { dbg } from '@/utils/debug'
 import type { ClickableElementSpec } from './chain'
 import { ELEMENT_SELECTION_FILL } from '@/utils/selectionColors'
 import { paintTextMark } from './recolour'
 import { paintAnchorGuideLine } from './anchorGuideLine'
+import { TECHNIQUE_TEXT_KEYS } from './techniqueTextKeys'
+import { beginTechniqueDrag } from '../drags/techniqueText'
 
 /** How far outside its box a press still lands on it — the symbol's slack. */
 const PAD_PX = 3
@@ -33,7 +36,13 @@ export const TECHNIQUE_TEXT_ELEMENT: ClickableElementSpec = {
       return true
     }
     dbg(`✓ Technique selected | id:${at.id}`)
-    return deps.pick({ kind: 'techniqueText', id: at.id })
+    // Click = select; a press that travels drags its ink — armed inside `pick`, the order every mark uses:
+    // assignment, then arm, then repaint.
+    const id = at.id
+    return deps.pick(
+      { kind: 'techniqueText', id },
+      () => deps.arm(door => beginTechniqueDrag(door.host, id, { x, y }), event),
+    )
   },
   // ⭐ Its words, recoloured inside its OWN `<g>` (opened as `#<id>`), and the dotted ATTACHMENT GUIDE to its
   //   note — the symbol's, drawn from the two ends the render measured (`rendering/marks/technique/techniqueLayout`).
@@ -45,4 +54,5 @@ export const TECHNIQUE_TEXT_ELEMENT: ClickableElementSpec = {
     if (group) paintTextMark(ctx, group, ELEMENT_SELECTION_FILL, 'selected-technique')
     paintAnchorGuideLine(ctx)
   },
+  keys: TECHNIQUE_TEXT_KEYS,
 }

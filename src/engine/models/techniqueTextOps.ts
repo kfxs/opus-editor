@@ -12,10 +12,11 @@
  * ⚠️ Re-anchoring across a re-bar is NOT here — that is `rebarOps` (`captureBeatAnchors`), as for every
  * beat-anchored mark.
  */
-import type { Score, Measure, TechniqueText } from '@/types/music'
+import type { Score, Measure, TechniqueText, TechniqueOffsetOverride } from '@/types/music'
 import { v4 as uuidv4 } from 'uuid'
 import { fracCompare } from '@/utils/fraction'
-import { clearEngravingOverride } from './overrideOps'
+import { clearEngravingOverride, setEngravingOverride } from './overrideOps'
+import { engravingOverrideOf } from './engravingOverrides'
 
 /**
  * Add a technique at (`measureNumber`, `mark.beat`). `beat` must already be on a slot boundary. A fresh
@@ -108,4 +109,42 @@ export function techniqueTextMeasure(score: Score, id: string): Measure | null {
     if (measure.techniques?.some(t => t.id === id)) return measure
   }
   return null
+}
+
+/**
+ * Flip a technique to the other side of the staff — above ↔ below (the `x` key, T4b). Absent means ABOVE, so
+ * flipping back DELETES the field rather than writing `'above'`: one spelling per side. @returns false when there
+ * is no such mark.
+ */
+export function flipTechniquePlacement(score: Score, id: string): boolean {
+  const mark = getTechniqueTextById(score, id)
+  if (!mark) return false
+  if (mark.placement === 'below') delete mark.placement
+  else mark.placement = 'below'
+  return true
+}
+
+/** A technique's hand offset in staff spaces (`x` +right, `y` +down), or undefined when it has none. */
+export function techniqueOffsetOf(score: Score, id: string): TechniqueOffsetOverride | undefined {
+  return engravingOverrideOf(score, id, 'techniqueOffset') as TechniqueOffsetOverride | undefined
+}
+
+/**
+ * Set a technique's hand offset to exactly (`x`, `y`) staff spaces; (0, 0) CLEARS it — absent is the only spelling
+ * of "where the ladder put it". @returns false when there is no such technique.
+ */
+export function setTechniqueOffset(score: Score, id: string, x: number, y: number): boolean {
+  if (!getTechniqueTextById(score, id)) return false
+  if (x === 0 && y === 0) clearEngravingOverride(score, id, 'techniqueOffset')
+  else {
+    const next: TechniqueOffsetOverride = { kind: 'techniqueOffset', x, y }
+    setEngravingOverride(score, id, next)
+  }
+  return true
+}
+
+/** Add (`dx`, `dy`) staff spaces to a technique's hand offset — the arrows' and a drag's write. */
+export function nudgeTechniqueOffset(score: Score, id: string, dx: number, dy: number): boolean {
+  const now = techniqueOffsetOf(score, id)
+  return setTechniqueOffset(score, id, (now?.x ?? 0) + dx, (now?.y ?? 0) + dy)
 }

@@ -28,7 +28,7 @@ export type DragKind =
   | 'markEnd' | 'hairpinBody' | 'hairpinPiece' | 'ottavaBody' | 'pedalBody' | 'trillBody'
   | 'markGroup'
   | 'beamEnd' | 'beamBody'
-  | 'glyphMark'
+  | 'glyphMark' | 'techniqueText'
 
 export interface Gesture {
   kind: DragKind

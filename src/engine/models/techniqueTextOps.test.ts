@@ -5,8 +5,8 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { ScoreModel } from './ScoreModel'
 import {
-  addTechniqueText, addTechniqueTextToEvent, getTechniqueTextById, removeTechniqueText, setTechniqueText,
-  techniqueTextMeasure,
+  addTechniqueText, addTechniqueTextToEvent, flipTechniquePlacement, getTechniqueTextById, nudgeTechniqueOffset,
+  removeTechniqueText, setTechniqueOffset, setTechniqueText, techniqueOffsetOf, techniqueTextMeasure,
 } from './techniqueTextOps'
 import { setEngravingOverride } from './overrideOps'
 import { fracCreate as frac } from '@/utils/fraction'
@@ -90,4 +90,25 @@ describe('techniqueTextOps', () => {
       expect(addTechniqueTextToEvent(score, 'nope', 'pizz.')).toBeNull()
     })
   })
+
+  it('flips a mark to the other side and back — back to ABOVE deletes the field, one spelling per side', () => {
+    const t = addTechniqueText(score, 1, { text: 'pizz.', beat: frac(0, 1) })!
+    expect(flipTechniquePlacement(score, t.id)).toBe(true)
+    expect(t.placement).toBe('below')
+    expect(flipTechniquePlacement(score, t.id)).toBe(true)
+    expect('placement' in t).toBe(false)
+    expect(flipTechniquePlacement(score, 'nope')).toBe(false)
+  })
+
+  it('the hand offset: nudges accumulate, (0, 0) clears it, and a missing mark is refused', () => {
+    const t = addTechniqueText(score, 1, { text: 'pizz.', beat: frac(0, 1) })!
+    expect(nudgeTechniqueOffset(score, t.id, 0.5, -0.25)).toBe(true)
+    expect(nudgeTechniqueOffset(score, t.id, 0.5, 0)).toBe(true)
+    expect(techniqueOffsetOf(score, t.id)).toEqual({ kind: 'techniqueOffset', x: 1, y: -0.25 })
+    expect(setTechniqueOffset(score, t.id, 0, 0)).toBe(true)
+    expect(techniqueOffsetOf(score, t.id)).toBeUndefined()
+    expect(score.engravingOverrides?.[t.id]).toBeUndefined()
+    expect(setTechniqueOffset(score, 'nope', 1, 1)).toBe(false)
+  })
 })
+

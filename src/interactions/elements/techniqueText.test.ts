@@ -10,7 +10,8 @@ describe('TECHNIQUE_TEXT_ELEMENT.hit', () => {
     const registry = new ElementRegistry()
     registry.add({ type: 'techniqueText', id: 't1', measure: 1, staff: 0, bbox: { x: 100, y: 20, width: 40, height: 12 } })
     const deps = {
-      pick: vi.fn(() => true as const),
+      pick: vi.fn((_el: unknown, arm?: () => void) => { arm?.(); return true as const }),
+      arm: vi.fn(),
       isDoubleClick: vi.fn(() => double),
       openEditor: vi.fn(),
     }
@@ -25,7 +26,8 @@ describe('TECHNIQUE_TEXT_ELEMENT.hit', () => {
   it('selects the technique a press lands on — its box, a few pixels padded — by its own id', () => {
     const { hit, deps } = press(110, 25)
     expect(hit).toBe(true)
-    expect(deps.pick).toHaveBeenCalledWith({ kind: 'techniqueText', id: 't1' })
+    expect(deps.pick).toHaveBeenCalledWith({ kind: 'techniqueText', id: 't1' }, expect.any(Function))
+    expect(deps.arm).toHaveBeenCalled() // …arming its drag (T4b)
     expect(press(142, 34).hit).toBe(true) // inside the pad
   })
 

@@ -55,14 +55,16 @@ describe('ELEMENT_SPECS — the `keys` column', () => {
     // ⭐ The TUPLET joined 2026-09-25 (his ask): ↑/↓ nudge its bracket; like the tie it has no lane to re-anchor on.
     // ⭐ The BEAM joined 2026-09-28 (his ask): ↑/↓ push it; like the tie it has no lane to re-anchor on.
     // ⭐ The user's SYMBOL joined 2026-09-28 (symbol plan P4): the arrows nudge it; ⛔ no reanchor — it belongs to its event.
-    expect(answering).toEqual(['beamGroup', 'clef', 'dynamic', 'glyphMark', 'hairpin', 'ottava', 'pedal', 'slur', 'tempo', 'tie', 'trill', 'tuplet'])
+    // ⭐ TECHNIQUE TEXT joined 2026-12-29 (technique plan T4b): the symbol's row — nudge, reset; ⛔ no reanchor.
+    expect(answering).toEqual(['beamGroup', 'clef', 'dynamic', 'glyphMark', 'hairpin', 'ottava', 'pedal', 'slur', 'techniqueText', 'tempo', 'tie', 'trill', 'tuplet'])
   })
 
   it('⭐ …these MOVE THROUGH THE MUSIC on `Ctrl+Shift+←/→`, and these have handles for `Tab` to walk', () => {
     const having = (verb: 'reanchor' | 'cycle') =>
       Object.values(ELEMENT_SPECS).filter(spec => spec.keys?.[verb]).map(spec => spec.kind).sort()
     // Every kind that answers the arrows re-anchors too: two chords, two categories, one selection.
-    expect(having('reanchor')).toEqual(['clef', 'dynamic', 'hairpin', 'ottava', 'pedal', 'slur', 'tempo', 'trill'])
+    // ⭐ TECHNIQUE TEXT joined 2026-12-29 (his call: it moves through the music *"like the expression"*).
+    expect(having('reanchor')).toEqual(['clef', 'dynamic', 'hairpin', 'ottava', 'pedal', 'slur', 'techniqueText', 'tempo', 'trill'])
     // ⛔ A point mark has no handles: only the spans and the slur do.
     // ⭐ The BEAM joined 2026-09-28 (his ask): Tab walks its two end squares.
     expect(having('cycle')).toEqual(['beamGroup', 'hairpin', 'ottava', 'pedal', 'slur', 'trill'])

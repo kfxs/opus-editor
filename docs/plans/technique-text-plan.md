@@ -136,7 +136,16 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
     252→244 kinds, 1029→1000 lines — ceilings lowered); Enter is `editSelectedText`, asking technique then
     dynamic (App.ts). The commands module is `techniqueCommands` (the family's name, as `tempoCommands`).
     `e2e/techniqueSelect.e2e.ts` drives the real app.
-  - **T4b** — drag (offset override), arrows, **X** flips above/below (§5 b), Ctrl+Backspace resets.
+  - **T4b** 🔨 BUILT 2026-12-29, his check owed — a press that travels DRAGS it (`drags/techniqueText`), the ARROWS
+    nudge it (`elements/techniqueTextKeys`; plain fine, Ctrl coarse, refused off the page), **Ctrl+Backspace** resets,
+    **X** flips above/below (§5 b, a row in `state/flipSelection`). The hand offset is a `techniqueOffset` override
+    keyed by the id, riding ON the ladder's row (the symbol's arrangement), applied by the line pass. ⭐ It RE-ANCHORS *"like the expression"* (his call, 2026-12-29): ←/→ and a drag WALK
+    it through its lane's events (`walks/techniqueWalk` — the dynamic's port: the stop is the head's x, its own
+    staff AND voice), **Ctrl+Shift+←/→** moves it one event (`models/techniqueSlotOps` — the sideways nudge is
+    cleared, the lift kept, re-filed across a barline). ⭐ MANUAL MODE (his call, 2026-12-29): two techniques at
+    one beat are no longer stacked by the line pass — the second is given the first free row as its OFFSET when it is
+    made (`models/coLocatedOffset`), so Properties tells the truth and removing one moves nothing (the 2026-12-29
+    section of docs/plans/dynamics-line-and-hairpins-plan.md).
   - **T4c** — copy/paste, box (passage) selection — the `ink` row moves there — and the Properties panel.
 
 Each phase stops for his UI check.

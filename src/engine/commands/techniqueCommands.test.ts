@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { techniqueCommands } from './techniqueCommands'
 import { fakeCommandContext } from './fakeCommandContext'
 import { fracCreate } from '@/utils/fraction'
+import { techniqueRowSpaces } from '../rendering/marks/technique/techniqueStyle'
 
 /**
  * Subject: `./techniqueCommands` — what the commands add over `models/techniqueTextOps`: ONE undo
@@ -65,4 +66,41 @@ describe('techniqueCommands', () => {
     expect(cmds.setText(t.id, 'arco')).toBe(true)
     expect(ctx.log).toEqual(['mutate:Edit technique'])
   })
+
+  it('⭐ T4b: nudge / reset / flip — one undo entry each; reset DECLINES when never moved; a drag is one entry', () => {
+    const { ctx, cmds, n } = setup()
+    const t = cmds.add(n.id, 'pizz.')!
+    ctx.log.length = 0
+    expect(cmds.reset(t.id)).toBe(false)
+    expect(cmds.nudge(t.id, 0.25, 0)).toBe(true)
+    expect(cmds.offsetOf(t.id)).toEqual({ x: 0.25, y: 0 })
+    expect(cmds.reset(t.id)).toBe(true)
+    expect(cmds.offsetOf(t.id)).toEqual({ x: 0, y: 0 })
+    expect(cmds.flip(t.id)).toBe(true)
+    expect(cmds.previewOffset(t.id, 1, 1)).toBe(true)
+    cmds.commitDrag()
+    expect(ctx.log).toEqual(['mutate:Move technique', 'mutate:Reset technique position', 'mutate:Flip technique', 'dirty', 'previewed:Move technique'])
+  })
+
+  it('⛔ a nudge that would take the ink off the page is refused — no write, no entry', () => {
+    const { ctx, cmds, n } = setup()
+    const t = cmds.add(n.id, 'pizz.')!
+    ctx.log.length = 0
+    ctx.allow.page = false
+    expect(cmds.nudge(t.id, 50, 0)).toBe(false)
+    expect(cmds.offsetOf(t.id)).toEqual({ x: 0, y: 0 })
+    expect(ctx.log).toEqual([])
+  })
+
+  it('⭐ MANUAL mode: a second technique on one note is OFFSET one row UP when made — the first is untouched', () => {
+    const { cmds, n } = setup()
+    const a = cmds.add(n.id, 'pizz.')!
+    const b = cmds.placeForTyping(n.id, '…')!
+    expect(cmds.offsetOf(a.id)).toEqual({ x: 0, y: 0 })
+    expect(cmds.offsetOf(b.id).y).toBeCloseTo(-techniqueRowSpaces())
+    // Its partner's removal moves nothing: the offset is the mark's own.
+    cmds.remove(a.id)
+    expect(cmds.offsetOf(b.id).y).toBeCloseTo(-techniqueRowSpaces())
+  })
 })
+

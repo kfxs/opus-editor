@@ -93,3 +93,10 @@ export const TECHNIQUE_LINE: Clearance = {
 /** Between two techniques at one beat, ink to ink — the symbols' 0.4 (`glyphMarkStyle`), for one rule of
  *  stacking above a note. Gould stacks combined instructions (p. 493) and gives no gap. */
 export const TECHNIQUE_STACK_GAP = 0.4
+
+/** How tall one ROW of technique text is, in staff spaces — the words' ink plus the gap: what a new technique is
+ *  offset by to clear one already at its beat (manual mode, `models/coLocatedOffset`). */
+export function techniqueRowSpaces(): number {
+  const ink = techniqueInk()
+  return ink.above + ink.below + TECHNIQUE_STACK_GAP
+}

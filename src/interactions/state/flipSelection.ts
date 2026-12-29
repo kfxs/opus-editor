@@ -32,7 +32,8 @@ import type { EditorState, SelectedElement } from './EditorState'
 import { selectedArticulationNoteIds, selectedNoteIds } from './selection'
 
 /** The kinds `x` answers for — every other member of {@link SelectedElement} has no two sides. */
-type FlippableKind = 'slur' | 'hairpin' | 'dynamic' | 'trill' | 'ottava' | 'tie' | 'tuplet' | 'beamGroup' | 'glyphMark'
+type FlippableKind =
+  | 'slur' | 'hairpin' | 'dynamic' | 'trill' | 'ottava' | 'tie' | 'tuplet' | 'beamGroup' | 'glyphMark' | 'techniqueText'
 
 /**
  * ONE ROW PER FLIPPABLE ELEMENT. A new kind that can be turned around adds a row here and nothing
@@ -92,6 +93,8 @@ const FLIP_ELEMENT: {
   beamGroup: (engine, el) => { engine.flipStemDirection(el.noteId) },
   // ⭐ A user SYMBOL flips SIDE — above the staff ↔ below it (docs/plans/symbol-plan.md P3).
   glyphMark: (engine, el) => { engine.glyphMark.flip(el.id) },
+  // ⭐ TECHNIQUE TEXT flips side too — always above to start, the user decides (his call, technique plan §5 b).
+  techniqueText: (engine, el) => { engine.technique.flip(el.id) },
 }
 
 /**

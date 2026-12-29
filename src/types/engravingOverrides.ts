@@ -576,6 +576,17 @@ export interface GlyphMarkOffsetOverride extends EngravingOverride {
 }
 
 /**
+ * ⭐ TECHNIQUE TEXT's hand offset (docs/plans/technique-text-plan.md T4b) — the symbol's override for a technique:
+ * staff-spaces, `x` +right, `y` **+down (screen)**, keyed by the technique's id, measured FROM the row the ladder
+ * gave it (`rendering/marks/technique/techniqueLinePass`) — an adjustment, never a position.
+ */
+export interface TechniqueOffsetOverride extends EngravingOverride {
+  kind: 'techniqueOffset'
+  x: number
+  y: number
+}
+
+/**
  * Client #13: the same free positional nudge for a **TEMPO MARK** (his ask, 2026-08-19) — the
  * ←→↑↓ / Ctrl+arrow fine-positioning, in **staff-spaces**, anchor-relative, `x` +right and `y`
  * +down (screen). {@link DynamicOffsetOverride}'s twin, element-id-keyed the same way.

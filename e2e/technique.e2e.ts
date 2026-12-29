@@ -144,3 +144,25 @@ test('⭐ while one technique of a stack is being typed in, the others KEEP thei
   })
   expect(Math.abs(out.during - out.before), 'the upper technique did not slide down into the box').toBeLessThan(0.5)
 })
+
+test('⭐ T4b: a hand nudge moves the words by its staff spaces; X puts them BELOW the staff', async ({ score }) => {
+  const out = await score.evaluate(async () => {
+    const h = window.__h
+    const n = h.engine.addNoteAtBeat({ step: 'G', octave: 4, duration: 'q', measure: 1, beat: h.frac(0, 1) })!
+    const t = h.engine.technique.add(n.id, 'pizz.')!
+    await h.render()
+    const at = () => h.placed('g.technique text')[0]
+    const before = at()
+    h.engine.technique.nudge(t.id, 1, -0.5) // 1 space right, half a space UP
+    await h.render()
+    const nudged = at()
+    h.engine.technique.reset(t.id)
+    h.engine.technique.flip(t.id)
+    await h.render()
+    const st = h.staves()[0]
+    return { before, nudged, flipped: at(), bottom: st.bottom, space: (st.bottom - st.top) / 4 }
+  })
+  expect(out.nudged.x - out.before.x).toBeCloseTo(out.space, 1)
+  expect(out.nudged.y - out.before.y).toBeCloseTo(-out.space / 2, 1)
+  expect(out.flipped.y, 'flipped: its baseline is below the bottom line').toBeGreaterThan(out.bottom)
+})

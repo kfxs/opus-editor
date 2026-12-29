@@ -1,7 +1,7 @@
 /**
  * ⭐ **TECHNIQUE TEXT JOINS THE LADDER** — the post-measure pass that moves every technique from the
- * origin `./techniqueLayout` drew it at onto its row, stacking several at one beat outward in the order
- * added (docs/plans/technique-text-plan.md T1). `glyphMarks/glyphMarkLinePass`'s twin, and a TRANSLATE
+ * origin `./techniqueLayout` drew it at onto its row — each one ALONE: two at one beat are kept apart by the second's OFFSET, written when it was
+ * made (manual mode, `models/coLocatedOffset`), ⛔ not by a stack laid out here (docs/plans/technique-text-plan.md T1). `glyphMarks/glyphMarkLinePass`'s twin, and a TRANSLATE
  * for that pass's reason: a row is a fact about the SYSTEM, so it runs over every measure, drawn or
  * reused, and the write is idempotent (the transform is SET, never added).
  *
@@ -29,6 +29,7 @@ import { fracToNumber } from '@/utils/fraction'
 import { bandOver, markBand, measureStartOffsets } from '@/engine/layout/outsideStaffBand'
 import { glyphMarkStackBaselines } from '@/engine/layout/glyphMarkStack'
 import { staffTechniques } from '@/engine/models/staffContent'
+import { techniqueOffsetOf } from '@/engine/models/techniqueTextOps'
 import { fracAdd, fracCompare } from '@/utils/fraction'
 import type { RenderPass } from '../../RenderPass'
 import { staveFrame } from '../../staff/staveFrame'
@@ -49,7 +50,8 @@ interface TechniqueLinePlacement {
 }
 
 /**
- * The move the pass last wrote on a technique — `"dy"` in local px — kept ON the element so a reused bar (whose
+ * The move the pass last wrote on a technique — `"dx,dy"` in local px, its row's lift plus its hand offset — kept ON
+ * the element so a reused bar (whose
  * group and registry box both still carry the old move) is moved by the CHANGE, never twice (the symbol pass's
  * `data-glyph-mark-move`, and for its reason).
  */
@@ -114,20 +116,31 @@ export function placeTechniquesOnLine(
       const taken = bandOver(pass.occupiedBands, placement.line, staffId, stack.side, at, to, firstId)
       // Each mark's OWN ink — a symbol inside it may rise above any letter (`techniqueMarkInk`).
       const inks = stack.marks.map(m => techniqueMarkInk(m.text))
-      const baselines = glyphMarkStackBaselines(
-        mergeInkBands(music, taken), stack.side, inks, TECHNIQUE_LINE, TECHNIQUE_STACK_GAP)
+      // ⭐⭐ MANUAL MODE (his call, 2026-12-29 — `models/coLocatedOffset`): every mark stands where it would ALONE,
+      //   ⛔ the stack is not laid out here. A collision was answered once, when the mark was made, by giving it the
+      //   first free row as its OFFSET (`commands/techniqueCommands`) — so the offset Properties shows is the truth,
+      //   and deleting or moving one technique never moves another.
+      const band = mergeInkBands(music, taken)
+      const baselines = inks.map(ink => glyphMarkStackBaselines(band, stack.side, [ink], TECHNIQUE_LINE, TECHNIQUE_STACK_GAP)[0])
 
       stack.marks.forEach((mark, i) => {
+        // ⭐ The hand offset (T4b) rides ON the row, in staff spaces — the symbol's arrangement: the stack is laid
+        //   out from the rows alone, so nudging one technique never moves its neighbours.
+        const offset = techniqueOffsetOf(pass.score, mark.id)
+        const ox = offset?.x ?? 0
+        const oy = offset?.y ?? 0
         const el = els[i]
         if (el) {
-          const dy = staffSpacesToPixels(baselines[i] - techniqueOriginLine(mark), frame)
-          const was = Number(el.getAttribute(MOVE_ATTR)) || 0
-          el.setAttribute(MOVE_ATTR, String(dy))
-          el.setAttribute('transform', `translate(0, ${dy})`)
-          pass.elementRegistry.withScale(placement.scale, () => pass.elementRegistry.shiftById(mark.id, 0, dy - was))
+          const dx = staffSpacesToPixels(ox, frame)
+          const dy = staffSpacesToPixels(baselines[i] + oy - techniqueOriginLine(mark), frame)
+          const [wasX, wasY] = (el.getAttribute(MOVE_ATTR) ?? '0,0').split(',').map(n => Number(n) || 0)
+          el.setAttribute(MOVE_ATTR, `${dx},${dy}`)
+          el.setAttribute('transform', `translate(${dx}, ${dy})`)
+          pass.elementRegistry.withScale(placement.scale, () => pass.elementRegistry.shiftById(mark.id, dx - wasX, dy - wasY))
         }
+        // What it TAKES is where it ends up — its row plus its vertical nudge.
         pass.occupiedBands.push({
-          line: placement.line, staffId, side: stack.side, from: at, to, band: markBand(baselines[i], inks[i]),
+          line: placement.line, staffId, side: stack.side, from: at, to, band: markBand(baselines[i] + oy, inks[i]),
         })
       })
     }
