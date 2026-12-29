@@ -29,7 +29,8 @@
  *
  * ## The pitch half
  *
- * The cursor gives a diatonic position — a LETTER — and its alteration is whatever is in force
+ * The cursor gives a diatonic position — a LETTER, read on the note's OWN staff (its bar, its clef) and
+ * stopping at the registry's A0…C8 clamp — and its alteration is whatever is in force
  * there: the bar's running accidental, else the KEY (`entryAlteration`, the rule click entry and
  * the arrow keys read). Without it, dragging a note in G major lands an F♮ wearing a natural nobody
  * asked for. ⚠️ Each change of pitch is written through `updateNote` as it happens — its own undo
@@ -43,7 +44,6 @@ import type { MusicEngine } from '../../engine/MusicEngine'
 import type { Fraction, Note } from '../../types/music'
 import { dbg } from '../../utils/debug'
 import { staffOf } from '../../utils/lanes'
-import { measureCapacityQuarters } from '../../utils/measureCapacity'
 import { formatPitch } from '../../utils/pitchSpelling'
 import { samePitch } from '../../utils/pitchOrder'
 import type { EditorState } from '../state/EditorState'
@@ -134,10 +134,13 @@ export function beginNoteDrag(
   const dragPitch = (eng: MusicEngine, id: string, mx: number, my: number): void => {
     const note = eng.getNote(id)
     if (!note || note.isRest) return
-    const measure = eng.getScore().measures.find(m => m.number === note.measure)
-    if (!measure) return
-    const position = eng.pixelToPosition({ x: mx, y: my }, measureCapacityQuarters(measure))
-    const { step, octave } = position.spelling
+    // ⭐ Read against the note's OWN bar and staff, ⛔ never `pixelToPosition`: that is the ENTRY
+    // lookup, which re-decides the staff and the bar from the pointer — so a pointer nearer the staff
+    // below (or the next system) was read in THEIR frame, and a drag past the bottom jumped back up
+    // (A0 → G6). A drag never changes a note's staff or bar; the registry's A0…C8 clamp is the stop.
+    const spelling = eng.getElementRegistry().pixelYToPitch(my, note.measure, mx, staffOf(note))
+    if (!spelling) return
+    const { step, octave } = spelling
     const alteration = entryAlteration(
       eng.getScore(), { measure: note.measure, beat: note.beat, staff: note.staff }, step, octave)
     const from = { step: note.step!, alteration: note.alteration, octave: note.octave! }

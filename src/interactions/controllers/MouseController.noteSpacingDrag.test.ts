@@ -69,6 +69,7 @@ describe('note/rest drag — axis decision', () => {
       staffIndexAtY: () => 0,
       getStaffGeometry: () => ({ lineSpacing: 10, noteStartX: 50 }),
       noteOrRestHitDistance: () => 0,
+      pixelYToPitch: () => ({ step: 'E', octave: 4 }),
     }
 
     engine = {
@@ -76,7 +77,6 @@ describe('note/rest drag — axis decision', () => {
       getNote: vi.fn(() => note),
       getScore: scoreWithNote,
       pixelToMeasure: vi.fn(() => 1),
-      pixelToPosition: vi.fn(() => ({ measure: 1, beat: 1, spelling: { step: 'E', octave: 4 } })),
       updateNote: vi.fn(),
       // The spacing address of the grabbed note — its own column here; a fanned member's own beat
       // in the app (docs/plans/note-spacing-plan.md §7).
@@ -243,13 +243,13 @@ describe('note/rest drag — release', () => {
       findClosestNoteOrRest: () => NOTE_EL, getTupletAt: () => null, hitsNoteOrRestBody: () => true,
       getByType: () => [], getByMeasure: () => [], getTupletById: () => null, staffIndexAtY: () => 0,
       getStaffGeometry: () => ({ lineSpacing: 10, noteStartX: 50 }), noteOrRestHitDistance: () => 0,
+      pixelYToPitch: () => ({ step: 'E', octave: 4 }),
     }
     engine = {
       getElementRegistry: () => registry,
       getNote: vi.fn(() => ({ id: 'n1', measure: 1, beat: frac(1, 1), staff: 0, step: 'C', octave: 4 })),
       getScore: scoreWithNote,
       pixelToMeasure: vi.fn(() => 1),
-      pixelToPosition: vi.fn(() => ({ measure: 1, beat: 1, spelling: { step: 'E', octave: 4 } })),
       updateNote: vi.fn(),
       spacingColumnOf: vi.fn(() => ({ measure: 1, beat: frac(1, 1), memberIndex: 0 })),
       noteSpacingRoom: vi.fn(() => 2), getNoteSpacing: vi.fn(() => 0),
