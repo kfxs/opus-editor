@@ -181,6 +181,11 @@ constant `16·z` of non-scrollable margin, which is negligible and harmless.
   content point under `focal` (a viewport-relative screen point) stays put:
   `newScroll = (focal + oldScroll) × (newZoom / oldZoom) − focal`, then clamp. Pure math; the focal
   point for keys is the viewport center, for the wheel it's the cursor.
+  ⚠️ **Not exact on the page — corrected 2026-12-29.** That rule assumes everything in the scroller grows
+  with the zoom; the desk's margins round the page do not, so the focal point drifted by margin × (ratio − 1)
+  — measured ~112 px UP per Ctrl+wheel step. `ViewportHost.zoomHolding` now measures the focal point on the
+  zoom layer before and after and corrects the scroll by what is left over (true whatever the margins are;
+  skipped without real layout, so the model's unit tests are unchanged). Measured after: < 1 px.
 - `ensureVisible(rect)` multiplies `rect` by `this.zoom` (§5.2).
 - Co-located unit tests: clamping, focal-point invariance (the focal content point is stationary
   across a zoom), scroll rescale, ladder snapping helper. No DOM.

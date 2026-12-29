@@ -141,6 +141,10 @@ export interface TextEditDom {
   /** The overlay's current text (trimmed). Valid between mount and unmount. */
   getText(): string
   unmount(): void
+  /** The view zoomed or scrolled: keep the box over its mark. Absent ⇒ the box stays where it opened. */
+  reposition?(): void
+  /** Where a zoom should hold still while the box is open, in viewport pixels. Absent ⇒ no opinion. */
+  getFocusPoint?(): { x: number; y: number } | null
 }
 
 /**
@@ -195,6 +199,20 @@ export class TextEditController {
       onEscape: () => this.escape(),
       onResize: source.onTextResized ? (w) => source.onTextResized!(w) : undefined,
     })
+  }
+
+  /**
+   * ⭐ **While an edit is open, a zoom holds the BOX still** (his ask, 2026-12-29: *"the zoom should be focus on
+   * the edit text so we dont lost focus"*) — the point the app's Ctrl+wheel zooms about, in viewport pixels.
+   * Null when no edit is open: the zoom keeps its own focal point (the pointer).
+   */
+  zoomFocus(): { x: number; y: number } | null {
+    return this.source ? this.dom.getFocusPoint?.() ?? null : null
+  }
+
+  /** The view zoomed or scrolled while an edit is open — the box follows its mark (the DOM layer's job). */
+  reposition(): void {
+    if (this.source) this.dom.reposition?.()
   }
 
   /** Commit the current text (Enter / click-away). Closes, then writes — the model

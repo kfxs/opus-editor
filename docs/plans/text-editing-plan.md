@@ -181,6 +181,15 @@ Click-away-to-commit fires a canvas `click` after the overlay closes. Two defens
   **forward** (`getScreenCTM()`, no inverse) to map the bbox's SVG corner → screen px, and position the
   overlay `fixed` at those client coords. This is scroll/zoom-correct for free. Width can grow with
   content; anchor by the mark's left/baseline.
+  ⚠️ **Correct at OPEN only — corrected 2026-12-29.** The rect is measured once, so a zoom or a scroll
+  WHILE the box was open left it where it opened while the score moved away under it (his report — the same
+  for expression, tempo and technique). Now `DomTextEdit` keeps the box's top-left in the score SVG's own
+  coordinates (through its inverse screen CTM at mount) and `reposition()`s it — position, font, line height
+  and caret scaled by the zoom's change — on the viewport's `onChange` (`App.onViewChange`) and on ANY scroll
+  (a capture listener: the page scrolling moves the score too). It is CLIPPED to the score's viewport
+  (`clip-path`), so a mark scrolled out of the score shows no box over the shell, and the caret hides there.
+  And a Ctrl+wheel zoom while typing holds the BOX still, not the pointer (`TextEditController.zoomFocus`).
+  `e2e/textEditFollowsView.e2e.ts` drives the real app; each part was break-tested.
 - **Font:** copy `font-family`, `font-size`, `font-style: italic`, and `color` from the annotation's
   resolved `fontInfo` so the typed glyphs match the engraving.
 - **Hide the original — by NOT rendering it (implemented).** CSS-hiding the annotation group proved

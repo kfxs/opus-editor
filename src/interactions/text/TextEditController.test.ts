@@ -14,6 +14,9 @@ class FakeDom implements TextEditDom {
   }
   getText(): string { return this.text }
   unmount(): void { this.mounted = false }
+  repositioned = 0
+  reposition(): void { this.repositioned++ }
+  getFocusPoint(): { x: number; y: number } | null { return this.mounted ? { x: 10, y: 20 } : null }
   // test helpers
   type(t: string): void { this.text = t }
   fireCommit(): void { this.opts?.onCommit() }
@@ -49,6 +52,27 @@ describe('TextEditController', () => {
     state = createEditorState()
     dom = new FakeDom()
     ctrl = new TextEditController(state, dom)
+  })
+
+  it('⭐ a zoom or scroll moves the box ONLY while an edit is open (his report, 2026-12-29)', () => {
+    ctrl.reposition()
+    expect(dom.repositioned).toBe(0)
+    ctrl.open(makeSource())
+    ctrl.reposition()
+    expect(dom.repositioned).toBe(1)
+    dom.type('x')
+    dom.fireCommit()
+    ctrl.reposition()
+    expect(dom.repositioned).toBe(1)
+  })
+
+  it('⭐ while an edit is open a zoom holds the BOX; with none it has no opinion (the pointer keeps it)', () => {
+    expect(ctrl.zoomFocus()).toBeNull()
+    ctrl.open(makeSource())
+    expect(ctrl.zoomFocus()).toEqual({ x: 10, y: 20 })
+    dom.type('x')
+    dom.fireCommit()
+    expect(ctrl.zoomFocus()).toBeNull()
   })
 
   it('open seeds the overlay, hides the original, and sets editingText', () => {

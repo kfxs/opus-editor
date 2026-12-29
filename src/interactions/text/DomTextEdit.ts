@@ -55,9 +55,30 @@ export class DomTextEdit implements TextEditDom {
    * @param isMenuOpen whether that menu is currently up. Required for the keyboard to work: while a
    *   menu is open it OWNS Enter, Escape and the arrows, and this box must keep its hands off them.
    */
+  /**
+   * Where the box was put, held in the SCORE's own coordinates — its top-left through the score SVG's
+   * inverse screen transform at mount — with the font, line and caret sizes and the scale they were
+   * measured at. ⭐ What lets {@link reposition} keep the box on its mark when the view zooms or scrolls.
+   * Null without a score SVG to anchor to (unit tests, no getter).
+   */
+  private anchor: {
+    at: DOMPoint; scale: number; fontPx: number; linePx: number; caretPx: number
+  } | null = null
+
+  /**
+   * @param openMenu opens the word menu; omit and the gesture stays the browser's.
+   * @param isMenuOpen whether that menu is currently up. Required for the keyboard to work: while a
+   *   menu is open it OWNS Enter, Escape and the arrows, and this box must keep its hands off them.
+   * @param getScoreSvg the score's `<svg>`, so the box can follow it on a zoom or a scroll
+   *   ({@link reposition}); omit and the box stays where it opened.
+   * @param getViewport the score's scrolling window — the box is CLIPPED to it, so a mark scrolled out of
+   *   the score shows no box over the rest of the page ({@link clipToViewport}); omit and nothing is clipped.
+   */
   constructor(
     private openMenu?: MenuOpener,
     private isMenuOpen?: () => boolean,
+    private getScoreSvg?: () => SVGSVGElement | null,
+    private getViewport?: () => HTMLElement | null,
   ) {}
 
   mount(opts: TextEditMountOptions): void {
@@ -138,6 +159,16 @@ export class DomTextEdit implements TextEditDom {
     // something to keep correcting.
     if (opts.baselineY !== undefined) this.alignBaseline(el, opts.baselineY)
 
+    // ⭐ Remember where it landed IN THE SCORE, after the baseline slide, so a zoom or a scroll can put it
+    //   back over its mark ({@link reposition}). His report, 2026-12-29: the box stayed put on screen while
+    //   the score zoomed and scrolled away under it — the same for expression, tempo and technique.
+    this.anchor = this.anchorInScore(el)
+    // …and ANY scroll moves the score on screen, not only the score's own scroller (which the app reports
+    // through the viewport's `onChange`): his second report, the same day — scrolling the PAGE left the box
+    // behind. Capture phase on the document hears every scrolling ancestor and the window alike.
+    if (this.anchor) document.addEventListener('scroll', this.onAnyScroll, { capture: true, passive: true })
+    this.clipToViewport()
+
     // Focus + place the caret at the end on the next frame: doing it synchronously
     // inside the opening mousedown can race with the browser's own focus handling.
     // By the next frame the click sequence is done, so focus sticks. The text is NOT
@@ -153,6 +184,76 @@ export class DomTextEdit implements TextEditDom {
     return (this.el?.textContent ?? '').trim()
   }
 
+  /** The box's top-left in the score SVG's own coordinates, and the sizes at the scale it opened at. */
+  private anchorInScore(el: HTMLElement): DomTextEdit['anchor'] {
+    const svg = this.getScoreSvg?.()
+    const ctm = svg?.getScreenCTM?.()
+    if (!ctm || typeof DOMPoint !== 'function' || !ctm.a) return null
+    const at = new DOMPoint(parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0).matrixTransform(ctm.inverse())
+    const fontPx = parseFloat(getComputedStyle(el).fontSize) || 0
+    return { at, scale: ctm.a, fontPx, linePx: this.caretCapPx, caretPx: this.caretCapPx }
+  }
+
+  private onAnyScroll = (): void => { this.reposition() }
+
+  /**
+   * The point a zoom should hold still while the box is open — the START of the typed text (its left edge,
+   * half-way down), in viewport pixels. The left edge, not the centre: the text grows to the right as you type.
+   */
+  getFocusPoint(): { x: number; y: number } | null {
+    if (!this.el) return null
+    const r = this.el.getBoundingClientRect()
+    return { x: r.left, y: r.top + r.height / 2 }
+  }
+
+  /**
+   * ⭐ **The view moved — zoom or scroll — so put the box back over its mark.** Its top-left goes through the
+   * score SVG's CURRENT screen transform, and every size scales by how far the zoom moved since the box
+   * opened (the box is `position: fixed`, outside the zoomed layer, so nothing scales it for us). The
+   * glyph chips inside a dynamic's box are sized in `em`, so they follow the font.
+   */
+  reposition(): void {
+    const el = this.el
+    const anchor = this.anchor
+    const ctm = this.getScoreSvg?.()?.getScreenCTM?.()
+    if (!el || !anchor || !ctm || !ctm.a) return
+    const p = anchor.at.matrixTransform(ctm)
+    const k = ctm.a / anchor.scale
+    el.style.left = `${p.x}px`
+    el.style.top = `${p.y}px`
+    if (anchor.fontPx > 0) el.style.fontSize = `${anchor.fontPx * k}px`
+    if (anchor.linePx > 0) el.style.lineHeight = `${anchor.linePx * k}px`
+    this.caretCapPx = anchor.caretPx * k
+    this.clipToViewport()
+    this.syncCaret()
+  }
+
+  /**
+   * ⭐ **Show the box only where the score is shown** — his report, 2026-12-29: a box following a mark that had
+   * scrolled out of the score floated over the shell's toolbar. The box is `fixed` on the page, so the score's
+   * `overflow` cannot clip it; a `clip-path` cut to the viewport's rectangle does the same job.
+   */
+  private clipToViewport(): void {
+    const el = this.el
+    const vp = this.getViewport?.()
+    if (!el || !vp) return
+    const v = vp.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    const top = Math.max(0, v.top - r.top)
+    const right = Math.max(0, r.right - v.right)
+    const bottom = Math.max(0, r.bottom - v.bottom)
+    const left = Math.max(0, v.left - r.left)
+    el.style.clipPath = top || right || bottom || left ? `inset(${top}px ${right}px ${bottom}px ${left}px)` : ''
+  }
+
+  /** Whether a caret at this spot is inside the score's viewport (no viewport ⇒ always). */
+  private inViewport(spot: { left: number; top: number; height: number }): boolean {
+    const vp = this.getViewport?.()
+    if (!vp) return true
+    const v = vp.getBoundingClientRect()
+    return spot.left >= v.left && spot.left <= v.right && spot.top >= v.top && spot.top + spot.height <= v.bottom
+  }
+
   unmount(): void {
     const el = this.el
     if (el) {
@@ -164,9 +265,11 @@ export class DomTextEdit implements TextEditDom {
     document.removeEventListener('contextmenu', this.onContextMenu, true)
     document.removeEventListener('mousedown', this.onDocPointerDown, true)
     document.removeEventListener('selectionchange', this.syncCaret)
+    document.removeEventListener('scroll', this.onAnyScroll, { capture: true })
     this.caretEl?.remove()
     this.caretEl = null
     this.caretCapPx = 0
+    this.anchor = null
     this.el = null
     this.opts = null
     this.savedRange = null
@@ -257,7 +360,8 @@ export class DomTextEdit implements TextEditDom {
     }
 
     const spot = this.caretRect(range, el)
-    if (!spot) {
+    // …and no caret where the score is not shown — the box is clipped there ({@link clipToViewport}).
+    if (!spot || !this.inViewport(spot)) {
       caret.style.display = 'none'
       return
     }

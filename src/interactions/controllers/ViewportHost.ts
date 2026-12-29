@@ -279,6 +279,35 @@ export function createViewportHost(
     observedSvg = null
   }
 
+  /**
+   * ⭐ **Zoom, and keep the score point under `focal` exactly where it was on screen.** The model's own rule
+   * (`newScroll = (focal + scroll) × ratio − focal`) assumes everything in the scroller grows with the zoom —
+   * but the desk round the page has margins that do NOT, so the point drifted by margin × (ratio − 1): measured
+   * 2026-12-29 at ~112 px UP per wheel step, under the pointer and under an open text box alike (his ask: a zoom
+   * while typing must hold the words still). So the point is MEASURED on the zoom layer before and after, and
+   * the scroll corrected by what is left over — true whatever the margins are.
+   * ⚠️ Only with real layout: in jsdom every rect is 0×0 and the correction would invent a scroll.
+   */
+  function zoomHolding(focal: Point, zoom: () => void): void {
+    const layer = zoomLayerEl()
+    const vp = viewportEl()
+    const z0 = model.getZoom()
+    const before = layer?.getBoundingClientRect()
+    zoom()
+    applyZoom()
+    if (!layer || !vp || !before || before.width === 0) return
+    const v = vp.getBoundingClientRect()
+    const client = { x: v.left + focal.x, y: v.top + focal.y }
+    const point = { x: (client.x - before.left) / z0, y: (client.y - before.top) / z0 }
+    const after = layer.getBoundingClientRect()
+    const z1 = model.getZoom()
+    const dx = after.left + point.x * z1 - client.x
+    const dy = after.top + point.y * z1 - client.y
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return
+    model.scrollBy(dx, dy)
+    applyScrollToElement()
+  }
+
   // No "wait for the element to appear" dance: the app builds its DOM before it calls attach(),
   // where a Vue component had to survive a render pass in which the refs were still null.
   return {
@@ -321,12 +350,10 @@ export function createViewportHost(
       applyZoom()
     },
     zoomAt(factor, focal) {
-      model.zoomAt(factor, focal)
-      applyZoom()
+      zoomHolding(focal, () => model.zoomAt(factor, focal))
     },
     zoomToStop(dir, focal) {
-      model.zoomToStop(dir, focal)
-      applyZoom()
+      zoomHolding(focal, () => model.zoomToStop(dir, focal))
     },
   }
 }

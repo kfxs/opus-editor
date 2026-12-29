@@ -296,6 +296,9 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   enableGlyphOutlines(() => renderer.renderScore())
 
   // ViewportModel ⇄ DOM scroll wiring — the only DOM-aware viewport piece.
+  /** Bound once the text editor exists, below. ⚠️ A late binding, ⛔ not a direct `textEdit` call: the viewport
+   *  reports its first change BEFORE that `const` is initialised, and reading it there throws (boot died). */
+  let repositionTextEdit: () => void = () => {}
   const viewport = createViewportHost(
     () => scoreCanvas, () => scoreContent, () => scoreSizer, () => scoreZoomLayer,
     () => onViewChange(),
@@ -338,6 +341,9 @@ export function createEditorApp(host: HTMLElement): EditorApp {
       if (needsRender) renderer.renderScore()
     }
     gutter.refresh()
+    // ⭐ An open text box sits outside the zoomed layer: it has to be told, or it stays put on screen while
+    //   the score moves away under it (his report, 2026-12-29 — expression, tempo and technique alike).
+    repositionTextEdit()
   }
 
   // Linear view's frozen left gutter. The element always exists; it is only *shown* in linear view,
@@ -405,7 +411,11 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   // on nothing but the DOM (and interactions/ -> menus/ never becomes a cycle). `isOpen` rides along
   // because the overlay must stand down from Enter/Escape/arrows while a menu is up — its keydown
   // listener runs before the menu's, so it would otherwise eat them.
-  const textEdit = new TextEditController(state, new DomTextEdit(openMenuAtViewport, () => menus.isOpen))
+  // The score's <svg> rides along so the box can FOLLOW its mark when the view zooms or scrolls (`onViewChange`).
+  const textEdit = new TextEditController(state, new DomTextEdit(
+    openMenuAtViewport, () => menus.isOpen, () => scoreCanvas.querySelector('svg'), () => scoreCanvas,
+  ))
+  repositionTextEdit = () => textEdit.reposition()
 
   const mouse: MouseController = new MouseController(
     getEngine,
@@ -698,10 +708,12 @@ export function createEditorApp(host: HTMLElement): EditorApp {
     e.preventDefault()
     const rect = scoreCanvas.getBoundingClientRect()
     // Focal = cursor relative to the viewport, clamped inside it so an out-of-bounds pointer still
-    // zooms toward the nearest edge rather than off-screen.
+    // zooms toward the nearest edge rather than off-screen. ⭐ While a text box is open it is the BOX instead,
+    // so the words being typed stay where they are and the score grows round them (his ask, 2026-12-29).
+    const at = textEdit.zoomFocus() ?? { x: e.clientX, y: e.clientY }
     const focal = {
-      x: Math.min(Math.max(e.clientX - rect.left, 0), scoreCanvas.clientWidth),
-      y: Math.min(Math.max(e.clientY - rect.top, 0), scoreCanvas.clientHeight),
+      x: Math.min(Math.max(at.x - rect.left, 0), scoreCanvas.clientWidth),
+      y: Math.min(Math.max(at.y - rect.top, 0), scoreCanvas.clientHeight),
     }
     viewport.zoomAt(Math.exp(-e.deltaY * ZOOM_WHEEL_K), focal)
   }
