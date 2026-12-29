@@ -109,6 +109,8 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
   registered action. Modules: `interactions/text/techniqueEntry` (registered through `wireShortcuts(…).register`
   — the controller and `shortcutWiring` are at their line ceilings) and `TechniqueTextSource`. The renderer
   gained ONE generic seam for the mark being typed in, `RenderPass.suppressedTextId`, ⛔ not a per-kind field.
+  ⭐ Hidden, but it KEEPS ITS ROW in a stack (fixed 2026-12-29, `c91ffac7` — his report: editing the lower of two
+  techniques dropped the upper one onto the box): the line pass lays it out and files its band; it is only not drawn.
   ⚠️ Nothing selected → Alt+T does nothing (no click-to-place tool). The T1 console helper is gone.
   ⭐ Found in his check, and SHARED by all three text editors (expression, tempo, technique): an open box stayed
   put on screen through a zoom or a scroll. `DomTextEdit` now holds the box in the score's own coordinates and
