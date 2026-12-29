@@ -1,7 +1,7 @@
 {
   "format": "opus-editor-score",
   "version": 2,
-  "savedAt": "2026-09-29T15:14:57.480Z",
+  "savedAt": "2026-12-29T18:56:19.000Z",
   "view": {
     "justifyLastLine": true
   },
@@ -5948,15 +5948,14 @@
             "id": "8a991c05-c8da-4711-b693-2b62ef58e248"
           }
         ],
-        "dynamics": [
+        "techniques": [
           {
+            "text": "(trille)",
             "beat": {
               "num": 1,
               "den": 1
             },
-            "text": "(trille)",
-            "placement": "below",
-            "id": "1cbfff75-c7bc-4f6f-839a-466e6d217491"
+            "id": "dc256c1f-7add-492b-9049-9ecdfcd6dc63"
           }
         ]
       },
@@ -6108,17 +6107,6 @@
           "denominator": 4
         },
         "tuplets": [],
-        "dynamics": [
-          {
-            "beat": {
-              "num": 0,
-              "den": 1
-            },
-            "text": "(trille)",
-            "placement": "below",
-            "id": "a811e1cf-d661-4a43-afc6-f541549a490c"
-          }
-        ],
         "glyphMarks": [
           {
             "glyph": "fermataAbove",
@@ -6127,6 +6115,16 @@
               "den": 1
             },
             "id": "c5d82623-be1f-4924-9d04-a64f0cbed686"
+          }
+        ],
+        "techniques": [
+          {
+            "text": "(trille)",
+            "beat": {
+              "num": 0,
+              "den": 1
+            },
+            "id": "fb96369c-fa9f-4dc8-93a6-ff87b475d2ee"
           }
         ]
       },
@@ -9163,20 +9161,6 @@
           "y": -1
         }
       ],
-      "1cbfff75-c7bc-4f6f-839a-466e6d217491": [
-        {
-          "kind": "dynamicOffset",
-          "x": -0.25,
-          "y": -10.75
-        }
-      ],
-      "a811e1cf-d661-4a43-afc6-f541549a490c": [
-        {
-          "kind": "dynamicOffset",
-          "x": -1,
-          "y": -12
-        }
-      ],
       "c5d82623-be1f-4924-9d04-a64f0cbed686": [
         {
           "kind": "glyphMarkOffset",
@@ -9407,17 +9391,10 @@
           "y": 0
         }
       ],
-      "777fec68-998d-41a0-8127-c09b25d6cf4e": [
-        {
-          "kind": "dynamicOffset",
-          "x": 3,
-          "y": -2
-        }
-      ],
       "c427e9f5-440d-43d9-8e01-9130fd21b5e5": [
         {
           "kind": "dynamicOffset",
-          "x": 4,
+          "x": 3.25,
           "y": -2
         }
       ],
@@ -9451,6 +9428,27 @@
         {
           "kind": "leadingSpace",
           "space": -0.75
+        }
+      ],
+      "dc256c1f-7add-492b-9049-9ecdfcd6dc63": [
+        {
+          "kind": "techniqueOffset",
+          "x": 0,
+          "y": -0.5
+        }
+      ],
+      "fb96369c-fa9f-4dc8-93a6-ff87b475d2ee": [
+        {
+          "kind": "techniqueOffset",
+          "x": -0.5,
+          "y": -0.75
+        }
+      ],
+      "777fec68-998d-41a0-8127-c09b25d6cf4e": [
+        {
+          "kind": "dynamicOffset",
+          "x": 0,
+          "y": -2
         }
       ]
     },

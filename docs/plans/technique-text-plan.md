@@ -170,6 +170,18 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
 
 Each phase stops for his UI check.
 
+## 6b. Syrinx, 2026-12-29
+
+The two *(trille)* in `public/examples/syrinx.json` were EXPRESSIONS faked into place (below the staff, hand-offset
+≈ 11–12 sp up). Converted to real technique text — above, the expression offsets dropped, his own technique offsets
+set by eye. An A/B render of the example moved nothing else but the comma before the first *(trille)* and the
+fermata in the bar of the second, ≈ 1 sp LEFT — see the 🐞 below; he kept the new places.
+
+🐞 **OPEN (not fixed): an expression in a bar inflates its notes' `glyphWidth`** (31 px for a 12 px head — the
+annotation is counted into the note's box), and `marks/eventHead.eventHeadPoint` centres a symbol on
+`originX + glyphWidth / 2`, so in ANY bar holding an expression a symbol (and the technique's guide end) stands
+≈ 1 sp right of its head. Found by the Syrinx A/B; the fix is to centre on the HEAD's own width.
+
 ## 7. Later — not a queue
 
 Continuation line (dashes ending in a hook — Gould p. 493, drawn ≈ 2 pt dashes / 1.6 pt gaps) ·
