@@ -48,6 +48,13 @@ interface TechniqueLinePlacement {
   stave: EngravedStave
 }
 
+/**
+ * The move the pass last wrote on a technique — `"dy"` in local px — kept ON the element so a reused bar (whose
+ * group and registry box both still carry the old move) is moved by the CHANGE, never twice (the symbol pass's
+ * `data-glyph-mark-move`, and for its reason).
+ */
+const MOVE_ATTR = 'data-technique-move'
+
 /** One beat's techniques on one side — nearest the staff first, which is the order they were added. */
 interface Stack {
   beat: Fraction
@@ -112,7 +119,10 @@ export function placeTechniquesOnLine(
         const el = els[i]
         if (el) {
           const dy = staffSpacesToPixels(baselines[i] - techniqueOriginLine(mark), frame)
+          const was = Number(el.getAttribute(MOVE_ATTR)) || 0
+          el.setAttribute(MOVE_ATTR, String(dy))
           el.setAttribute('transform', `translate(0, ${dy})`)
+          pass.elementRegistry.withScale(placement.scale, () => pass.elementRegistry.shiftById(mark.id, 0, dy - was))
         }
         pass.occupiedBands.push({
           line: placement.line, staffId, side: stack.side, from: at, to, band: markBand(baselines[i], inks[i]),

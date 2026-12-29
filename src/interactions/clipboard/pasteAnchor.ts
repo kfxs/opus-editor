@@ -123,6 +123,7 @@ export function anchorOfElement(engine: PasteAnchorEngine, element: SelectedElem
     case 'ottava':
     case 'pedal':
     case 'glyphMark':
+    case 'techniqueText':
       return markAnchor(score, element.id)
     case 'tuplet':
       return tupletAnchor(score, element.id)
@@ -217,6 +218,7 @@ function markAnchor(score: Score, id: string): PasteAnchor | null {
       ...(measure.ottavas ?? []),
       ...(measure.pedals ?? []),
       ...(measure.glyphMarks ?? []),
+      ...(measure.techniques ?? []),
     ]
     const mark = marks.find(m => m.id === id)
     if (mark) {

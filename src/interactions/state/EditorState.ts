@@ -687,6 +687,8 @@ export type SelectedElement =
   /** ⭐ A user SYMBOL — a SMuFL glyph anchored to an event (docs/plans/symbol-plan.md P3), by its own id:
    *  several may share one note, so the note cannot name it. */
   | { kind: 'glyphMark'; id: string }
+  // Technique text (`pizz.`) — by its own id: several may stand on one note (docs/plans/technique-text-plan.md T4).
+  | { kind: 'techniqueText'; id: string }
   | { kind: 'tuplet'; id: string }
   /**
    * An on-score slur, plus WHICH of its handles (if any) the arrows nudge.

@@ -381,11 +381,12 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
     description: 'Paste (notes overwrite-forward from the selection, an element anchors to it; or click to place when nothing is selected)',
   },
 
-  // Enter on a selected dynamic opens its inline editor — the keyboard twin of double-clicking it.
-  // Declines (stays a free key) when no dynamic is selected.
+  // Enter on a selected TEXT mark (a technique, a dynamic) opens its inline editor — the keyboard twin of
+  // double-clicking it. Declines (stays a free key) when neither is selected. Registered by App.ts, which asks
+  // each kind in turn (`interactions/text/techniqueEntry.editSelectedTechnique`, then the dynamic's).
   'Enter': {
-    action: 'editSelectedDynamic',
-    description: 'Edit the selected dynamic inline',
+    action: 'editSelectedText',
+    description: 'Edit the selected technique or dynamic inline',
   },
 
   // Lines: opens the Lines window — the same action as Insert ▸ Lines. L is Sibelius's own key for

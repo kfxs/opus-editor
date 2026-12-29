@@ -61,7 +61,7 @@ appearance. A hand nudge goes to `engravingOverrides`, keyed by id, like a symbo
 |---|---|
 | type + `Measure.techniques` | `types/marks.ts`, `types/score.ts` |
 | add / remove / find | `engine/models/techniqueTextOps.ts` (`glyphMarkOps`) |
-| the edit + undo label | `engine/commands/techniqueTextCommands.ts` (`glyphMarkCommands`) |
+| the edit + undo label | `engine/commands/techniqueCommands.ts` (`glyphMarkCommands`) |
 | text role | a `technique` row in `engine/engrave/textRoles.ts`: words, **regular**, size = the expression row's 16 pt (2.13 sp) — engines 2.0–2.2 sp, no book number |
 | the drawing | `engine/rendering/marks/techniqueText/` — a pass at the symbol's rung (450), left edge at the head's left edge (§5 a) |
 | select / paint / keys | `interactions/elements/techniqueText.ts` + `techniqueTextKeys.ts`, rows in `ELEMENT_SPECS` / `ELEMENT_HIT_ORDER` |
@@ -95,7 +95,7 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
 ## 6. Phases
 
 - **T1 — model + drawing.** 🔨 BUILT 2026-12-29, his UI check owed. `Measure.techniques` + `models/techniqueTextOps`
-  (re-bar carried in `rebarOps`, per staff in `staffContent`), `commands/techniqueTextCommands` (`engine.technique`),
+  (re-bar carried in `rebarOps`, per staff in `staffContent`), `commands/techniqueCommands` (`engine.technique`),
   the `technique` row in `textRoles`, `rendering/marks/technique/` (drawn from the head's left edge, moved onto its
   row by `techniqueLinePass` right after the symbols — outside them, inside the tempo). The head lookup the
   symbols used is shared as `rendering/marks/eventHead`. Proof: `e2e/technique.e2e.ts` (above the staff, left edge
@@ -125,9 +125,17 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
   ⏭️ Owed his word: the screenshot's `⊥` (Ctrl+Alt+9), `⊤` (Ctrl+Alt+8), `ǂ` (Ctrl+Alt+plus) and the
   notes-with-tremolo-strokes rows (their meaning is not in the screenshot); the accented letters and quotes /
   dashes left to the OS keyboard, as the tempo menu does.
-- **T4 — the element.** Select, highlight, **double-click (or Enter) to re-edit the words** — moved here from T2:
-  a press must HIT the mark, which is this phase's element module — drag (offset override), arrows, Delete, copy/paste,
-  Properties panel, **X** flips above/below (§5 b).
+- **T4 — the element**, in three steps, each stopping for his check (his call, 2026-12-29):
+  - **T4a** 🔨 BUILT 2026-12-29, his check owed — click SELECTS it (its words recoloured + the dotted guide to its
+    note), Delete removes it, a DOUBLE-click or ENTER re-opens its words, and leaving the box leaves it selected
+    (the expression's rule). Kind `techniqueText` in `SelectedElement`, `elements/techniqueText` (after the symbol in
+    `ELEMENT_HIT_ORDER`), its registry box + guide drawn by `techniqueLayout` and moved by the line pass. Opening a
+    box on ANY text mark moved out of `MouseController` into `interactions/text/markEditors` (the hub fell
+    252→244 kinds, 1029→1000 lines — ceilings lowered); Enter is `editSelectedText`, asking technique then
+    dynamic (App.ts). The commands module is `techniqueCommands` (the family's name, as `tempoCommands`).
+    `e2e/techniqueSelect.e2e.ts` drives the real app.
+  - **T4b** — drag (offset override), arrows, **X** flips above/below (§5 b), Ctrl+Backspace resets.
+  - **T4c** — copy/paste, box (passage) selection — the `ink` row moves there — and the Properties panel.
 
 Each phase stops for his UI check.
 

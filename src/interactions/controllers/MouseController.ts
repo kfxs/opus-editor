@@ -9,12 +9,11 @@ import type { EditorState, SelectedElement } from '../state/EditorState'
 import { activeVoiceToModel, armedTool, armedNormalSide, armedTupletM, selectedOf, spendArmedTuplet } from '../state/EditorState'
 import { tempoLabel } from '../../utils/tempoMap'
 import { tempoFieldsFromTool } from '../../utils/tempoText'
-import { TempoTextSource } from '../text/TempoTextSource'
+import { openMarkEditor, type MarkEditorDeps } from '../text/markEditors'
 import type { SelectionController } from './SelectionController'
 import type { RenderController } from './RenderController'
 import type { TextEditController } from '../text/TextEditController'
 import type { ClipboardController } from '../clipboard/ClipboardController'
-import { DynamicTextSource } from '../text/DynamicTextSource'
 import { fracToNumber } from '../../utils/fraction'
 import { dynamicTextFromTool, DEFAULT_DYNAMIC_TEXT } from '../../utils/dynamics'
 import { staffOf } from '@/utils/lanes'
@@ -350,29 +349,6 @@ export class MouseController {
     return slot ? slot.beat : beatToFrac(bestBeatNum)
   }
 
-  /**
-   * Open the in-canvas text editor on a custom-text dynamic. Builds a
-   * {@link DynamicTextSource} (which carries the model write + positioning + glyph
-   * hide) and hands it to the shared {@link TextEditController}. No-op if the text
-   * editor isn't wired (e.g. before mount).
-   */
-  private openTextEditor(dynamicId: string, isNew: boolean, seedText?: string): void {
-    const engine = this.getEngine()
-    const textEdit = this.getTextEdit()
-    if (!engine || !textEdit) return
-    textEdit.open(new DynamicTextSource(
-      dynamicId,
-      isNew,
-      engine,
-      () => this.getScoreCanvas(),
-      () => this.render.renderScore(),
-      this.getZoom,
-      seedText,
-      // ⭐ Leaving the editor selects the EXPRESSION, not the note Ctrl+E was pressed on (his report,
-      // 2026-09-29) — the same `pick` a click on the mark runs.
-      (element) => this.elementDeps.pick(element),
-    ))
-  }
 
   /**
    * Ctrl+E: attach a custom-text dynamic to the currently selected note/rest and open
@@ -403,10 +379,10 @@ export class MouseController {
       beat: note.beat, text: DEFAULT_DYNAMIC_TEXT, placement: 'below', ...staffParam,
     })
     if (!created) return
-    // Render so registerDynamics stores the mark's bbox; openTextEditor's source snapshots
+    // Render so registerDynamics stores the mark's bbox; `openMarkEditor`'s source snapshots
     // its position from the registry, then immediately suppresses + re-renders it.
     this.render.renderScore()
-    this.openTextEditor(created.id, true, '')
+    openMarkEditor(this.markEditors, 'dynamic', created.id, true, '')
     dbg(`✓ Insert dynamic on selection: measure ${note.measure} beat ${fracToNumber(note.beat).toFixed(3)} staff ${staffOf(note)} (note ${noteId})`)
   }
 
@@ -430,7 +406,7 @@ export class MouseController {
     if (this.state.editingText) return false
     const id = selectedOf(this.state, 'dynamic')?.id
     if (!id || !this.getEngine()?.getDynamicById(id)) return false
-    this.openTextEditor(id, false)
+    openMarkEditor(this.markEditors, 'dynamic', id, false)
     return true
   }
 
@@ -474,6 +450,13 @@ export class MouseController {
    * selection (the multi-select Map drives the note highlight, not just `selectedNoteId`), make
    * this the ONE selected element, repaint. Written once here instead of eleven times there.
    */
+  /** What the inline box needs to open on a mark (`interactions/text/markEditors`) — public so the app can hand
+   *  the same door to the keys that open one (Alt+T, Enter) without a second copy of the select logic. */
+  readonly markEditors: MarkEditorDeps = {
+    getEngine: () => this.getEngine(), getTextEdit: () => this.getTextEdit(), getCanvas: () => this.getScoreCanvas(),
+    render: () => this.render.renderScore(), getZoom: () => this.getZoom(), select: element => this.elementDeps.pick(element),
+  }
+
   private readonly elementDeps: ElementChainDeps = {
     pick: (element, arm) => {
       this.selection.selectNote(null)
@@ -492,10 +475,7 @@ export class MouseController {
       this.getEngine()?.getScore().staffGroups?.find(g => g.id === groupId)?.symbol,
     arm: (build, event) => this.begin(build(this.gestureDoor), event),
     isDoubleClick: (mark, id) => this.pressIsDoubleClick(mark, id),
-    openEditor: (mark, id) => {
-      if (mark === 'tempo') this.openTempoTextEditor(id, false)
-      else this.openTextEditor(id, false)
-    },
+    openEditor: (mark, id) => openMarkEditor(this.markEditors, mark, id, false),
     // 🚧 The header lines have no in-canvas editor to open — they are edited in the very dialog the
     // Score menu opens, so a double-click summons that. ⭐ Opened HERE rather than routed through a
     // hook, because that is what `shortcutWiring` already does for every window a key opens
@@ -1120,23 +1100,6 @@ export class MouseController {
     return gesture !== null
   }
 
-  /** Open the in-canvas text overlay over a tempo mark — the WHOLE mark, `Allegro (♩ = 144)`,
-   *  as one editable string (TempoTextSource parses the model back out of it). `seedText` opens the
-   *  box with different initial text than the model holds — `''` for the blank Ctrl+Alt+T flow. */
-  private openTempoTextEditor(tempoId: string, isNew: boolean, seedText?: string): void {
-    const engine = this.getEngine()
-    const textEdit = this.getTextEdit()
-    if (!engine || !textEdit) return
-    textEdit.open(new TempoTextSource(
-      tempoId,
-      isNew,
-      engine,
-      () => this.getScoreCanvas(),
-      () => this.render.renderScore(),
-      this.getZoom,
-      seedText,
-    ))
-  }
 
   /**
    * The "insert a tempo" action — the tempo twin of {@link insertExpression}, and the one thing
@@ -1175,10 +1138,10 @@ export class MouseController {
     //   blue box is gone in the same paint the edit box opens in. ⛔ Not `deselectAll`, which also
     //   sends note ENTRY back to voice 1 / staff 0 — typing a tempo is not a change of lane.
     this.selection.selectNote(null)
-    // Render so the mark is in the DOM for TempoTextSource to measure; openTempoTextEditor then
+    // Render so the mark is in the DOM for TempoTextSource to measure; `openMarkEditor` then
     // suppresses + re-renders it — both before paint, so the placeholder never flashes.
     this.render.renderScore()
-    this.openTempoTextEditor(created.id, true, '')
+    openMarkEditor(this.markEditors, 'tempo', created.id, true, '')
     dbg(`✓ Insert tempo on selection: measure ${stop.measure}`
       + ` beat ${fracToNumber(stop.beat).toFixed(3)}`)
   }
@@ -1458,10 +1421,10 @@ export class MouseController {
     this.state.selectedMarkingTool = null
     this.state.selectedTool = 'selection'
     if (!created) { this.render.renderScore(); return true }
-    // Render so registerDynamics stores the mark's bbox; openTextEditor snapshots its position, then
+    // Render so registerDynamics stores the mark's bbox; `openMarkEditor` snapshots its position, then
     // immediately suppresses + re-renders it — both before paint, so the placeholder never flashes.
     this.render.renderScore()
-    this.openTextEditor(created.id, true, '')
+    openMarkEditor(this.markEditors, 'dynamic', created.id, true, '')
     dbg(`✓ Expression entry: dynamic at measure ${measureNum} beat ${fracToNumber(beat).toFixed(3)} staff ${staff}`)
     return true
   }
@@ -1481,10 +1444,10 @@ export class MouseController {
     this.state.selectedMarkingTool = null
     this.state.selectedTool = 'selection'
     if (!created) { this.render.renderScore(); return true }
-    // Render so the mark is in the DOM for TempoTextSource to measure; openTempoTextEditor then
+    // Render so the mark is in the DOM for TempoTextSource to measure; `openMarkEditor` then
     // suppresses + re-renders it — both before paint, so the placeholder never flashes.
     this.render.renderScore()
-    this.openTempoTextEditor(created.id, true, '')
+    openMarkEditor(this.markEditors, 'tempo', created.id, true, '')
     dbg(`✓ Tempo entry: mark at measure ${measureNum} beat ${fracToNumber(beat).toFixed(3)}`)
     return true
   }

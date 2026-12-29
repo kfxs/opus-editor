@@ -2054,7 +2054,7 @@ export class ScoreRenderer {
         // origin their line pass moves them from (docs/plans/symbol-plan.md P1).
         drawGlyphMarks(pass, measure, stave, sortedSlots, staveNotes, staffIndex)
         // Technique text (`pizz.`) — per staff, at an origin its line pass moves it from (docs/plans/technique-text-plan.md).
-        drawTechniques(pass, measure, stave, sortedSlots, staveNotes)
+        drawTechniques(pass, measure, stave, sortedSlots, staveNotes, staffIndex)
         for (const b of built) this.registerBeams(b.beams, measure)
         // …and each beam's LINES as its clickable ink, anchored on its first note (`./beams/beamHitInk`).
         registerBeamHitInk(this.elementRegistry, built.flatMap(b => b.beams), sortedSlots, staveNotes, measure.number, staffIndex)

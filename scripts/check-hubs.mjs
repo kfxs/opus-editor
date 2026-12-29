@@ -40,7 +40,7 @@ const HUBS = [
   { file: 'src/engine/MusicEngine.ts', kinds: 485, lines: null },
   { file: 'src/engine/models/ScoreModel.ts', kinds: 903, lines: null },
   { file: 'src/engine/rendering/ScoreRenderer.ts', kinds: 713, lines: null },
-  { file: 'src/interactions/controllers/MouseController.ts', kinds: 252, lines: 1029 },
+  { file: 'src/interactions/controllers/MouseController.ts', kinds: 244, lines: 1000 },
   { file: 'src/interactions/controllers/PaletteController.ts', kinds: 418, lines: null },
   { file: 'src/interactions/controllers/HighlightController.ts', kinds: 0, lines: 90 },
   { file: 'src/interactions/controllers/shortcutWiring.ts', kinds: 57, lines: 387, except: ['deleteSelected'] },

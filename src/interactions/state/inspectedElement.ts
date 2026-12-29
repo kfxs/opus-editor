@@ -9,7 +9,7 @@
  */
 import type { DrawnSignId } from '@/types/music'
 import type {
-  Dynamic, EngravingOverride, Glissando, GlyphMark, Hairpin, Measure, Note, Ottava, Pedal, Slur, TempoMark, Trill, Tuplet,
+  Dynamic, EngravingOverride, Glissando, GlyphMark, Hairpin, Measure, Note, Ottava, Pedal, Slur, TechniqueText, TempoMark, Trill, Tuplet,
 } from '../../types/music'
 import type { BarlineSignKind } from '@/engine/models/boundarySign'
 import type { ScoreTextField } from '@/engine/models/scoreTextOps'
@@ -82,6 +82,8 @@ export type InspectedElement =
   /** ⭐ A user SYMBOL — `derived.codepoint` is the glyph's, spelled as the spec does (`U+E6A0`); null for a
    *  name the engine's glyph table does not know (docs/plans/symbol-plan.md P3). */
   | Report<'glyphMark', Located<GlyphMark>, { codepoint: string | null }>
+  /** ⭐ TECHNIQUE TEXT (`pizz.`) — the mark as the model holds it (docs/plans/technique-text-plan.md T4). */
+  | Report<'techniqueText', Located<TechniqueText>>
   | Report<'slur', Located<Slur>, {
     arc: { cps: [{ x: number; y: number }, { x: number; y: number }] | null; segment: string | null; armed: 0 | 1 | null }
   }>

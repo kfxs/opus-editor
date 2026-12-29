@@ -51,6 +51,7 @@ import { TIME_SIGNATURE_ELEMENT } from './timeSignature'
 import { KEY_SIGNATURE_ELEMENT } from './keySignature'
 import { TEMPO_ELEMENT } from './tempo'
 import { GLYPH_MARK_ELEMENT } from './glyphMark'
+import { TECHNIQUE_TEXT_ELEMENT } from './techniqueText'
 import { DYNAMIC_ELEMENT } from './dynamic'
 import { TIE_ELEMENT } from './tie'
 import { GLISSANDO_ELEMENT } from './glissando'
@@ -153,8 +154,8 @@ export interface ElementChainDeps {
    * SVG nodes, so the two clicks land on different element instances and the browser never fires it.
    */
   isDoubleClick(mark: DoubleClickMark, id: string): boolean
-  /** Open the in-canvas text overlay over an existing tempo mark / dynamic. */
-  openEditor(mark: 'tempo' | 'dynamic', id: string): void
+  /** Open the in-canvas text overlay over an existing tempo mark / dynamic / technique. */
+  openEditor(mark: 'tempo' | 'dynamic' | 'technique', id: string): void
   /** 🚧 Open the Title / Composer dialog on one of the sketched header lines — what a DOUBLE-click
    *  on it does (his ask, 2026-08-27). ⛔ Scaffolding: `engine/rendering/ScoreHeaderPass`. */
   openScoreTextDialog(field: ScoreTextField): void
@@ -169,7 +170,7 @@ export interface ElementChainDeps {
  * says the same thing). ⛔ Nothing here may be an element id AND a field name at once — they are
  * separated by the mark, which is why the key is `mark:id` rather than the id alone.
  */
-export type DoubleClickMark = 'tempo' | 'dynamic' | 'scoreText'
+export type DoubleClickMark = 'tempo' | 'dynamic' | 'technique' | 'scoreText'
 
 /** One entry in the priority chain: consumed the press, or declined it and left the state alone. */
 type ElementHit = (ctx: MouseDownCtx, deps: ElementChainDeps) => boolean
@@ -251,6 +252,9 @@ export const ELEMENT_HIT_ORDER: ReadonlyArray<ClickableElementSpec> = [
   //   boxes, which the ladder keeps apart (the tempo clears the symbols). Before the dynamic, which it
   //   can only meet below the staff, where the symbol is the rarer and the tighter box.
   GLYPH_MARK_ELEMENT,
+  // ⭐ TECHNIQUE TEXT beside the symbol, for the same reasons: hit on its own box outside the staff, which the
+  //   ladder keeps clear of the symbols (it stands outside them) and of the tempo (inside it).
+  TECHNIQUE_TEXT_ELEMENT,
   DYNAMIC_ELEMENT,
   TIE_ELEMENT,
   // ⭐ The GLISSANDO line with the other lines drawn from one head to another: a thin straight stroke
@@ -349,6 +353,7 @@ export const ELEMENT_SPECS: Record<SelectedElement['kind'], ElementKindSpec> = {
   keySignature: KEY_SIGNATURE_ELEMENT,
   tempo: TEMPO_ELEMENT,
   glyphMark: GLYPH_MARK_ELEMENT,
+  techniqueText: TECHNIQUE_TEXT_ELEMENT,
   dynamic: DYNAMIC_ELEMENT,
   tie: TIE_ELEMENT,
   glissandoLine: GLISSANDO_ELEMENT,

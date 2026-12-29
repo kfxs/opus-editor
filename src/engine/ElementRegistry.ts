@@ -260,6 +260,11 @@ export type ElementType =
    */
   | 'glyphMark'
   /**
+   * ⭐ TECHNIQUE TEXT (`pizz.`) by its own `id` (docs/plans/technique-text-plan.md T4) — its words' box, taken
+   * from the drawn group, moved by `rendering/marks/technique/techniqueLinePass` with the ink it describes.
+   */
+  | 'techniqueText'
+  /**
    * 🚧 One line of the SKETCHED HEADER at the top of the first page — the title or the composer,
    * its own drawn ink, registered by `rendering/ScoreHeaderPass` (read its ⛔ note first). WHICH of
    * them is {@link ElementInfo.scoreTextField}.

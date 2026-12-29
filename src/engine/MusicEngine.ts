@@ -52,7 +52,7 @@ import { trillCommands } from './commands/trillCommands'
 import { tieCommands } from './commands/tieCommands'
 import { beamCommands } from './commands/beamCommands'
 import { glyphMarkCommands } from './commands/glyphMarkCommands'
-import { techniqueTextCommands } from './commands/techniqueTextCommands'
+import { techniqueCommands } from './commands/techniqueCommands'
 import { graceCommands } from './commands/graceCommands'
 import { bracketedCommands } from './commands/bracketedCommands'
 import { enclosureCommands } from './commands/enclosureCommands'
@@ -2449,8 +2449,8 @@ export class MusicEngine {
   readonly beam = beamCommands(this.commandContext())
   // ⭐ The user's symbols — `engine/commands/glyphMarkCommands` (docs/plans/symbol-plan.md P2).
   readonly glyphMark = glyphMarkCommands(this.commandContext())
-  // ⭐ Technique text — `engine/commands/techniqueTextCommands` (docs/plans/technique-text-plan.md).
-  readonly technique = techniqueTextCommands(this.commandContext())
+  // ⭐ Technique text — `engine/commands/techniqueCommands` (docs/plans/technique-text-plan.md).
+  readonly technique = techniqueCommands(this.commandContext())
   /** ⭐ GRACE NOTES' commands — `engine/commands/graceCommands`. */
   readonly grace = graceCommands(this.commandContext())
   /** ⭐ BRACKETED graces' commands — `engine/commands/bracketedCommands` (docs/plans/bracketed-grace-plan.md). */

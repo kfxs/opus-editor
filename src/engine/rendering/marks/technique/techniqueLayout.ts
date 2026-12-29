@@ -24,7 +24,8 @@ import { drawGlyph, drawTextRun } from '../../painter/glyphPainter'
 import { keepSpaces } from '../../painter/keepSpaces'
 import { staveFrame } from '../../staff/staveFrame'
 import { eventHeadPoint } from '../eventHead'
-import { techniqueSymbolRaisePx, techniqueSymbolSizePt, techniqueTextFont } from './techniqueStyle'
+import { techniqueMarkInk, techniqueSymbolRaisePx, techniqueSymbolSizePt, techniqueTextFont } from './techniqueStyle'
+import { fracToNumber } from '@/utils/fraction'
 import { techniqueRuns } from './techniqueRuns'
 
 /** The staff line (on `InkBox`'s axis) a technique is drawn on before its row is known — the near line. */
@@ -38,6 +39,7 @@ export function techniqueOriginLine(mark: TechniqueText): number {
  *
  * @param view this staff's lane of the measure (`staffMeasureView`), so `techniques` is this staff's alone.
  * @param slots / notes the lane's slots and their drawn notes, index for index.
+ * @param staffIndex which staff this lane is — what the registry files the mark's box under (T4).
  */
 export function drawTechniques(
   pass: RenderPass,
@@ -45,6 +47,7 @@ export function drawTechniques(
   stave: EngravedStave,
   slots: readonly ChordRest[],
   notes: readonly EngravedNote[],
+  staffIndex: number,
 ): void {
   if (!view.techniques?.length) return
   const frame = staveFrame(stave)
@@ -52,14 +55,44 @@ export function drawTechniques(
   for (const mark of view.techniques) {
     if (mark.text.trim() === '') continue
     if (mark.id === pass.suppressedTextId) continue // being typed in: the editor shows it instead
-    const x = eventHeadPoint(mark, slots, notes, stave).left
+    const head = eventHeadPoint(mark, slots, notes, stave)
+    const x = head.left
     const y = staffLineY(frame, techniqueOriginLine(mark))
-    ctx.openGroup('technique', mark.id)
+    const group = ctx.openGroup('technique', mark.id) as SVGGElement | undefined
     try {
       drawTechniqueText(ctx, mark.text, x, y)
     } finally {
       ctx.closeGroup() // never leave the group open — everything after would nest inside it
     }
+    // ⭐ Its box, for the press and the highlight (T4) — HORIZONTALLY the drawn group (a font measurement:
+    //   0 wide in jsdom), VERTICALLY its baseline and the mark's own ink extents, ⛔ never the group's y:
+    //   a symbol run's em box reaches far above and below the words (the tempo mark's lesson). The line pass
+    //   moves it with the ink.
+    const ink = techniqueMarkInk(mark.text)
+    const sp = frame.spacePx
+    let left = x
+    let width = 0
+    try {
+      const box = group?.getBBox?.()
+      if (box && box.width > 0) { left = box.x; width = box.width }
+    } catch { /* not laid out (jsdom) — a zero-wide box at the anchor */ }
+    const above = mark.placement !== 'below'
+    pass.elementRegistry.add({
+      type: 'techniqueText',
+      id: mark.id,
+      measure: view.number,
+      staff: staffIndex,
+      beat: fracToNumber(mark.beat),
+      bbox: { x: left, y: y - ink.above * sp, width, height: (ink.above + ink.below) * sp },
+      // ⭐ THE ATTACHMENT GUIDE to its note (the symbol's and the dynamic's): from the words' ink nearest the note
+      //   to the head it belongs to. The line pass moves `from` with the words and leaves `to` on the note.
+      ...(head.y !== null ? {
+        guides: [{
+          from: { x, y: above ? y + ink.below * sp : y - ink.above * sp },
+          to: { x: head.x, y: head.y },
+        }],
+      } : {}),
+    })
   }
 }
 

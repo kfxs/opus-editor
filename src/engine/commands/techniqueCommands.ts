@@ -9,9 +9,9 @@ import { addTechniqueTextToEvent, getTechniqueTextById, removeTechniqueText, set
 import type { TechniqueText } from '@/types/music'
 import type { CommandContext } from './commandContext'
 
-export type TechniqueTextCommands = ReturnType<typeof techniqueTextCommands>
+export type TechniqueCommands = ReturnType<typeof techniqueCommands>
 
-export function techniqueTextCommands(ctx: CommandContext) {
+export function techniqueCommands(ctx: CommandContext) {
   const score = () => ctx.model().getScore()
   return {
     /**

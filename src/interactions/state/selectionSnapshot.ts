@@ -148,6 +148,17 @@ export function selectedElements(state: EditorState, engine: MusicEngine | null)
       })
       break
     }
+    case 'techniqueText': {
+      // ⭐ Technique text (`pizz.`) — the mark as the model holds it. Read in place, the symbol's reason (an
+      //   ops import would be a kind mention OUTSIDE this switch).
+      const mark = score.measures.flatMap(m => m.techniques ?? []).find(t => t.id === element.id) ?? null
+      out.push({
+        kind: 'techniqueText',
+        data: mark ?? { id: element.id, missing: true },
+        overrides: overridesAt(score, element.id),
+      })
+      break
+    }
     case 'slur': {
       // ⭐ The ARC's authored shape, resolved to the ONE address the panel's inputs write to (his
       // ask, 2026-08-17). A slur's shape lives under two different override kinds — `curveShape` for

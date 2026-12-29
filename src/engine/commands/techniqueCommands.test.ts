@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { techniqueTextCommands } from './techniqueTextCommands'
+import { techniqueCommands } from './techniqueCommands'
 import { fakeCommandContext } from './fakeCommandContext'
 import { fracCreate } from '@/utils/fraction'
 
 /**
- * Subject: `./techniqueTextCommands` — what the commands add over `models/techniqueTextOps`: ONE undo
+ * Subject: `./techniqueCommands` — what the commands add over `models/techniqueTextOps`: ONE undo
  * entry per edit, and ⛔ none on a refusal.
  */
-describe('techniqueTextCommands', () => {
+describe('techniqueCommands', () => {
   const setup = () => {
     const ctx = fakeCommandContext()
     const n = ctx.score.addNote({ step: 'C', octave: 4, duration: 'q', measure: 1, beat: fracCreate(0, 1) })
-    return { ctx, cmds: techniqueTextCommands(ctx), n }
+    return { ctx, cmds: techniqueCommands(ctx), n }
   }
 
   it('add: one undo entry per technique, and two at one note are two', () => {

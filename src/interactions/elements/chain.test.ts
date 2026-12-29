@@ -18,11 +18,11 @@ const ALL_KINDS: SelectedElement['kind'][] = [
   'clef', 'timeSignature', 'keySignature', 'tempo', 'dynamic', 'tie', 'slur', 'hairpin', 'trill',
   'ottava', 'pedal', 'accidental', 'articulation', 'dot', 'tremolo', 'stem', 'barline', 'repeatStart',
   'tuplet', 'measureRange', 'scoreText', 'staffGroup', 'headEnclosure', 'glissandoLine', 'noteFlag', 'beamGroup',
-  'glyphMark', 'accidentalEnclosure',
+  'glyphMark', 'accidentalEnclosure', 'techniqueText',
 ]
 
 describe('ELEMENT_SPECS — total over the union', () => {
-  it('answers for all twenty-eight kinds, and nothing else', () => {
+  it('answers for all twenty-nine kinds, and nothing else', () => {
     expect(Object.keys(ELEMENT_SPECS).sort()).toEqual([...ALL_KINDS].sort())
   })
 
@@ -95,7 +95,8 @@ describe('ELEMENT_HIT_ORDER — the priority chain', () => {
       'keySignature', 'clef', 'timeSignature',
       // Then the marks above and below the staff, each guarded against stealing a note press.
       // ⭐ …the user's SYMBOL right after the tempo: both outside the staff, on boxes the ladder keeps apart.
-      'tempo', 'glyphMark', 'dynamic',
+      // ⭐ …TECHNIQUE TEXT beside the symbol: its own box outside the staff, kept clear of both by the ladder.
+      'tempo', 'glyphMark', 'techniqueText', 'dynamic',
       // Then the curves, then the sub-elements hanging off a notehead.
       // The hairpin sits with the slur: both are spanners hit by proximity to their own ink, and
       // where they overlap the thinner, closer-to-the-notes ARC wins.

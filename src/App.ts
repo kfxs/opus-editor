@@ -69,7 +69,7 @@ import { graceConsole } from './dev/graceConsole'
 import { cueConsole } from './dev/cueConsole'
 import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
-import { techniqueActions } from './interactions/text/techniqueEntry'
+import { editSelectedTechnique, techniqueActions } from './interactions/text/techniqueEntry'
 import { bracketedConsole } from './dev/bracketedConsole'
 import { accidentalGapConsole } from './dev/accidentalGapConsole'
 import { keypadSlotConsole } from './dev/keypadSlotConsole'
@@ -482,11 +482,13 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   // Cross-staff's two actions live in their own module and register themselves here.
   shortcuts.register(crossStaffActions(getEngine, state, () => renderer.renderScore()))
   // Alt+T — technique text, likewise in its own module (docs/plans/technique-text-plan.md T2); the Insert
-  // menu's row runs the same registered action.
-  shortcuts.register(techniqueActions({
-    getEngine, state, getTextEdit: () => textEdit, getCanvas: () => scoreCanvas,
-    render: () => renderer.renderScore(), getZoom: () => viewport.model.getZoom(),
-  }))
+  // menu's row runs the same registered action. ⭐ ENTER edits the selected TEXT mark — a technique first, else
+  // a dynamic (`editSelectedText` in ShortcutConfig): each answer DECLINES (false) when its kind is not selected.
+  const techniqueDeps = { state, editors: mouse.markEditors }
+  shortcuts.register({
+    ...techniqueActions(techniqueDeps),
+    editSelectedText: () => editSelectedTechnique(techniqueDeps) || mouse.editSelectedDynamic(),
+  })
   menuActions.insertTechnique = () => shortcuts.run('insertTechniqueOnSelection')
 
   // The Edit menu's commands. ⭐ Each is the REGISTERED ACTION the accelerator runs, invoked by name

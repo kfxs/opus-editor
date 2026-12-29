@@ -63,6 +63,8 @@ export class TechniqueTextSource implements EditableTextSource {
     /** The INITIAL box text: `''` for Alt+T (the placed mark carries a placeholder only so it renders a box
      *  to measure); undefined ⇒ the model's own words. */
     private seedText?: string,
+    /** Leaving the box selects the TECHNIQUE (the expression's rule, `DynamicTextSource`); absent ⇒ just re-render. */
+    private select?: (element: { kind: 'techniqueText'; id: string }) => void,
   ) {
     // Scoped to the score's own <svg> — ids repeat across a torn-down SVG.
     const svg = this.getCanvas()?.querySelector('svg') ?? null
@@ -180,12 +182,13 @@ export class TechniqueTextSource implements EditableTextSource {
     if (text.trim() === '') {
       if (this.isNew) this.engine.technique.discardTyped(this.targetId)
       else this.engine.technique.remove(this.targetId)
-    } else if (this.isNew) {
-      this.engine.technique.commitTyped(this.targetId, text)
-    } else {
-      this.engine.technique.setText(this.targetId, text)
+      this.render()
+      return
     }
-    this.render()
+    if (this.isNew) this.engine.technique.commitTyped(this.targetId, text)
+    else this.engine.technique.setText(this.targetId, text)
+    if (this.select) this.select({ kind: 'techniqueText', id: this.targetId })
+    else this.render()
   }
 
   /** Escape: a freshly placed mark leaves nothing behind — not even an undo entry; an existing one is untouched. */
