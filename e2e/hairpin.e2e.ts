@@ -291,6 +291,50 @@ test('⭐⭐ a wedge crossing a system break is SPLIT, and it STEPS at the break
   expect(last.open0).toBeLessThan(first.open1)
 })
 
+test('⭐⭐ a wedge nudged UP at both ends stays LEVEL on both sides of a break — his report, 2026-12-29', async ({ score }) => {
+  // The Gymnopédie's bar-7 diminuendo, nudged −2 sp at both ends, drew a V once a key change
+  // reflowed it across a break: each piece ramped the nudge from 0 at the break. *"The drawing should
+  // be the same if it is split or not"* — so each fragment's AXIS must be flat, and both lifted.
+  const drawn = await score.evaluate(async () => {
+    const h = window.__h
+    for (let m = 1; m <= 12; m++) {
+      if (m > 1) h.engine.addMeasure()
+      h.engine.addNoteAtBeat({ step: 'B', octave: 4, duration: 'w', measure: m, beat: h.frac(0, 1) })
+    }
+    const wedge = h.engine.hairpin.addHairpin(1, { type: 'cresc', beat: h.frac(0, 1), length: h.frac(48, 1) })
+    await h.render()
+    const before = window.__h.segments('g.hairpin path')
+    const nudged = wedge ? h.engine.hairpin.nudgeHairpin(wedge.id, 0, -2) : false
+    await h.render()
+    const first = window.__h.staves()[0]
+    return {
+      nudged,
+      before,
+      after: window.__h.segments('g.hairpin path'),
+      spacing: (first.bottom - first.top) / 4,
+    }
+  })
+  expect(drawn.nudged, 'the nudge was accepted').toBe(true)
+  expect(drawn.after.length, 'still split — two arms per fragment').toBeGreaterThanOrEqual(4)
+
+  // Pair arms by Y (see the sibling test); a fragment's axis is the midpoint of its two arms.
+  const axes = (arms: typeof drawn.after) => {
+    const byY = [...arms].sort((p, q) => (p.y1 + p.y2) - (q.y1 + q.y2))
+    const out: Array<{ y1: number; y2: number }> = []
+    for (let i = 0; i + 1 < byY.length; i += 2) {
+      out.push({ y1: (byY[i].y1 + byY[i + 1].y1) / 2, y2: (byY[i].y2 + byY[i + 1].y2) / 2 })
+    }
+    return out
+  }
+  const before = axes(drawn.before)
+  const after = axes(drawn.after)
+  expect(after.length).toBe(before.length)
+  for (const [i, a] of after.entries()) {
+    expect((a.y2 - a.y1) / drawn.spacing, `fragment ${i} is level, not tilted`).toBeCloseTo(0, 1)
+    expect((before[i].y1 - a.y1) / drawn.spacing, `fragment ${i} is lifted 2 spaces`).toBeCloseTo(2, 1)
+  }
+})
+
 test('⭐⭐ a wedge starting LATE in a system does not drag its continuation across the next one', async ({ score }) => {
   // ⚠️ The sibling test above crosses a break too — and passed through this defect for weeks, by
   // LUCK OF GEOMETRY. Its wedge starts in bar 1, so its start x is the smaller of the two numbers

@@ -13,7 +13,7 @@
  * drawn result is checked in the browser suite.
  */
 import { describe, it, expect } from 'vitest'
-import { breakWedgeAtGaps, rampAt, type WedgePiece, type WedgeGap } from './hairpinBreaks'
+import { breakWedgeAtGaps, rampAt, spanFraction, type WedgePiece, type WedgeGap } from './hairpinBreaks'
 
 /** One system, one uncut wedge from x = 0 to x = 100. */
 const WHOLE: WedgePiece[] = [{ x0: 0, x1: 100, line: 0, role: 'single' }]
@@ -122,5 +122,38 @@ describe('rampAt', () => {
 
   it('runs backwards for a diminuendo without a special case', () => {
     expect(rampAt(1, 0, 0.25)).toBeCloseTo(0.75)
+  })
+})
+
+describe('spanFraction', () => {
+  // Two systems: 300 px of wedge on the first, 100 px on the second (each system restarts at the
+  // margin, so the x's overlap — only the WIDTHS add up).
+  const split: WedgePiece[] = [
+    { x0: 500, x1: 800, line: 0, role: 'begin' },
+    { x0: 100, x1: 200, line: 1, role: 'end' },
+  ]
+
+  it('⭐⭐ runs 0→1 over the WHOLE wedge, not 0→1 inside each piece — his report, 2026-12-29', () => {
+    expect(spanFraction(split, 0, 0)).toBe(0)
+    expect(spanFraction(split, 0, 1)).toBeCloseTo(0.75)   // the break, ¾ of the drawn length in
+    expect(spanFraction(split, 1, 0)).toBeCloseTo(0.75)   // …and the SAME point on the far side
+    expect(spanFraction(split, 1, 1)).toBe(1)
+  })
+
+  it('⭐ so a uniform nudge stays uniform across the break — no V', () => {
+    const at = (i: number, t: number) => rampAt(-2, -2, spanFraction(split, i, t))
+    for (const [i, t] of [[0, 0], [0, 1], [1, 0], [1, 1]]) expect(at(i, t)).toBe(-2)
+  })
+
+  it('⭐ …and an unequal one is ONE straight line: both pieces keep the same slope per pixel', () => {
+    const y = (i: number, t: number) => rampAt(-2, 0, spanFraction(split, i, t))
+    const slope0 = (y(0, 1) - y(0, 0)) / 300
+    const slope1 = (y(1, 1) - y(1, 0)) / 100
+    expect(slope1).toBeCloseTo(slope0)
+  })
+
+  it('a one-system wedge is its own piece: the fraction IS `t`, so nothing it drew changes', () => {
+    const one: WedgePiece[] = [{ x0: 100, x1: 400, line: 0, role: 'single' }]
+    for (const t of [0, 0.3, 1]) expect(spanFraction(one, 0, t)).toBeCloseTo(t)
   })
 })

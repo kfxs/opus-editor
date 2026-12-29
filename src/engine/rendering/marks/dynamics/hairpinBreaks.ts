@@ -193,3 +193,40 @@ function mergeGaps(gaps: readonly WedgeGap[]): WedgeGap[] {
 export function rampAt(start: number, end: number, t: number): number {
   return start + (end - start) * t
 }
+
+/**
+ * ⭐⭐ **WHERE A POINT SITS ALONG THE WHOLE WEDGE** — 0 at its true start, 1 at its true end, measured
+ * over the DRAWN length of every piece in order. His rule, 2026-12-29: *"the drawing should be the
+ * same if it is split or not"* — a system break CUTS the wedge, ⛔ it never reshapes it.
+ *
+ * 🚨 Why it exists: the slant and the hand nudge were ramped across each PIECE (`t` 0→1 inside it),
+ * with the nudge given to the first piece's left end and the last piece's right end and 0 at every
+ * break. A wedge nudged −2 sp at BOTH ends then drew −2→0 on system 1 and 0→−2 on system 2 — a V
+ * across the break, from a nudge that says "this whole wedge, 2 spaces higher". Measured on the
+ * Gymnopédie's bar-7 diminuendo, once a key change reflowed it across a break.
+ *
+ * ⭐ Read against all three engines (2026-12-29): LilyPond moves every piece by the one offset and
+ * never slants one (`lily/hairpin.cc:334-336`); MuseScore shifts each segment in parallel
+ * (`dom/spanner.h:68-77`); Verovio evaluates its `@startvo`/`@endvo` at BOTH ends of every piece
+ * (`view.cpp:244-284`) — halfway at a break. Ours is Verovio's with the break weighted by LENGTH,
+ * which keeps one angle across every piece (the collinearity this module already keeps across an
+ * interim dynamic) and has no middle-piece quirk.
+ *
+ * ⚠️ The OPENING is not ramped this way — a broken wedge's mouth follows the per-piece thirds
+ * (`fragmentOpening`), which is the convention the books and engines share. Only the vertical lines
+ * (slant + nudge) are one straight line across the whole wedge.
+ *
+ * @param index which of `pieces` the point is on · @param t where inside that piece, 0→1
+ */
+export function spanFraction(pieces: readonly WedgePiece[], index: number, t: number): number {
+  let before = 0
+  let total = 0
+  for (const [i, p] of pieces.entries()) {
+    const width = Math.max(0, p.x1 - p.x0)
+    if (i < index) before += width
+    total += width
+  }
+  if (!(total > 0)) return t
+  const width = Math.max(0, pieces[index].x1 - pieces[index].x0)
+  return (before + width * t) / total
+}

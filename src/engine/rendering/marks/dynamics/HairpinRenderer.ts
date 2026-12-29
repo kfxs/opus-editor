@@ -47,7 +47,7 @@ import { voiceOf } from '@/utils/lanes'
 import { markInk } from './dynamicsLinePass'
 import { dynamicMarkTranslate } from './dynamicMarkTransform'
 import { HAIRPIN, fragmentOpening, resolveHairpinShape, type WedgeRole } from './hairpinShape'
-import { breakWedgeAtGaps, inksClash, rampAt, type InkBand, type WedgeGap } from './hairpinBreaks'
+import { breakWedgeAtGaps, inksClash, rampAt, spanFraction, type InkBand, type WedgeGap } from './hairpinBreaks'
 import { dynamicInkReachSpaces } from './dynamicMarkInk'
 import { dynamicLabel } from '@/utils/dynamics'
 import { hairpinLineSpaces } from '@/engine/layout/thinLineWeight'
@@ -576,17 +576,18 @@ function drawWedge(
   // a mark against. ⚠️ It has to be a lookup rather than a number: the wedge slants, its mouth opens,
   // and both ends may be hand-nudged, so "the wedge's band" is only ever a band AT AN X.
   const wedgeBandAt = (line: number, atX: number): InkBand | null => {
-    const piece = pieces.find(p => p.line === line && atX >= p.x0 && atX <= p.x1)
+    const index = pieces.findIndex(p => p.line === line && atX >= p.x0 && atX <= p.x1)
+    const piece = pieces[index]
     const stave = covered.find(p => p.line === line)?.stave
     const baseline = plan.get(hairpinLineKey(hairpin.id, line))
     if (!piece || !stave || baseline === undefined) return null
     const t = (atX - piece.x0) / (piece.x1 - piece.x0)
     const open = fragmentOpening(piece.role, hairpin.type)
-    const startNudge = piece === pieces[0] ? nudge.startY : 0
-    const endNudge = piece === pieces[pieces.length - 1] ? nudge.endY : 0
+    // ⭐ Along the WHOLE wedge, exactly as the drawing below — see `spanFraction`.
+    const along = spanFraction(pieces, index, t)
     const centre = staffLineY(staveFrame(stave), 0) + px(baseline + hairpinAxisOffsetSpaces(), stave)
-      + px(rampAt(shape.startY, shape.endY, t), stave)
-      + rampAt(startNudge, endNudge, t)
+      + px(rampAt(shape.startY, shape.endY, along), stave)
+      + rampAt(nudge.startY, nudge.endY, along)
     const half = px(shape.aperture * rampAt(open.start, open.end, t), stave) / 2
     return { top: centre - half, bottom: centre + half }
   }
@@ -639,9 +640,6 @@ function drawWedge(
 
     // The two arms, mirrored about the axis. The slant is TWO endpoint deltas (`hairpinShape`), so
     // each end's y is the axis plus its own — never one angle about a pivot.
-    // ⚠️ The vertical nudge belongs to the wedge's TRUE ends, so a split wedge takes the start's on
-    // its first piece and the end's on its last — a middle fragment has neither, and applying both
-    // to every piece would bend the wedge at each system break.
     // ⭐ The slant is a ramp too, and interpolating it at the cut is what keeps the ARMS collinear —
     // giving every segment the whole span's two deltas would step the wedge at each gap.
     //
@@ -651,14 +649,18 @@ function drawWedge(
     // segment instead, a wedge broken for a dynamic got the start's delta on its first half's LEFT
     // and the end's on its second half's RIGHT, with nothing in between — a zigzag.
     //
-    // ⚠️ The ends are a property of the PIECE, not of the segment: after a cut, one piece can be
-    // both the first and the last (`WedgeSegment.piece`). ⛔ Reading `segments[0]` here is the bug.
-    const startNudge = piece.piece === 0 ? nudge.startY : 0
-    const endNudge = piece.piece === pieces.length - 1 ? nudge.endY : 0
-    const y0 = axis + px(rampAt(shape.startY, shape.endY, piece.t0), stave)
-      + rampAt(startNudge, endNudge, piece.t0)
-    const y1 = axis + px(rampAt(shape.startY, shape.endY, piece.t1), stave)
-      + rampAt(startNudge, endNudge, piece.t1)
+    // 🚨🚨 **…and ACROSS A SYSTEM BREAK, along the WHOLE wedge** — his report, 2026-12-29: a wedge
+    // nudged −2 sp at both ends, reflowed across a break by a key change, drew as a V (−2→0, then
+    // 0→−2), because each PIECE ramped 0→1 on its own and every break got no nudge at all. *"The
+    // drawing should be the same if it is split or not"* — so both ramps run over the wedge's whole
+    // drawn length ({@link spanFraction}) and a break only CUTS the line. A one-system wedge has one
+    // piece, so `along` IS `t` there and nothing it drew before changes.
+    const along0 = spanFraction(pieces, piece.piece, piece.t0)
+    const along1 = spanFraction(pieces, piece.piece, piece.t1)
+    const y0 = axis + px(rampAt(shape.startY, shape.endY, along0), stave)
+      + rampAt(nudge.startY, nudge.endY, along0)
+    const y1 = axis + px(rampAt(shape.startY, shape.endY, along1), stave)
+      + rampAt(nudge.startY, nudge.endY, along1)
     const h0 = px(shape.aperture * open.start, stave) / 2
     const h1 = px(shape.aperture * open.end, stave) / 2
     ctx.setLineWidth(px(hairpinLineSpaces(), stave))
