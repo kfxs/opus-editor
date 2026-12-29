@@ -9,11 +9,12 @@ import { musicFontStack } from './musicFont'
 afterEach(() => { setActiveTextFont(DEFAULT_TEXT_FONT) })
 
 describe('textFont', () => {
-  it('⭐ Academico answers with the strings the engine always used — no pixel moved', () => {
+  it('⭐ Academico answers EVERY style itself — one design on the page (his report, 2026-12-29)', () => {
     expect(activeTextFont().id).toBe('academico')
-    expect(textFamily('regular')).toBe('Academico')
-    expect(textFamily('bold')).toBe('Academico')
-    expect(textFamily('italic')).toBe('Georgia, "Times New Roman", Times, serif')
+    for (const style of ['regular', 'bold', 'italic', 'boldItalic'] as TextStyle[]) {
+      expect(textFamily(style), style).toBe('Academico')
+      expect(textStyleIsShipped(style), style).toBe(true)
+    }
     expect(musicFontStack()).toBe('Bravura,Academico')
   })
 
@@ -29,9 +30,9 @@ describe('textFont', () => {
     setActiveTextFont('nepomuk')
     expect(textFamily('italic')).toMatch(/^Nepomuk,/)
     expect(textFamily('bold'), 'Nepomuk has no bold: Academico’s').toBe('Academico')
-    expect(textFamily('boldItalic'), 'nobody ships it for this choice').toBe(SYSTEM_SERIF_STACK)
+    expect(textFamily('boldItalic'), 'Nepomuk has none: Academico’s').toBe('Academico')
     expect(textStyleIsShipped('bold')).toBe(true)
-    expect(textStyleIsShipped('boldItalic')).toBe(false)
+    expect(textStyleIsShipped('boldItalic')).toBe(true)
   })
 
   it('a switch bumps the generation; the same face again does not', () => {

@@ -43,6 +43,7 @@ test('⭐⭐ the page holds ONLY our faces — and the music renders in them, no
     return { bravura: gClef('Bravura'), fallback: gClef('NoSuchFontAnywhere'), foreign, left: [...document.fonts].map(f => `${f.family} ${f.weight}`) }
   })
   expect(result.foreign, 'no face on the page that we did not install').toEqual([])
-  expect(result.left.sort()).toEqual(['Academico bold', 'Academico normal', 'Bravura normal'])
+  // Academico's FOUR styles since 2026-12-29 (`fonts/fontFiles`) — an italic and a bold italic are faces too.
+  expect(result.left.sort()).toEqual(['Academico bold', 'Academico bold', 'Academico normal', 'Academico normal', 'Bravura normal'])
   expect(Math.abs(result.bravura - result.fallback), '⛔ not the fallback box').toBeGreaterThan(1)
 })

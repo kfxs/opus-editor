@@ -83,7 +83,7 @@ describe('MarkGhost', () => {
     const texts = groups[0].querySelectorAll('text')
     expect(texts).toHaveLength(1)
     const runs = [...texts[0].querySelectorAll('tspan')]
-    expect(runs.map(r => r.getAttribute('font-family'))).toEqual(['Bravura', expect.stringContaining('Georgia')])
+    expect(runs.map(r => r.getAttribute('font-family'))).toEqual(['Bravura', expect.stringMatching(/^Academico/)])
     expect(runs[0].textContent!.codePointAt(0)!.toString(16)).toBe('e52c') // dynamicMP
   })
 })

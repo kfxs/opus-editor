@@ -46,7 +46,8 @@ describe('TEXT_ROLES', () => {
   it('⭐ a words row follows the TEXT face, a music row the MUSIC face — and neither the other', () => {
     const words: TextRole[] = ['tempoWords', 'expression', 'lineParenthesis']
     const music: TextRole[] = ['tempoSymbol', 'dynamicLetters']
-    expect(words.map(textRoleFamily)).toEqual(['Academico', 'Georgia, "Times New Roman", Times, serif', 'Georgia, "Times New Roman", Times, serif'])
+    // ⭐ ONE family for every words row since 2026-12-29 — Academico's own italic (`fonts/textFont`).
+    expect(words.map(textRoleFamily)).toEqual(['Academico', 'Academico', 'Academico'])
     expect(music.map(textRoleFamily)).toEqual(['Bravura,Academico', 'Bravura,Academico'])
 
     setActiveTextFont('edwin')

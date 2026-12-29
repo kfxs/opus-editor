@@ -39,6 +39,9 @@ the symbols inside words is a **THIRD choice**, not built here.
 3. **Academico stays the default and no pixel moves on it**: every answer for it is the string the
    engine used before — tempo words `Academico`, expression words the system stack
    `Georgia, "Times New Roman", Times, serif`. Specs stay pinned to it; another face is judged by his eye.
+   ⚠️ **Changed 2026-12-29 (his call):** Academico's own italic and bold italic now ship (Steinberg 0.905, from
+   the GitHub mirror `dbenjaminmiller/academico-mirror` — `docs/research/score-text-fonts-research.md` §1.2), so
+   expression words and the line parentheses MOVED from Georgia italic to Academico italic: one design on the page.
 4. EXPERIMENTAL scaffolding: the dev shell's, not in the score JSON, not persisted.
 5. ⛔ The title/composer sketch (`ScoreHeaderPass`) is NOT touched — it is to be thrown away. ⛔ Nor
    the UI chrome (menus' specimens, the gutter's Arial).
@@ -47,12 +50,12 @@ the symbols inside words is a **THIRD choice**, not built here.
 
 | face | files | styles | source · licence |
 |---|---|---|---|
-| **Academico** | shipped | regular · bold | Steinberg, OFL |
+| **Academico** 0.905 | `Academico{,Italic,Bold,BoldItalic}.otf` | all FOUR (since 2026-12-29; regular + bold only before) | Steinberg, OFL, RFN "Academico" (`public/fonts/Academico-OFL.txt`) — via the mirror above |
 | **Edwin** 0.54 | `Edwin-{Roman,Italic,Bold,BdIta}.otf` | all FOUR | MuseScore `fonts/edwin/` @ `929d1e9` · OFL, RFN "Edwin" (`public/fonts/Edwin-OFL.txt`) |
 | **Nepomuk** | `Nepomuk-{Regular,Italic}.otf` | regular · italic — ⛔ no bold | `fkretlow/nepomuk` `redist/otf` @ `c9681b3` (2020) · OFL, RFN "Nepomuk". ⚠️ Its author: *"nowhere near finished"* |
 
 Style fallback: the active face → Academico → the system serif stack. So Nepomuk's tempo words are
-Academico's bold, and Academico's italic is the system stack, as it always was.
+Academico's bold — and since 2026-12-29 nothing falls to the system stack: Academico has all four.
 
 ⚠️ Both faces carry a few private-use glyphs (Edwin U+EFBF–EFFF, Nepomuk U+E865–E881) — outside every
 range we draw, so a words-first stack cannot steal a music glyph today. Re-check when a range is added.

@@ -28,7 +28,9 @@ test('⭐ expression words go to the chosen face’s real italic, and back', asy
 
   const words = (runs: typeof result.before) => runs.find(run => run.text?.includes('dolce'))!
   const glyph = (runs: typeof result.before) => runs.find(run => !run.text?.includes('dolce'))!
-  expect(words(result.before).family).toMatch(/^Georgia/)
+  // ⭐ Academico's OWN italic since 2026-12-29 (`fonts/fontFiles`), ⛔ no longer the system's Georgia.
+  expect(words(result.before).family).toMatch(/^Academico/)
+  expect(words(result.before).style).toBe('italic')
   expect(result.edwin.italicLoaded, 'Edwin’s italic file arrived before the render').toBe(true)
   expect(words(result.edwin.runs).family, 're-engraved in the face’s italic').toMatch(/^Edwin/)
   expect(words(result.edwin.runs).style).toBe('italic')

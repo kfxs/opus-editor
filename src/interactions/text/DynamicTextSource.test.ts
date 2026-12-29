@@ -220,7 +220,8 @@ describe('DynamicTextSource', () => {
     const css = source.getFontCSS()
     expect(css.fontStyle).toBe('italic')
     expect(css.fontSize).toMatch(/pt$/)
-    expect(css.fontFamily).toContain('serif')
+    // ⭐ Academico's OWN italic since 2026-12-29 (`fonts/textFont`), ⛔ no longer the system serif stack.
+    expect(css.fontFamily).toMatch(/^Academico/)
   })
 
   it('hideOriginal suppresses the glyph from the render and restores it', () => {

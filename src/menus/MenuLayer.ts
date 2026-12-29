@@ -166,9 +166,10 @@ const CSS = `
 /* Expression words, set as the score sets them: the same serif italic the engraver uses, so the row
    is a specimen of the mark rather than a description of it. The family is spelled here rather than
    imported from the renderer's DYNAMIC_TEXT_FONT — a menu reaching into the engine for a font stack
-   would be a far worse coupling than one duplicated list of serif names. */
+   would be a far worse coupling than one duplicated list of serif names. ⭐ Led by ACADEMICO since
+   2026-12-29: the score's own italic is Academico's now (engine/fonts/textFont), installed on the page. */
 .menu-row-label-italic {
-  font-family: Georgia, "Times New Roman", Times, serif;
+  font-family: Academico, Georgia, "Times New Roman", Times, serif;
   font-style: italic;
   font-size: 1.15em;
 }
@@ -176,7 +177,7 @@ const CSS = `
    reasoning as the italic above. The engraver draws tempo text bold (VexFlow's StaveTempo), and a
    row reading a word like Allegro in the thin UI sans would describe the mark rather than BE it. */
 .menu-row-label-bold {
-  font-family: Georgia, "Times New Roman", Times, serif;
+  font-family: Academico, Georgia, "Times New Roman", Times, serif;
   font-weight: 700;
   font-size: 1.15em;
 }

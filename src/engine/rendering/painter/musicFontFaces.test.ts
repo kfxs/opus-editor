@@ -53,7 +53,7 @@ describe('registerMusicFontFaces', () => {
     const first = registerMusicFontFaces()
     expect(registerMusicFontFaces()).toBe(first)
     await first
-    expect(added).toHaveLength(3)
+    expect(added).toHaveLength(5) // Bravura + Academico's FOUR styles
   })
 
   it('⭐ a chosen music face is installed on demand, once', async () => {
@@ -63,9 +63,9 @@ describe('registerMusicFontFaces', () => {
     await loadMusicFont('Leipzig')
     await loadMusicFont('Leipzig')
     await loadMusicFont('Bravura')
-    expect(added.map(face => face.family)).toEqual(['Bravura', 'Academico', 'Academico', 'Leipzig'])
-    expect(added[3].source).toMatch(/^url\(.*fonts\/Leipzig\.otf\)$/)
-    expect(isOwnFontFace(added[3] as unknown as FontFace)).toBe(true)
+    expect(added.map(face => face.family)).toEqual(['Bravura', 'Academico', 'Academico', 'Academico', 'Academico', 'Leipzig'])
+    expect(added[5].source).toMatch(/^url\(.*fonts\/Leipzig\.otf\)$/)
+    expect(isOwnFontFace(added[5] as unknown as FontFace)).toBe(true)
   })
 
   it('a face that fails to load does not hang the gate behind it', async () => {

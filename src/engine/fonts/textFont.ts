@@ -21,13 +21,14 @@
  * |---|---|---|---|
  * | regular | ✅ | ✅ | ✅ |
  * | bold | ✅ | ✅ | ⛔ → Academico's bold |
- * | italic | ⛔ → the system serif stack, as always | ✅ | ✅ |
- * | boldItalic | ⛔ → the system serif stack | ✅ | ⛔ → the system serif stack |
+ * | italic | ✅ | ✅ | ✅ |
+ * | boldItalic | ✅ | ✅ | ⛔ → Academico's bold italic |
  *
- * ⭐ For Academico every answer is the string the engine used before this module existed — tempo
- * words in `Academico`, expression words in `Georgia, "Times New Roman", Times, serif` — so the
- * default moved no pixel. ⚠️ That serif stack is a SYSTEM font: not shipped, not outlined in the PDF.
- * A face with a real italic (Edwin) is the first time those words are ours.
+ * ⭐ **Academico has all four since 2026-12-29** (his call — Steinberg's 0.905 from a GitHub mirror,
+ * `fonts/fontFiles`). Until then its italic was the system's `Georgia, "Times New Roman", Times, serif`,
+ * which put upright Academico technique text beside expression words in another design (his report:
+ * *"we are using different fonts, that is not correct"*). Dorico sets both in Academico. The system serif
+ * stack now only ends every stack, for a character a face lacks.
  *
  * 🚧 EXPERIMENTAL, the dev shell's: not in the score JSON, not persisted — a house-style row one day.
  * No DOM (`engine/fonts/` is fenced).
@@ -46,7 +47,7 @@ export interface TextFontRow {
 }
 
 export const TEXT_FONTS: readonly TextFontRow[] = [
-  { id: 'academico', family: 'Academico', label: 'Academico', styles: ['regular', 'bold'] },
+  { id: 'academico', family: 'Academico', label: 'Academico', styles: ['regular', 'bold', 'italic', 'boldItalic'] },
   { id: 'edwin', family: 'Edwin', label: 'Edwin', styles: ['regular', 'bold', 'italic', 'boldItalic'] },
   { id: 'nepomuk', family: 'Nepomuk', label: 'Nepomuk', styles: ['regular', 'italic'] },
 ]

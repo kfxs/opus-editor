@@ -56,8 +56,14 @@ export const FONT_FILES: readonly FontFile[] = [
   // licence travels beside it (`public/fonts/<Family>-OFL.txt`).
   { family: 'Leipzig', file: 'Leipzig.otf', weight: 'normal', role: 'music', display: 'block' },
   { family: 'Sebastian', file: 'Sebastian.otf', weight: 'normal', role: 'music', display: 'block' },
+  // ⭐ All FOUR styles, Steinberg's 0.905 (© 2025, OFL 1.1, foundry SMTG) from the GitHub mirror
+  //   `dbenjaminmiller/academico-mirror` (his call, 2026-12-29). Until then we had only VexFlow's regular +
+  //   bold 0.902, so italic words fell to the system's Georgia — two designs on one page. The mirror's
+  //   regular measures like the old one (identical advance widths, x-height 464, cap 722); licence beside it.
   { family: 'Academico', file: 'Academico.otf', weight: 'normal', role: 'text', display: 'swap' },
+  { family: 'Academico', file: 'AcademicoItalic.otf', weight: 'normal', style: 'italic', role: 'text', display: 'swap' },
   { family: 'Academico', file: 'AcademicoBold.otf', weight: 'bold', role: 'text', display: 'swap' },
+  { family: 'Academico', file: 'AcademicoBoldItalic.otf', weight: 'bold', style: 'italic', role: 'text', display: 'swap' },
   // 🚧 EXPERIMENTAL — the dev shell's other TEXT faces (`fonts/textFont`,
   // docs/plans/text-font-switch-plan.md). OFL 1.1; licences beside them as `<Family>-OFL.txt`.
   // Edwin 0.54 from MuseScore's tree (`fonts/edwin/` @ 929d1e9); Nepomuk from `fkretlow/nepomuk`

@@ -39,6 +39,16 @@ kept at `~/dev/engine-sources/vexflow-5.0.0-npm/package`, and its `node_modules/
 
 ### 1.2 Italic
 
+> ⭐ **SUPERSEDED 2026-12-29 — Academico's italic DOES exist, and we ship it now.** The GitHub mirror
+> `dbenjaminmiller/academico-mirror` (OFL-1.1, created 2020, updated 2025-11) holds Steinberg's **0.905**
+> (© 2025, foundry SMTG) in all four styles — Regular, Italic, Bold, Bold Italic — with its OFL `COPYING`.
+> Its Regular measures like our old 0.902 (identical advance widths for a–z A–Z 0–9 . ,; x-height 464,
+> cap 722), so no upright word moved. ⚠️ A third-party mirror, not a Steinberg page: every check says
+> these are Steinberg's files, none can prove them unmodified. VexFlow's npm `@vexflow-fonts/academico`
+> 1.0.1 has only Regular + Bold — which is why we never had the rest. His call to use it: upright
+> Academico technique text beside expression words in Georgia italic was two designs on one page.
+> The section below is what was true BEFORE.
+
 - **This repo ships no Academico italic.** `public/fonts/` holds `Academico.otf`, `AcademicoBold.otf`,
   `Bravura.otf`, `OFL.txt`. `FONT_FILES` registers only the normal and bold weights
   (`src/engine/fonts/fontFiles.ts:52-53`).
