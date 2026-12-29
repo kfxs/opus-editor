@@ -44,15 +44,14 @@ export const TECHNIQUE_TEXT_ELEMENT: ClickableElementSpec = {
       () => deps.arm(door => beginTechniqueDrag(door.host, id, { x, y }), event),
     )
   },
-  // ⭐ Its words, recoloured inside its OWN `<g>` (opened as `#<id>`), and the dotted ATTACHMENT GUIDE to its
-  //   note — the symbol's, drawn from the two ends the render measured (`rendering/marks/technique/techniqueLayout`).
-  //   ⚠️ In `highlight`, ⛔ not an `ink` row: that column is the kinds a PASSAGE BOX can hold (`chain.test`), and
-  //   box-selecting techniques is T4c — the row moves to `ink` then.
-  highlight: ctx => {
-    const element = ctx.state.selectedElement
-    const group = element?.kind === 'techniqueText' ? ctx.svg.querySelector(`[id="${element.id}"]`) : null
+  // ⭐ The dotted ATTACHMENT GUIDE to its note — the symbol's, drawn from the two ends the render measured
+  //   (`rendering/marks/technique/techniqueLayout`).
+  highlight: ctx => paintAnchorGuideLine(ctx),
+  // ⭐ Its words, recoloured inside its OWN `<g>` (opened as `#<id>`) — asked for EVERY selected technique, the one a
+  //   click picked and each one a passage box swept in (T4c-2).
+  ink: (ctx, id) => {
+    const group = ctx.svg.querySelector(`[id="${id}"]`)
     if (group) paintTextMark(ctx, group, ELEMENT_SELECTION_FILL, 'selected-technique')
-    paintAnchorGuideLine(ctx)
   },
   keys: TECHNIQUE_TEXT_KEYS,
 }

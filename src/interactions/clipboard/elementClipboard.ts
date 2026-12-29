@@ -34,6 +34,8 @@ import type { TrillCommands } from '@/engine/commands/trillCommands'
 import type { OttavaCommands } from '@/engine/commands/ottavaCommands'
 import type { PedalCommands } from '@/engine/commands/pedalCommands'
 import type { GlyphMarkCommands } from '@/engine/commands/glyphMarkCommands'
+import type { TechniqueCommands } from '@/engine/commands/techniqueCommands'
+import { getTechniqueTextById } from '../../engine/models/techniqueTextOps'
 import type { Fraction, NoteDuration, Ottava, TempoMark, TrillContinuationLabel } from '../../types/music'
 import type { SelectedElement } from '../state/EditorState'
 import type { PasteAnchor } from './pasteAnchor'
@@ -188,17 +190,28 @@ interface GlyphMarkElementClip {
   placement?: 'above' | 'below'
 }
 
+/**
+ * ⭐ A copied TECHNIQUE (docs/plans/technique-text-plan.md T4c): its words and its side — the symbol's terms: ⛔ no
+ * voice, staff or offset, which the paste takes from the event it lands on (and a free row, if one is taken there).
+ */
+interface TechniqueElementClip {
+  kind: 'techniqueText'
+  text: string
+  placement?: 'above' | 'below'
+}
+
 /** One copied on-score element. Grows an arm per kind that learns to travel. */
 export type ElementClip =
   | DynamicElementClip | TempoElementClip | HairpinElementClip | SlurElementClip
-  | TrillElementClip | OttavaElementClip | PedalElementClip | GlyphMarkElementClip
+  | TrillElementClip | OttavaElementClip | PedalElementClip | GlyphMarkElementClip | TechniqueElementClip
 
 /** What the element clipboard needs off the engine — a Pick, so a spec needs no renderer. */
-type ElementClipEngine = Pick<MusicEngine, 'getDynamicById' | 'staffIdForIndex' | 'getTempoMarkById' | 'getScore' | 'runBatch' | 'getHairpinById' | 'getSlurById' | 'slurSpanOf' | 'getTrillById' | 'trillSpanBeats' | 'getOttavaById' | 'getPedalById'> & { tempo: Pick<TempoCommands, 'addTempoMark' | 'removeTempoMark'> } & { dynamic: Pick<DynamicCommands, 'addDynamic'> } & { slur: Pick<SlurCommands, 'createSlurOverSpan'> } & { hairpin: Pick<HairpinCommands, 'addHairpin'> } & {
+export type ElementClipEngine = Pick<MusicEngine, 'getDynamicById' | 'staffIdForIndex' | 'getTempoMarkById' | 'getScore' | 'runBatch' | 'getHairpinById' | 'getSlurById' | 'slurSpanOf' | 'getTrillById' | 'trillSpanBeats' | 'getOttavaById' | 'getPedalById'> & { tempo: Pick<TempoCommands, 'addTempoMark' | 'removeTempoMark'> } & { dynamic: Pick<DynamicCommands, 'addDynamic'> } & { slur: Pick<SlurCommands, 'createSlurOverSpan'> } & { hairpin: Pick<HairpinCommands, 'addHairpin'> } & {
   trill: Pick<TrillCommands, 'createTrillOverSpan'>
   ottava: Pick<OttavaCommands, 'addOttava'>
   pedal: Pick<PedalCommands, 'addPedalOverSpan'>
   glyphMark: Pick<GlyphMarkCommands, 'addAt'>
+  technique: Pick<TechniqueCommands, 'addAt'>
 }
 
 /** The clip for the currently selected element, or null when that kind cannot travel (yet). */
@@ -250,6 +263,11 @@ export function copyElement(engine: ElementClipEngine, element: SelectedElement 
     const mark = engine.getScore().measures.flatMap(m => m.glyphMarks ?? []).find(g => g.id === element.id)
     if (!mark) return null
     return { kind: 'glyphMark', glyph: mark.glyph, ...(mark.placement !== undefined ? { placement: mark.placement } : {}) }
+  }
+  if (element?.kind === 'techniqueText') {
+    const mark = getTechniqueTextById(engine.getScore(), element.id)
+    if (!mark) return null
+    return { kind: 'techniqueText', text: mark.text, ...(mark.placement !== undefined ? { placement: mark.placement } : {}) }
   }
   if (element?.kind === 'tempo') {
     const mark = engine.getTempoMarkById(element.id)
@@ -411,6 +429,18 @@ export function pasteElement(engine: ElementClipEngine, clip: ElementClip, ancho
       })
       return created ? { kind: 'glyphMark', id: created.id } : null
     }
+    case 'techniqueText': {
+      // ⭐ Onto the EVENT the anchor names, as a symbol is — and cleared of a technique already there (manual mode).
+      const staffId = engine.staffIdForIndex(anchor.staff ?? 0)
+      const created = engine.technique.addAt(anchor.measure, {
+        text: clip.text,
+        beat: anchor.beat,
+        ...(anchor.voice ? { voice: anchor.voice as 0 | 1 | 2 | 3 } : {}),
+        ...(clip.placement !== undefined ? { placement: clip.placement } : {}),
+        ...(staffId ? { staffId } : {}),
+      })
+      return created ? { kind: 'techniqueText', id: created.id } : null
+    }
     default:
       throw new Error(`Unhandled element clip: ${JSON.stringify(clip)}`)
   }
@@ -434,6 +464,7 @@ export function elementClipSummary(clip: ElementClip): string {
     const name = { 1: '8va', '-1': '8ba', 2: '15ma', '-2': '15mb', 3: '22ma', '-3': '22mb' }
     return `${name[clip.shift]} over ${fracToNumber(clip.length)} beats`
   }
+  if (clip.kind === 'techniqueText') return `technique "${clip.text}"${clip.placement ? ` (${clip.placement})` : ''}`
   if (clip.kind === 'glyphMark') return `symbol ${clip.glyph}${clip.placement ? ` (${clip.placement})` : ''}`
   const how = clip.kind === 'dynamic' ? ` (${clip.placement})` : ''
   return `${clip.kind} "${clip.text ?? ''}"${how}`

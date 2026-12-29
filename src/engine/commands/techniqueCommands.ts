@@ -6,7 +6,7 @@
  * ⛔ No `mutate` on a refusal: an edit that changed nothing leaves no undo entry.
  */
 import {
-  addTechniqueTextToEvent, flipTechniquePlacement, getTechniqueTextById, nudgeTechniqueOffset, removeTechniqueText,
+  addTechniqueText, addTechniqueTextToEvent, flipTechniquePlacement, getTechniqueTextById, nudgeTechniqueOffset, removeTechniqueText,
   setTechniqueOffset, setTechniqueText, techniqueOffsetOf, techniqueTextMeasure,
 } from '../models/techniqueTextOps'
 import { freeRowOffset } from '../models/coLocatedOffset'
@@ -54,6 +54,20 @@ export function techniqueCommands(ctx: CommandContext) {
         ctx.mutate('Add technique')
       }
       return mark
+    },
+
+    /**
+     * Add a technique at an ADDRESS (measure, beat, staff, voice) — what a PASTE of one technique does (T4c): it
+     * takes the event it lands on, ⛔ not where it was copied. The new mark is cleared of a partner there (manual
+     * mode). ONE undo entry; null when the measure does not exist or the words are blank.
+     */
+    addAt(measureNumber: number, mark: Omit<TechniqueText, 'id'>): TechniqueText | null {
+      const created = addTechniqueText(score(), measureNumber, mark)
+      if (created) {
+        offsetClearOfPartners(score(), created.id)
+        ctx.mutate('Paste technique')
+      }
+      return created
     },
 
     /**

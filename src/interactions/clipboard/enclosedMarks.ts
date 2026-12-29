@@ -33,6 +33,8 @@ import type { GlyphMarkCommands } from '@/engine/commands/glyphMarkCommands'
 import type { SelectionItem } from '../state/selection'
 import { dynamicsInBox, slursInBox } from '../../utils/beatMap'
 import { glyphMarksOnEvents } from './glyphMarkClip'
+import { techniquesOnEvents } from './techniqueClip'
+import type { TechniqueCommands } from '@/engine/commands/techniqueCommands'
 import { getMeasureNotes } from '../../utils/musicUtils'
 import { measureCapacityFrac } from '../../utils/measureCapacity'
 import { slotLength } from '../../utils/durations'
@@ -170,17 +172,19 @@ export function marksInBox(score: Score, noteIds: string[]): SelectionItem[] {
   // ⭐ The user's SYMBOLS come with their EVENT — the copy's own rule (`./glyphMarkClip`), so the box lights
   //   exactly the symbols a copy of it would carry (docs/plans/symbol-plan.md P4).
   for (const { mark } of glyphMarksOnEvents(score, new Set(noteIds))) items.push({ kind: 'glyphMark', id: mark.id })
+  // …and TECHNIQUE TEXT, on the same terms (`./techniqueClip`) — what the box lights is what the copy takes (T4c).
+  for (const { mark } of techniquesOnEvents(score, new Set(noteIds))) items.push({ kind: 'techniqueText', id: mark.id })
 
   return items
 }
 
-/** The eight kinds a box can drag along — every non-note thing `selectedItems` may hold by id. */
-export type MarkKind = 'dynamic' | 'slur' | 'hairpin' | 'trill' | 'ottava' | 'pedal' | 'tempo' | 'glyphMark'
+/** The nine kinds a box can drag along — every non-note thing `selectedItems` may hold by id. */
+export type MarkKind = 'dynamic' | 'slur' | 'hairpin' | 'trill' | 'ottava' | 'pedal' | 'tempo' | 'glyphMark' | 'techniqueText'
 
 /** {@link MarkKind} as a runtime set — the ONE list, so the press chain, the group toggle and the
  *  element-into-set absorb cannot drift on which kinds a selection may hold. */
 export const MARK_KINDS: ReadonlySet<string> = new Set<string>(
-  ['dynamic', 'slur', 'hairpin', 'trill', 'ottava', 'pedal', 'tempo', 'glyphMark'] satisfies MarkKind[],
+  ['dynamic', 'slur', 'hairpin', 'trill', 'ottava', 'pedal', 'tempo', 'glyphMark', 'techniqueText'] satisfies MarkKind[],
 )
 
 /** Is this one of the kinds `selectedItems` can hold by id? */
@@ -194,6 +198,7 @@ export function markItems(items: Iterable<SelectionItem>): { kind: MarkKind; id:
   for (const item of items) {
     switch (item.kind) {
       case 'dynamic': case 'slur': case 'hairpin': case 'trill': case 'ottava': case 'pedal': case 'tempo': case 'glyphMark':
+      case 'techniqueText':
         out.push({ kind: item.kind, id: item.id })
         break
       default:
@@ -209,6 +214,7 @@ type MarkRemover = { tempo: Pick<TempoCommands, 'removeTempoMark'> } & { dynamic
   ottava: Pick<OttavaCommands, 'removeOttava'>
   pedal: Pick<PedalCommands, 'removePedal'>
   glyphMark: Pick<GlyphMarkCommands, 'remove'>
+  technique: Pick<TechniqueCommands, 'remove'>
 }
 
 /**
@@ -228,6 +234,7 @@ export function removeMarks(engine: MarkRemover, marks: { kind: MarkKind; id: st
       case 'pedal': engine.pedal.removePedal(mark.id); break
       case 'tempo': engine.tempo.removeTempoMark(mark.id); break
       case 'glyphMark': engine.glyphMark.remove(mark.id); break
+      case 'techniqueText': engine.technique.remove(mark.id); break
     }
   }
 }

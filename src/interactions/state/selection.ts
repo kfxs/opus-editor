@@ -35,6 +35,8 @@ export type SelectionItem =
   | { kind: 'tempo'; id: string }
   /** ⭐ A user SYMBOL (docs/plans/symbol-plan.md P4) — in a box when the event it stands on is. */
   | { kind: 'glyphMark'; id: string }
+  /** ⭐ TECHNIQUE TEXT (docs/plans/technique-text-plan.md T4c-2) — in a box when the event it stands on is. */
+  | { kind: 'techniqueText'; id: string }
   | { kind: 'articulation'; noteId: string; type: string }
   | { kind: 'accidental'; noteId: string; type: DrawnSignId }
   | { kind: 'clef'; measure: number; beat: number }
@@ -58,6 +60,7 @@ export function itemKey(item: SelectionItem): string {
     case 'pedal':
     case 'tempo':
     case 'glyphMark':
+    case 'techniqueText':
       return `${item.kind}:${item.id}`
     case 'tie':
       return `tie:${item.fromNoteId}`

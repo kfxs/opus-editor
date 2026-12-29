@@ -14,6 +14,7 @@ import { laneOfSlot, pairIsValid } from '../../utils/tremoloPair'
 import { staffOf, voiceOf } from '../../utils/lanes'
 import { slotLength } from '../../utils/durations'
 import { glyphMarksOnCopiedEvents } from './glyphMarkClip'
+import { techniquesOnCopiedEvents } from './techniqueClip'
 import { glissandiInWindow } from './glissandoClip'
 import { stampedSilenceInWindow } from '../../engine/models/barRestOps'
 
@@ -713,6 +714,8 @@ export function buildClipboardFromSelection(
   const glissandi = glissandiInWindow(score, topStaff, staves[staves.length - 1], spanStart, spanEnd)
   // …and the user's symbols, likewise with their EVENT — the copied note or rest (`./glyphMarkClip`).
   const glyphMarks = glyphMarksOnCopiedEvents(score, idSet, topStaff, spanStart)
+  // …and technique text, the same way (`./techniqueClip`).
+  const techniques = techniquesOnCopiedEvents(score, idSet, topStaff, spanStart)
   // Authored spaces in the window travel too (client #10) — no staff re-basing, since a space
   // has no staff.
   const spaces = leadingSpacesInWindow(score, spanStart, spanEnd)
@@ -740,6 +743,7 @@ export function buildClipboardFromSelection(
     ...(tempos.length ? { tempos } : {}),
     ...(glissandi.length ? { glissandi } : {}),
     ...(glyphMarks.length ? { glyphMarks } : {}),
+    ...(techniques.length ? { techniques } : {}),
   }
 }
 
@@ -825,5 +829,6 @@ export function clipboardSummary(p: ClipboardPayload): string {
   const dyn = p.dynamics.length ? `, ${p.dynamics.length} dynamic(s)` : ''
   const slr = p.slurs.length ? `, ${p.slurs.length} slur(s)` : ''
   const sym = p.glyphMarks?.length ? `, ${p.glyphMarks.length} symbol(s)` : ''
-  return `${total} event(s)${silence} across ${p.lanes.length} lane(s) / ${p.spanStaves} staff(s)${dyn}${slr}${sym}, span ${fracToNumber(p.spanBeats)}b — ${perLane.join(' | ')}`
+  const tec = p.techniques?.length ? `, ${p.techniques.length} technique(s)` : ''
+  return `${total} event(s)${silence} across ${p.lanes.length} lane(s) / ${p.spanStaves} staff(s)${dyn}${slr}${sym}${tec}, span ${fracToNumber(p.spanBeats)}b — ${perLane.join(' | ')}`
 }

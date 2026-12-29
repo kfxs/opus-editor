@@ -317,6 +317,21 @@ export interface ClipGlyphMark {
 }
 
 /**
+ * ⭐ TECHNIQUE TEXT riding with its event (docs/plans/technique-text-plan.md T4c) — the symbol's terms
+ * ({@link ClipGlyphMark}): it travels because its note or rest was COPIED, re-voiced by a single-voice paste.
+ */
+export interface ClipTechnique {
+  staff: number
+  voice: number
+  offset: Fraction
+  /** The words exactly as printed. */
+  text: string
+  placement?: 'above' | 'below'
+  /** Whatever it carries in the overrides compartment — its hand offset — see {@link ClipDynamic.engraving}. */
+  engraving?: EngravingOverride[]
+}
+
+/**
  * A run of musical material, detached from where it came from and where it is going.
  * See the module comment for why the target is not in here.
  */
@@ -341,6 +356,8 @@ export interface Clip {
   glissandi?: ClipGlissando[]
   /** The user's symbols on the copied events, re-anchored on paste. Absent/empty = none. */
   glyphMarks?: ClipGlyphMark[]
+  /** Technique text on the copied events, re-anchored on paste. Absent/empty = none. */
+  techniques?: ClipTechnique[]
   /** Hairpins whose START is in the clip window, re-anchored on paste. Absent/empty = none. */
   hairpins?: ClipHairpin[]
   /** Octave lines whose START is in the clip window, re-anchored on paste. Absent/empty = none. */

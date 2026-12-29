@@ -146,7 +146,23 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
     one beat are no longer stacked by the line pass — the second is given the first free row as its OFFSET when it is
     made (`models/coLocatedOffset`), so Properties tells the truth and removing one moves nothing (the 2026-12-29
     section of docs/plans/dynamics-line-and-hairpins-plan.md).
-  - **T4c** — copy/paste, box (passage) selection — the `ink` row moves there — and the Properties panel.
+  - **T4c** — in three phases, each stopping for his check:
+    - **T4c-1 copy/paste** ✅ 2026-12-29, his check passed. A technique TRAVELS WITH ITS EVENT, the user
+      symbol's terms (`clipboard/techniqueClip`, sharing `glyphMarkClip.marksOnEvents` — one rule for "does it come
+      with these notes?"): a copied note or rest carries its techniques and their overrides (the hand offset), a
+      single-voice paste re-voices them, and a paste over an event takes the destination's techniques with it
+      (`rebarOps`, the symbols' (staff, voice) rule). Ctrl+C on ONE selected technique, Ctrl+V on a note: its words
+      and side land on that note's event (`elementClipboard`, `engine.technique.addAt`) — cleared of a technique
+      already there (manual mode, `models/coLocatedOffset`), ⛔ no offset copied.
+      ⭐ **A GROUP OF MARKS with no note** (his report: Ctrl+click a dynamic and a technique — lit — and Ctrl+C copied
+      nothing; *"just the text without notes"*): `clipboard/markGroupClip` copies each member as its element clip plus
+      its distance from the earliest, and the paste lands the earliest on the selected note and the rest at their
+      distance, ONE undo entry, selected as a group. For EVERY mark kind, not only technique.
+    - **T4c-2 box (passage) selection** ✅ 2026-12-29, his check passed — `techniqueText` is a `MarkKind`
+      (`clipboard/enclosedMarks`): the box takes the techniques its notes carry (`techniqueClip.techniquesOnEvents` —
+      the symbols' rule, so it lights what a copy takes), Ctrl+click adds one to a group, Delete removes them, a
+      group drag moves them (`drags/markGroup`). The paint moved into the element's `ink` row.
+    - **T4c-3 the Properties panel** — the offset x / y boxes.
 
 Each phase stops for his UI check.
 

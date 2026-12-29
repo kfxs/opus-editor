@@ -211,3 +211,83 @@ describe('ClipboardController — the user\'s SYMBOLS (docs/plans/symbol-plan.md
   })
 })
 
+
+describe('ClipboardController — TECHNIQUE TEXT (docs/plans/technique-text-plan.md T4c)', () => {
+  let engine: MusicEngine
+  let state: EditorState
+  let clipboard: ClipboardController
+
+  const techniques = () => engine.getScore().measures.flatMap(m =>
+    (m.techniques ?? []).map(t => `${m.number}@${fracToNumber(t.beat)}:${t.text}`))
+
+  beforeEach(() => {
+    engine = new MusicEngine({ container: {} as unknown as HTMLElement, width: 800, height: 400 })
+    engine.addMeasure()
+    engine.addMeasure()
+    state = createEditorState()
+    const selection = { selectNote: vi.fn(), selectNotes: vi.fn() } as unknown as SelectionController
+    const render = { renderScore: vi.fn() } as unknown as RenderController
+    clipboard = new ClipboardController(() => engine, state, selection, render)
+  })
+
+  it('⭐ a technique travels with its copied event — and its hand offset with it', () => {
+    const n = engine.addNoteAtBeat({ step: 'E', octave: 4, duration: 'q', measure: 1, beat: frac(0, 1) })!
+    const t = engine.technique.add(n.id, 'pizz.')!
+    engine.technique.nudge(t.id, 1, -0.5)
+    state.selectedItems = new Map([[`note:${n.id}`, { kind: 'note', id: n.id }]])
+    clipboard.copy()
+    clipboard.pasteAt(3, frac(0, 1), 0)
+    expect(techniques()).toEqual(['1@0:pizz.', '3@0:pizz.'])
+    const pasted = engine.getScore().measures[2].techniques![0]
+    expect(engine.technique.offsetOf(pasted.id)).toEqual({ x: 1, y: -0.5 })
+  })
+
+  it('a paste over an event with a technique replaces it — the overwritten event takes its own', () => {
+    const [m1, m2] = engine.getScore().measures
+    engine.technique.add(m1.slots[0].id, 'arco')
+    engine.technique.add(m2.slots[0].id, 'pizz.')
+    state.selectedItems = new Map([[`note:${m1.slots[0].id}`, { kind: 'note', id: m1.slots[0].id }]])
+    clipboard.copy()
+    clipboard.pasteAt(2, frac(0, 1), 0)
+    expect(techniques()).toEqual(['1@0:arco', '2@0:arco'])
+  })
+
+  it('⭐ Ctrl+C on a selected technique, Ctrl+V on a note: the same words and side, on that note — cleared of one there', () => {
+    const n = engine.addNoteAtBeat({ step: 'E', octave: 4, duration: 'q', measure: 2, beat: frac(1, 1) })!
+    const there = engine.technique.add(n.id, 'arco')!
+    const t = engine.technique.add(engine.getScore().measures[0].slots[0].id, 'sul pont.')!
+    engine.technique.flip(t.id)
+    engine.technique.flip(there.id) // both BELOW, so they collide
+    state.selectedElement = { kind: 'techniqueText', id: t.id }
+    clipboard.copy()
+    state.selectedElement = null
+    state.selectedItems = new Map([[`note:${n.id}`, { kind: 'note', id: n.id }]])
+    clipboard.paste()
+    const pasted = engine.getScore().measures[1].techniques!.find(p => p.text === 'sul pont.')!
+    expect([fracToNumber(pasted.beat), pasted.placement]).toEqual([1, 'below'])
+    expect(engine.technique.offsetOf(pasted.id).y).toBeGreaterThan(0) // one row DOWN, clear of the `arco`
+    expect(state.selectedElement).toEqual({ kind: 'techniqueText', id: pasted.id })
+  })
+
+  it('⭐⭐ his case: Ctrl+click a DYNAMIC and a TECHNIQUE, Ctrl+C, select another note, Ctrl+V — both land on it, no notes', () => {
+    const a = engine.addNoteAtBeat({ step: 'E', octave: 4, duration: 'q', measure: 1, beat: frac(0, 1) })!
+    const b = engine.addNoteAtBeat({ step: 'G', octave: 4, duration: 'q', measure: 2, beat: frac(2, 1) })!
+    const dyn = engine.dynamic.addDynamic(1, { beat: frac(0, 1), text: 'dolce' })!
+    const tec = engine.technique.add(a.id, 'pizz.')!
+    const chordsBefore = engine.getScore().measures.flatMap(m => m.slots.filter(s => s.type === 'chord')).length
+    state.selectedItems = new Map([
+      [`dynamic:${dyn.id}`, { kind: 'dynamic', id: dyn.id }],
+      [`techniqueText:${tec.id}`, { kind: 'techniqueText', id: tec.id }],
+    ])
+    clipboard.copy()
+    expect(clipboard.hasContent()).toBe(true)
+    state.selectedItems = new Map([[`note:${b.id}`, { kind: 'note', id: b.id }]])
+    clipboard.paste()
+    expect(techniques()).toEqual(['1@0:pizz.', '2@2:pizz.'])
+    expect(engine.getScore().measures[1].dynamics!.map(d => [fracToNumber(d.beat), d.text])).toEqual([[2, 'dolce']])
+    expect(engine.getScore().measures.flatMap(m => m.slots.filter(s => s.type === 'chord')).length).toBe(chordsBefore)
+    expect([...state.selectedItems.values()].map(i => i.kind).sort()).toEqual(['dynamic', 'techniqueText'])
+    expect(engine.undo()).toBe(true) // ONE entry takes both away
+    expect(techniques()).toEqual(['1@0:pizz.'])
+  })
+})

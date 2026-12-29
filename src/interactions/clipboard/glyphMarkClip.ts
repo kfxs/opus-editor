@@ -16,9 +16,22 @@ import { matchesStaff, staffIndexOfId } from '@/engine/models/staffContent'
  * and so does the passage box (`./enclosedMarks.marksInBox`): the highlight promises exactly what the copy takes.
  */
 export function glyphMarksOnEvents(score: Score, ids: ReadonlySet<string>): { measure: Measure; mark: GlyphMark }[] {
-  const out: { measure: Measure; mark: GlyphMark }[] = []
+  return marksOnEvents(score, ids, m => m.glyphMarks)
+}
+
+/** A mark addressed `(beat, voice, staff)` and belonging to the event there — a symbol, a technique. */
+interface EventMark { beat: Fraction; voice?: 0 | 1 | 2 | 3; staffId?: string }
+
+/**
+ * The rule of {@link glyphMarksOnEvents}, for ANY family whose marks belong to their event (technique text joined,
+ * `./techniqueClip`): one answer to "does it come with these notes?" for both.
+ */
+export function marksOnEvents<T extends EventMark>(
+  score: Score, ids: ReadonlySet<string>, list: (m: Measure) => readonly T[] | undefined,
+): { measure: Measure; mark: T }[] {
+  const out: { measure: Measure; mark: T }[] = []
   for (const m of [...score.measures].sort((a, b) => a.number - b.number)) {
-    for (const g of m.glyphMarks ?? []) {
+    for (const g of list(m) ?? []) {
       const voice = g.voice ?? 0
       const event = m.slots.find(s =>
         fracCompare(s.beat, g.beat) === 0 && (s.voice ?? 0) === voice && matchesStaff(s.staffId, g.staffId, score))

@@ -69,6 +69,14 @@ const GROUP_MOVE: { [K in MarkKind]: {
     },
     commit: e => e.glyphMark.commitDrag(),
   },
+  // ⭐ TECHNIQUE TEXT — the symbol's terms: an ABSOLUTE preview, so the step is added to where it stands now.
+  techniqueText: {
+    frame: (e, id, dx, dy) => {
+      const now = e.technique.offsetOf(id)
+      return e.technique.previewOffset(id, now.x + dx, now.y + dy)
+    },
+    commit: e => e.technique.commitDrag(),
+  },
 }
 
 /** The group a plain press may drag: two or more marks, and ⛔ no note among the selection — a boxed
