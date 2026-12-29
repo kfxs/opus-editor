@@ -434,8 +434,8 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
     description: 'Insert a dynamic on the selected note/rest and type it inline',
   },
   // Tempo: the twin of Ctrl+E — insert a tempo mark and type it inline. Keeps the T of Sibelius's
-  // text-family (its own tempo shortcut, Ctrl+Alt+T, is grabbed by the Linux terminal) while
-  // leaving plain Ctrl+T free for a future Technique text (Sibelius's Ctrl+T).
+  // text-family (its own tempo shortcut, Ctrl+Alt+T, is grabbed by the Linux terminal). Technique
+  // text is Alt+T, not Sibelius's Ctrl+T, which Chrome reserves (see the note above `'u'`).
   //
   // Two bindings this deliberately is NOT:
   //   • Ctrl+M — inside a dynamic's inline editor Ctrl+M types the `m` of the dynamics font
@@ -518,7 +518,8 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
   // exactly O, U and V unbound; U is the one it points at.
   //
   // ⛔ NOT Ctrl+T (Sibelius's Technique text) — Chrome RESERVES it for a new tab and never delivers
-  // it to the page, so it cannot be bound here at all. Plain Alt+T is parked for Technique instead.
+  // it to the page, so it cannot be bound here at all. Technique takes plain Alt+T instead — HIS
+  // call, 2026-12-29 (open to change later; Ctrl+T would need fullscreen + Keyboard Lock).
   // ⛔ NOT Ctrl+U either: that is Sibelius's Full Screen.
   'u': {
     action: 'openTupletWindow',
