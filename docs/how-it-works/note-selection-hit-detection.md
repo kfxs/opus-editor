@@ -63,6 +63,12 @@ Implemented (commit pending):
 Confirmed safe: deriving measure from the matched element does not affect drag-to-repitch
 (`handleMouseMove` re-derives the note's measure from the model).
 
+⚠️ **Corrected 2026-12-29 (`df016611`):** the drag found its NOTE from the model, but read the
+pointer's PITCH through `pixelToPosition` — the entry lookup, which re-picks the staff and the bar
+from the pointer. Dragged past its staff, a note was read in the frame of the staff below or the
+next system (C4 → … → A0 → G6). The pitch half (`interactions/drags/note.ts`) now asks
+`registry.pixelYToPitch` for the note's OWN measure and staff; the A0…C8 clamp is the stop.
+
 **Still open — Phase 2 (highlight bleed).** Correction to the proposal below: the bleed
 lives in `HighlightController.applySelectionHighlight` (a post-render DOM band-scan), NOT
 in the renderer. VexFlow 5 wraps each StaveNote in `<g class="stavenote">` with ledger
