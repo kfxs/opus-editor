@@ -21,6 +21,7 @@ import { createGlissandoEditSelection } from './glissandoEditSelection'
 import { createTupletOffsetSelection } from './tupletOffsetSelection'
 import { createGlyphMarkAddSelection } from './glyphMarkAddSelection'
 import { createGlyphMarkOffsetSelection } from './glyphMarkOffsetSelection'
+import { createTechniqueOffsetSelection } from './techniqueOffsetSelection'
 import { createBeamOffsetSelection } from './beamOffsetSelection'
 import { createScoreTextSelection } from './scoreTextSelection'
 import { createHairpinEditSelection } from './hairpinEditSelection'
@@ -127,6 +128,8 @@ interface EditorBus {
   glyphMarkAdd: ReturnType<typeof createGlyphMarkAddSelection>
   /** The Properties offset boxes of a selected symbol → `GlyphMarkController`. */
   glyphMarkOffset: ReturnType<typeof createGlyphMarkOffsetSelection>
+  /** The Properties offset boxes of a selected technique → `TechniqueOffsetController`. */
+  techniqueOffset: ReturnType<typeof createTechniqueOffsetSelection>
   /** 🚧 The Add Title / Add Composer dialog — one field's new text. Command-only, and SCAFFOLDING
    *  (`engine/rendering/ScoreHeaderPass`). */
   scoreText: ReturnType<typeof createScoreTextSelection>
@@ -218,6 +221,7 @@ export function createEditorBus(): EditorBus {
     beamOffset: createBeamOffsetSelection(),
     glyphMarkAdd: createGlyphMarkAddSelection(),
     glyphMarkOffset: createGlyphMarkOffsetSelection(),
+    techniqueOffset: createTechniqueOffsetSelection(),
     scoreText: createScoreTextSelection(),
     hairpinEdit: createHairpinEditSelection(),
     fan: createFanSelection(),
@@ -270,6 +274,7 @@ export type { TupletOffsetRequest } from './tupletOffsetSelection'
 export type { BeamOffsetRequest } from './beamOffsetSelection'
 export type { GlyphMarkAddRequest } from './glyphMarkAddSelection'
 export type { GlyphMarkOffsetRequest } from './glyphMarkOffsetSelection'
+export type { TechniqueOffsetRequest } from './techniqueOffsetSelection'
 export type { ScoreTextRequest } from './scoreTextSelection'
 export type { HairpinEditRequest } from './hairpinEditSelection'
 export type { NoteOffsetRequest } from './noteOffsetSelection'

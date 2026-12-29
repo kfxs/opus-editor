@@ -162,7 +162,11 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
       (`clipboard/enclosedMarks`): the box takes the techniques its notes carry (`techniqueClip.techniquesOnEvents` —
       the symbols' rule, so it lights what a copy takes), Ctrl+click adds one to a group, Delete removes them, a
       group drag moves them (`drags/markGroup`). The paint moved into the element's `ink` row.
-    - **T4c-3 the Properties panel** — the offset x / y boxes.
+    - **T4c-3 the Properties panel** ✅ 2026-12-29 — a selected technique shows its offset as
+      x / y boxes (`windows/properties/panels/techniqueText`, the symbol's row), read from the SAME override the
+      arrows, the drag and the creation's free row write; a commit publishes `bus.techniqueOffset` →
+      `propertyControllers/TechniqueOffsetController` → `engine.technique.setOffset` (the arrows' page limit, one
+      undo entry).
 
 Each phase stops for his UI check.
 
