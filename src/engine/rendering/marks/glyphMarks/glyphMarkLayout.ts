@@ -15,55 +15,18 @@
 import type { EngravedNote } from '../../engraved/EngravedNote'
 import type { EngravedStave } from '../../engraved/EngravedStave'
 import type { ChordRest, GlyphMark, Measure } from '@/types/music'
-import { fracCompare, fracToNumber } from '@/utils/fraction'
+import { fracToNumber } from '@/utils/fraction'
 import { smuflGlyph } from '@/engine/fonts/smuflGlyphs'
 import { staffLineY } from '@/engine/engrave/staff/staffFrame'
 import type { RenderPass } from '../../RenderPass'
 import { drawGlyph } from '../../painter/glyphPainter'
-import { barFrame, staveFrame } from '../../staff/staveFrame'
-import { noteRuler } from '../../engraved/noteRuler'
+import { staveFrame } from '../../staff/staveFrame'
+import { eventHeadPoint } from '../eventHead'
 import { GLYPH_MARK_SIZE_PT } from './glyphMarkStyle'
 
 /** The staff line (on `InkBox`'s axis) a symbol is drawn on before its row is known — the near line. */
 export function glyphMarkOriginLine(mark: GlyphMark): number {
   return mark.placement === 'below' ? 4 : 0
-}
-
-/**
- * The index of the slot a symbol belongs to: the one at its beat in its voice; else any at its beat
- * (the voice emptied under it); else the first after it (a re-bar clamped its beat between onsets).
- * -1 when the bar has nothing at or after the beat.
- */
-function slotIndexFor(mark: GlyphMark, slots: readonly ChordRest[]): number {
-  const voice = mark.voice ?? 0
-  const at = (s: ChordRest): boolean => fracCompare(s.beat, mark.beat) === 0
-  const exact = slots.findIndex(s => at(s) && (s.voice ?? 0) === voice)
-  if (exact !== -1) return exact
-  const any = slots.findIndex(at)
-  if (any !== -1) return any
-  return slots.findIndex(s => fracCompare(s.beat, mark.beat) > 0)
-}
-
-/**
- * The point of the head this symbol stands over, in the stave's own coordinates: `x` its centre, `y` the
- * head NEAREST the symbol (a chord's top head for a symbol above, its bottom one below) — or null when
- * the note gives none, and the symbol then draws no guide (⛔ a guide is never a guess).
- */
-function headPoint(
-  mark: GlyphMark, slots: readonly ChordRest[], notes: readonly EngravedNote[], stave: EngravedStave,
-): { x: number; y: number | null } {
-  const i = slotIndexFor(mark, slots)
-  if (i !== -1 && notes[i]) {
-    try {
-      const ruler = noteRuler(notes[i])
-      const ys = ruler.headYs
-      const y = ys.length ? (mark.placement === 'below' ? Math.max(...ys) : Math.min(...ys)) : null
-      return { x: ruler.originX + ruler.glyphWidth / 2, y }
-    } catch {
-      // not formatted — fall through to the bar's opening
-    }
-  }
-  return { x: barFrame(stave).noteStartX, y: null }
 }
 
 /**
@@ -89,7 +52,7 @@ export function drawGlyphMarks(
   for (const mark of view.glyphMarks) {
     const glyph = smuflGlyph(mark.glyph)
     if (!glyph) continue // an unknown name draws nothing — ⛔ never a stand-in glyph
-    const head = headPoint(mark, slots, notes, stave)
+    const head = eventHeadPoint(mark, slots, notes, stave)
     const x = head.x - glyph.centerX * frame.spacePx
     const y = staffLineY(frame, glyphMarkOriginLine(mark))
     ctx.openGroup('glyphMark', mark.id)

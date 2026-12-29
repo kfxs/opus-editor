@@ -69,6 +69,7 @@ import { graceConsole } from './dev/graceConsole'
 import { cueConsole } from './dev/cueConsole'
 import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
+import { techniqueConsole } from './dev/techniqueConsole'
 import { bracketedConsole } from './dev/bracketedConsole'
 import { accidentalGapConsole } from './dev/accidentalGapConsole'
 import { keypadSlotConsole } from './dev/keypadSlotConsole'
@@ -1016,6 +1017,13 @@ export function createEditorApp(host: HTMLElement): EditorApp {
       getEngine: () => engine,
       selectedNoteIds: () => selectedNoteIds(state.selectedItems.values()),
     })
+    // 🔧 T1 of TECHNIQUE TEXT (docs/plans/technique-text-plan.md) — put one on the selected notes before
+    // Alt+T exists (src/dev/techniqueConsole.ts).
+    w.__technique = techniqueConsole({
+      render: () => renderer.renderScore(),
+      getEngine: () => engine,
+      selectedNoteIds: () => selectedNoteIds(state.selectedItems.values()),
+    })
     // 🔧 P0 of the BRACKETED grace (docs/plans/bracketed-grace-plan.md) — the model, poked by hand
     // before anything draws it (src/dev/bracketedConsole.ts).
     w.__bracketed = bracketedConsole({ getEngine: () => engine, selectedNoteId: () => state.selectedNoteId, render: () => renderer.renderScore() })
@@ -1098,6 +1106,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
     dbg("[durations] long values: __durations.breveHead('round'|'square') / .longaHead('round'|'square') / .longaStem('right'|'normal') / .barRest('convention'|'whole'|'lilypond') / .reset()")
     dbg("[cue] cue-note size: __cue.size('gouldRoss'|'gouldDrawn'|'musescore'|'gerouLusk'|'lilypond'|0.7) / .ledger('gould'|'full') / .graceSize('multiply'|'graceWins'|'musescore'|'sibelius'|'lilypond'|0.5) / .brackets('gould'|'shrink') / .spacing('gould'|'dorico'|'none') / .dump() / .reset()")
     dbg('[spine] a bent staff, LIVE from the open score: __spine.circle({ notes: 8 }) loads fourths · .show({ radius, size, zoom, opacity }) bends what is open — size = the MUSIC\'s (1 = the page\'s staff) on the same circle, zoom = the CANVAS\'s, opacity = the panel background\'s (0–1) · .straight({ size, zoom }) / .clear() — in the panel: drag a CORNER to resize the canvas · RIGHT-drag pans the drawing · CTRL+wheel zooms it (the preview only)')
+    dbg("[technique] T1: __technique.add('pizz.') on the selected notes · .clear()")
     dbg("[spacing] law experiment: __spacing.law('lilypond'|'gould'|'musescore'|'verovio'|'finale'|'dorico'|'even'|'proportional') / .dump() / .reset()")
   }
 

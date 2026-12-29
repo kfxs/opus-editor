@@ -91,8 +91,14 @@ The two switches that grow a case: Delete (`shortcutWiring`) and the Properties 
 
 ## 6. Phases
 
-- **T1 — model + drawing.** Type, ops, commands, the `technique` text role, the pass (above, at the
-  450 rung, no spacing). Proof: a scene test and an e2e check that it clears a slur and an ottava.
+- **T1 — model + drawing.** 🔨 BUILT 2026-12-29, his UI check owed. `Measure.techniques` + `models/techniqueTextOps`
+  (re-bar carried in `rebarOps`, per staff in `staffContent`), `commands/techniqueTextCommands` (`engine.technique`),
+  the `technique` row in `textRoles`, `rendering/marks/technique/` (drawn at the head's centre, moved onto its
+  row by `techniqueLinePass` right after the symbols — outside them, inside the tempo). The head lookup the
+  symbols used is shared as `rendering/marks/eventHead`. Proof: `e2e/technique.e2e.ts` (above the staff, left edge
+  on the head's centre, symbol → technique → tempo with a break test, a stack of two). Made from the console
+  until T2: `__technique.add('pizz.')` on the selected notes. ⚠️ No registry box yet (selection is T4), and a
+  technique clears only its own column's ink — the symbols' first cut.
 - **T2 — making and editing.** Alt+T on a selected note/rest places an empty mark and opens the inline
   editor; double-click re-edits; empty on commit deletes; Insert ▸ Text ▸ Technique row.
 - **T3 — the word menu.** Right-click / Menu key while editing: his column 1; then symbols if (c) says so.

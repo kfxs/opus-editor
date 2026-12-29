@@ -8,7 +8,7 @@ import type { Fraction } from './duration'
 import type { Tuplet } from './tuplet'
 import type { ChordRest } from './notes'
 import type { ClefChange, KeyChange, TimeSignature, BarlineStatement, RepeatStart, RepeatEnd } from './signs'
-import type { Dynamic, GlyphMark, Hairpin, Ottava, Pedal, TempoMark, Slur, Trill, Glissando } from './marks'
+import type { Dynamic, GlyphMark, TechniqueText, Hairpin, Ottava, Pedal, TempoMark, Slur, Trill, Glissando } from './marks'
 import type { EngravingOverrides } from './engravingOverrides'
 
 /**
@@ -86,6 +86,13 @@ export interface Measure {
    * DELETED, never left `[]`. Ops in `engine/models/glyphMarkOps`; docs/plans/symbol-plan.md.
    */
   glyphMarks?: GlyphMark[]
+  /**
+   * ⭐ Technique text (`pizz.`, `arco`) in this measure, sorted ascending by beat; among marks at one beat
+   * the stored order is the order they were added (the sort is stable) — the symbols' convention.
+   * Optional/absent = none, and an emptied list is DELETED. Ops in `engine/models/techniqueTextOps`;
+   * docs/plans/technique-text-plan.md.
+   */
+  techniques?: TechniqueText[]
   /**
    * Tempo marks within this measure, sorted ascending by beat (mirrors the `clefs`
    * convention — at most ONE mark per beat, last wins). SYSTEM-level, so there is no

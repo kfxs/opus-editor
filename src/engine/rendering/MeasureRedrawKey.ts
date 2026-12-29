@@ -247,6 +247,9 @@ export function measureShapeKey(
     // weightless, and a hand offset (P4) keyed by the mark's own id (docs/plans/symbol-plan.md).
     view.glyphMarks ?? null,
     view.glyphMarks?.map(g => score.engravingOverrides?.[g.id] ?? null) ?? null,
+    // Technique text — the symbols' two lines again, for their two reasons (docs/plans/technique-text-plan.md).
+    view.techniques ?? null,
+    view.techniques?.map(t => score.engravingOverrides?.[t.id] ?? null) ?? null,
     // ⚠️ A note's hand-nudged horizontal OFFSET (client #12) is **slot-id-keyed** (by the slot's
     // uuid), the same trap as the dynamic offset above: `overridesFor` matches only the
     // position-keyed `{measureId}:…` overrides, never a bare slot id, and the slots themselves are

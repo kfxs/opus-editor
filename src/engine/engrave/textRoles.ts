@@ -43,6 +43,7 @@ export type TextRole =
   | 'dynamicLetters'
   | 'lineParenthesis'
   | 'glissandoText'
+  | 'technique'
 
 export interface TextRoleRow {
   /** Which document-level face sets it: the score's WORDS, or the MUSIC font. */
@@ -134,6 +135,14 @@ export const TEXT_ROLES: Record<TextRole, TextRoleRow> = {
    * measured (docs/plans/glissando-plan.md).
    */
   glissandoText: { face: 'words', style: 'italic', size: 1.61 },
+  /**
+   * Technique text (`pizz.`, `arco`, `con sord.`) — **roman (regular), never bold**: Gould p. 492, *"roman type
+   * is used for … technical instructions"*, *"not … bold type – which is reserved for tempi and dynamics"*.
+   * **16 pt = 2.13 sp**, the expression row's size: the engines' staff text is 2.0–2.25 sp (MuseScore 2.02 ·
+   * LilyPond 2.20 · Verovio 2.25) and no book states a number (Gould: *"sufficiently large to be
+   * conspicuous"*) — `docs/research/score-text-roles-research.md` §2, docs/plans/technique-text-plan.md.
+   */
+  technique: { face: 'words', style: 'regular', size: pt(16) },
 }
 
 /** The roles whose size the table states outright — everything but an `'ofItsSign'` row. */

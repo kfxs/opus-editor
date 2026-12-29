@@ -18,6 +18,7 @@ import { tempoOffsetOverrideOf } from './engravingOverrides'
 import { ScoreModel } from './ScoreModel'
 import type { TempoMark, Fraction, EngravingOverride } from '@/types/music'
 import { addGlyphMark } from './glyphMarkOps'
+import { addTechniqueText } from './techniqueTextOps'
 import { setEngravingOverride } from './overrideOps'
 import { fracCreate as frac, fracToNumber } from '@/utils/fraction'
 import { buildTempoMap } from '@/utils/tempoMap'
@@ -550,5 +551,37 @@ describe('rebar preserves beat-anchored annotations (glyph marks)', () => {
     expect(fracToNumber(moved.beat)).toBe(0)
     expect(score.engravingOverrides?.[moved.id]).toEqual([{ kind: 'test' }])
     expect(score.engravingOverrides?.[g.id]).toBeUndefined()
+  })
+})
+
+/** Technique text rides the same seam, on the symbols' terms (docs/plans/technique-text-plan.md T1). */
+describe('rebar preserves beat-anchored annotations (technique text)', () => {
+  let model: ScoreModel
+  beforeEach(() => {
+    model = new ScoreModel()
+    model.addMeasure()
+    model.addMeasure()
+  })
+
+  it('keeps a stack in place, in the order added, when its beat still fits the new bar', () => {
+    const score = model.getScore()
+    addTechniqueText(score, 2, { text: 'pizz.', beat: frac(2, 1) })
+    addTechniqueText(score, 2, { text: 'con sord.', beat: frac(2, 1), placement: 'below' })
+    model.setTimeSignature(2, { numerator: 3, denominator: 4 })
+    const marks = model.getMeasure(2)!.techniques!
+    expect(marks.map(t => t.text)).toEqual(['pizz.', 'con sord.'])
+    expect(marks.map(t => fracToNumber(t.beat))).toEqual([2, 2])
+    expect(marks[1].placement).toBe('below')
+  })
+
+  it('moves a mark to the next bar when its beat overflows, carrying its override to the new id', () => {
+    const score = model.getScore()
+    const t = addTechniqueText(score, 1, { text: 'arco', beat: frac(3, 1) })!
+    setEngravingOverride(score, t.id, { kind: 'test' } as EngravingOverride)
+    model.setTimeSignature(1, { numerator: 3, denominator: 4 })
+    expect(model.getMeasure(1)!.techniques).toBeUndefined()
+    const [moved] = model.getMeasure(2)!.techniques!
+    expect(fracToNumber(moved.beat)).toBe(0)
+    expect(score.engravingOverrides?.[moved.id]).toEqual([{ kind: 'test' }])
   })
 })

@@ -12,7 +12,7 @@
  * motion out of ScoreModel; the rebar / paste / time-signature test suites are the net.
  */
 import type {
-  Score, Measure, Note, Chord, ChordRest, NotePitch, TimeSignature, Clef, Dynamic, TempoMark, Hairpin, Ottava, Pedal, GlyphMark,
+  Score, Measure, Note, Chord, ChordRest, NotePitch, TimeSignature, Clef, Dynamic, TempoMark, Hairpin, Ottava, Pedal, GlyphMark, TechniqueText,
   Slur, Trill, EngravingOverride, RestShiftOverride, RestHiddenOverride,
   LeadingSpaceOverride, NoteOffsetOverride } from '@/types/music'
 import { restShiftOverrideOf, restHiddenOf, restPositionKey, noteOffsetOverrideOf, spacingPositionKey, measureLeadingSpaces } from './engravingOverrides'
@@ -70,6 +70,9 @@ type CapturedAnchor =
   // …and the user's glyph marks (symbols), which take the DYNAMIC's road: stacking allowed, so no
   // dedupe on the way back (docs/plans/symbol-plan.md §3).
   | { kind: 'glyphMark'; absBeat: Fraction; mark: GlyphMark; overrides?: EngravingOverride[] }
+  // …and technique text, the symbols' road exactly: stacking allowed, no dedupe
+  // (docs/plans/technique-text-plan.md §3).
+  | { kind: 'techniqueText'; absBeat: Fraction; mark: TechniqueText; overrides?: EngravingOverride[] }
 
 /**
  * A rest's manual vertical shift snapshotted before a rebar/paste, keyed by its absolute
@@ -865,6 +868,10 @@ function captureBeatAnchors(score: Score, regionMeasures: Measure[]): CapturedAn
     for (const g of m.glyphMarks ?? []) {
       out.push({ kind: 'glyphMark', absBeat: fracAdd(base, g.beat), mark: g, ...takeOverrides(score, g.id) })
     }
+    // Technique text — the symbols' terms: clearMeasureForRebar deletes the array, so on this seam or gone.
+    for (const t of m.techniques ?? []) {
+      out.push({ kind: 'techniqueText', absBeat: fracAdd(base, t.beat), mark: t, ...takeOverrides(score, t.id) })
+    }
   })
   return out
 }
@@ -995,6 +1002,13 @@ function restoreBeatAnchors(score: Score, regionNumbers: number[], anchors: Capt
       const markId = uuidv4()
       m.glyphMarks.push({ ...a.mark, id: markId, beat })
       m.glyphMarks.sort((x, y) => fracCompare(x.beat, y.beat))
+      stampOverrides(score, markId, a.overrides)
+    } else if (a.kind === 'techniqueText') {
+      // The glyph mark's rule: any number share an address, pushed in capture order, re-sorted stably.
+      if (!m.techniques) m.techniques = []
+      const markId = uuidv4()
+      m.techniques.push({ ...a.mark, id: markId, beat })
+      m.techniques.sort((x, y) => fracCompare(x.beat, y.beat))
       stampOverrides(score, markId, a.overrides)
     } else {
       // Dynamics may stack at one (beat, voice) — keep them all (no dedupe).
@@ -1770,6 +1784,7 @@ function clearMeasureForRebar(measure: Measure): void {
   delete measure.ottavas // …and the octave lines, for that same load-bearing reason
   delete measure.pedals // …and the sustain pedals, likewise (docs/plans/pedal-plan.md §8)
   delete measure.glyphMarks // …and the user's symbols, likewise (docs/plans/symbol-plan.md §3)
+  delete measure.techniques // …and technique text, likewise (docs/plans/technique-text-plan.md §3)
 }
 
 /**

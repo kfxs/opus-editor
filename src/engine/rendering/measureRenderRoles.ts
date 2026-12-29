@@ -120,6 +120,10 @@ export const MEASURE_RENDER_ROLE: Record<keyof Measure, MeasureRenderRole> = {
    *  with the ottava row's reasons. */
   glyphMarks: 'shape',
 
+  /** Technique text (`pizz.`) — drawn, weightless: it takes no horizontal room (docs/plans/technique-text-plan.md
+   *  §2), so never the width key; its words are a picture change, so 'shape' — the symbols' row. */
+  techniques: 'shape',
+
   /** Drawn, weightless — the `dynamics` row above, as its comment invites. A wedge takes no
    *  horizontal space (this file's own example of one that does not), so it must never reach the
    *  width key; but it IS a picture change, so the bar it starts in re-engraves when it changes.

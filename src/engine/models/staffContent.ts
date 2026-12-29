@@ -22,6 +22,7 @@ import type {
   ClefChange,
   Dynamic,
   GlyphMark,
+  TechniqueText,
   KeyChange,
   Hairpin,
   Ottava,
@@ -94,6 +95,7 @@ interface StaffContentView {
   keys: KeyChange[]
   dynamics: Dynamic[]
   glyphMarks: GlyphMark[]
+  techniques: TechniqueText[]
   hairpins: Hairpin[]
   ottavas: Ottava[]
   pedals: Pedal[]
@@ -125,6 +127,12 @@ export function staffDynamics(measure: Measure, staffId: string | undefined, sco
  *  marks at one beat is the order they were added (`glyphMarkOps`). */
 export function staffGlyphMarks(measure: Measure, staffId: string | undefined, score: Score): GlyphMark[] {
   return (measure.glyphMarks ?? []).filter((g) => matchesStaff(g.staffId, staffId, score))
+}
+
+/** One staff's technique text within a measure, in stored order — the added order among marks at one
+ *  beat, which is their stack (`techniqueTextOps`). */
+export function staffTechniques(measure: Measure, staffId: string | undefined, score: Score): TechniqueText[] {
+  return (measure.techniques ?? []).filter((t) => matchesStaff(t.staffId, staffId, score))
 }
 
 /** One staff's tuplets within a measure. */
@@ -167,6 +175,7 @@ export function staffContent(measure: Measure, staffId: string | undefined, scor
     keys: staffKeys(measure, staffId, score),
     dynamics: staffDynamics(measure, staffId, score),
     glyphMarks: staffGlyphMarks(measure, staffId, score),
+    techniques: staffTechniques(measure, staffId, score),
     hairpins: staffHairpins(measure, staffId, score),
     ottavas: staffOttavas(measure, staffId, score),
     pedals: staffPedals(measure, staffId, score),
@@ -202,7 +211,7 @@ export function staffMeasureView(measure: Measure, staffId: string | undefined, 
   return {
     ...measure,
     slots: c.slots, clefs: c.clefs, keys: c.keys, dynamics: c.dynamics, glyphMarks: c.glyphMarks,
-    hairpins: c.hairpins, ottavas: c.ottavas, pedals: c.pedals, tuplets: c.tuplets,
+    techniques: c.techniques, hairpins: c.hairpins, ottavas: c.ottavas, pedals: c.pedals, tuplets: c.tuplets,
   }
 }
 
@@ -234,6 +243,7 @@ export function solidifyFirstStaffContent(score: Score): void {
     m.keys?.forEach(stamp)
     m.dynamics?.forEach(stamp)
     m.glyphMarks?.forEach(stamp)
+    m.techniques?.forEach(stamp)
     m.hairpins?.forEach(stamp)
     m.ottavas?.forEach(stamp)
     m.pedals?.forEach(stamp)

@@ -87,6 +87,33 @@ export interface GlyphMark {
 }
 
 /**
+ * ⭐ **TECHNIQUE TEXT — a short instruction to the player** (`pizz.`, `arco`, `con sord.`) — Sibelius's
+ * *Technique* text (docs/plans/technique-text-plan.md). Roman, lower case (Gould p. 492), ABOVE the
+ * staff by default.
+ *
+ * ⭐ **The symbol's shape with WORDS for a glyph** ({@link GlyphMark}): measure-owned, at a `beat` on a
+ * staff, for a `voice` — the event at that address, not one notehead — and any number may share one
+ * address, stacked outward in the order added.
+ *
+ * ⛔ **Not a {@link Dynamic}**: that kind is italic, below and read for loudness; Gould keeps the roman
+ * instruction and the italic expression apart, and so do MuseScore and Dorico. ⛔ No playback yet, and
+ * ⛔ not a line — a dashed `pizz. - - -┐` is a separate object in every source (plan §7).
+ */
+export interface TechniqueText {
+  id: string
+  /** The words exactly as printed. Never empty (an empty mark draws nothing to select or delete). */
+  text: string
+  /** Beat position within the measure (on a slot boundary, like a dynamic's). */
+  beat: Fraction
+  /** The voice of the event it was added to; absent = voice 0. */
+  voice?: 0 | 1 | 2 | 3
+  /** Which side of the staff; absent = ABOVE (his call, 2026-12-29 — always above to start). */
+  placement?: 'above' | 'below'
+  /** Staff this mark belongs to (a {@link StaffInfo} id); absent = staff 0. */
+  staffId?: string
+}
+
+/**
  * A HAIRPIN — the crescendo (open) or diminuendo (close) wedge. A member of the dynamics
  * family: it lives on the same line as the letters and the expression words, and it rides the
  * measure spine exactly as a {@link Dynamic} does. See docs/plans/dynamics-line-and-hairpins-plan.md.

@@ -35,6 +35,8 @@ describe('TEXT_ROLES', () => {
     expect([textRoleWeight('tempoWords'), textRoleSlant('tempoWords')]).toEqual(['bold', 'normal'])
     expect([textRoleWeight('expression'), textRoleSlant('expression')]).toEqual(['normal', 'italic'])
     expect([textRoleWeight('lineParenthesis'), textRoleSlant('lineParenthesis')]).toEqual(['normal', 'italic'])
+    // ⭐ Technique text is ROMAN (Gould p. 492) — the one upright, unbolded words row.
+    expect([textRoleWeight('technique'), textRoleSlant('technique')]).toEqual(['normal', 'normal'])
   })
 
   it('a parenthesis is sized by the sign it wraps, not by the table', () => {
