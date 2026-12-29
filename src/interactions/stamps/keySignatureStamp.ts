@@ -37,6 +37,7 @@ import type { MusicEngine } from '../../engine/MusicEngine'
 import type { EditorState } from '../state/EditorState'
 import { selectedOf } from '../state/EditorState'
 import { fifthsOf } from '@/utils/keySignature'
+import { keySignatureStavesAt } from './keySignatureScope'
 
 /**
  * What the log calls a signature — the traditional COUNT, or "custom" for one the circle of fifths
@@ -62,6 +63,10 @@ export interface KeySignatureTarget {
   /** The one staff this write is scoped to, or `null` for every staff of the score — see the
    *  header's polarity note. */
   staff: number | null
+  /** ⭐ A selected signature's write: `staff` is the one CLICKED, and the write reaches every staff
+   *  saying the same thing there ({@link keySignatureStavesAt}) — what its highlight lit and what
+   *  Delete removes. ⛔ Never set by the `Ctrl` click, which narrows to exactly one staff. */
+  sameKeyAsStaff?: true
 }
 
 /**
@@ -72,8 +77,12 @@ export interface KeySignatureTarget {
  * Selection mode only, like every other apply-to-the-selection path: in entry mode a selected note
  * is the keyboard CARET, not a selection, and a press there means "arm the stamp".
  *
- * ⭐ A selected KEY SIGNATURE names its own bar AND its own staff — you are pointing at one row of
- * signs, so the press changes that row rather than every staff's. A measure BOX names bars, so it
+ * ⭐ A selected KEY SIGNATURE names its own bar and the staves that SAY THE SAME THING there —
+ * exactly what its highlight lit and what Delete removes (`./keySignatureScope`). 🚨 His report,
+ * 2026-12-29: *"i select the key signature … also in system 2 is highlighted; i change the key
+ * signature but only change on system 1."* The press wrote the clicked staff alone, so the lit ink
+ * promised an edit the press did not make. Two staves in different keys are still two statements,
+ * and a press on one changes that one. A measure BOX names bars, so it
  * takes the system-wide default; its first bar is the one that changes, which is the bar whose head
  * the box begins at.
  *
@@ -86,7 +95,7 @@ export function keyTargetFromSelection(state: EditorState): KeySignatureTarget |
   if (state.selectedTool !== 'selection') return null
 
   const signature = selectedOf(state, 'keySignature')
-  if (signature) return { measure: signature.measure, staff: signature.staff }
+  if (signature) return { measure: signature.measure, staff: signature.staff, sameKeyAsStaff: true }
 
   const range = selectedOf(state, 'measureRange')
   if (range) return { measure: Math.min(range.anchor, range.focus), staff: null }
@@ -128,10 +137,14 @@ export function keyTargetFromSelection(state: EditorState): KeySignatureTarget |
 export function applyKeySignature(
   engine: MusicEngine, key: KeySignature, target: KeySignatureTarget,
 ): boolean {
+  // ⚠️ The scope is read BEFORE the batch: it asks which staves are in the OLD key, and the first
+  // write would change the answer for the rest.
   const staves = target.staff === null
     ? engine.getScore().staves?.map((_, i) => i) ?? [0]
-    : [target.staff]
-  const where = target.staff === null ? 'all staves' : `staff ${target.staff}`
+    : target.sameKeyAsStaff
+      ? keySignatureStavesAt(engine, target.measure, target.staff)
+      : [target.staff]
+  const where = target.staff === null ? 'all staves' : `staff ${staves.join(', ')}`
 
   // ⭐ ONE batch for the whole gesture: a plain drop on a grand staff is one click and must be one
   // undo. `runBatch` is also what saves the single undo entry — the per-staff `setKeyAt` calls each

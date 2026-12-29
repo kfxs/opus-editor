@@ -125,10 +125,35 @@ describe('keySignatureStamp', () => {
   })
 
   describe('keyTargetFromSelection', () => {
-    it('a selected SIGNATURE names its own bar and its own staff', () => {
+    it('a selected SIGNATURE names its own bar, its own staff, and every staff in the same key', () => {
       state.selectedTool = 'selection'
       state.selectedElement = { kind: 'keySignature', measure: 4, staff: 1 }
-      expect(keyTargetFromSelection(state)).toEqual({ measure: 4, staff: 1 })
+      expect(keyTargetFromSelection(state)).toEqual({ measure: 4, staff: 1, sameKeyAsStaff: true })
+    })
+
+    it('⭐⭐ a press on a selected signature changes EVERY staff it lit — his report, 2026-12-29', () => {
+      // *"i select the key signature in system 1, also in system 2 is highlighted; i change the key
+      // signature but only change on system 1."* The highlight and Delete both read
+      // `keySignatureStavesAt`; the press must change what the highlight promised.
+      engine.addStaffBelow(0)
+      applyKeySignature(engine, G_MAJOR, { measure: 1, staff: null })
+      state.selectedTool = 'selection'
+      state.selectedElement = { kind: 'keySignature', measure: 1, staff: 0 }
+      const target = keyTargetFromSelection(state)
+      expect(target).not.toBeNull()
+      expect(applyKeySignature(engine, E_FLAT, target!)).toBe(true)
+      expect(engine.getKeyAt(1, 0).alterations).toEqual(E_FLAT.alterations)
+      expect(engine.getKeyAt(1, 1).alterations).toEqual(E_FLAT.alterations)
+    })
+
+    it('⭐ …but two staves in DIFFERENT keys are two statements: only the selected one changes', () => {
+      engine.addStaffBelow(0)
+      applyKeySignature(engine, G_MAJOR, { measure: 1, staff: 0 })
+      state.selectedTool = 'selection'
+      state.selectedElement = { kind: 'keySignature', measure: 1, staff: 0 }
+      applyKeySignature(engine, E_FLAT, keyTargetFromSelection(state)!)
+      expect(engine.getKeyAt(1, 0).alterations).toEqual(E_FLAT.alterations)
+      expect(engine.getKeyAt(1, 1).alterations).toEqual(keyFromFifths(0).alterations)
     })
 
     it('a measure BOX names its first bar, system-wide — a box names bars, not a row of signs', () => {
