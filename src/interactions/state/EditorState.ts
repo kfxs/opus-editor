@@ -9,7 +9,7 @@ import type { ViewMode } from '@/engine/layout/layoutConfig'
 import type { BarlineSign } from '../stamps/barlineStamp'
 import type { ScoreTextField } from '@/engine/models/scoreTextOps'
 import type { GraceForm } from '@/engine/models/graceOps'
-import type { AccidentalEnclosure, GraceSide, HeadEnclosure } from '@/types/music'
+import type { AccidentalEnclosure, GraceSide, HairpinBreakEndAddress, HairpinPieceAddress, HeadEnclosure } from '@/types/music'
 import type { BracketedSide } from '@/utils/bracketedGraces'
 
 /** A value armed on the dynamics palette: an interpreted level, or the custom-text tool. */
@@ -719,7 +719,15 @@ export type SelectedElement =
    * (docs/plans/dynamics-line-and-hairpins-plan.md §4) — so unlike the slur's `endpoint` there is no
    * override behind it. It is the selection an edit would read when there is one to make.
    */
-  | { kind: 'hairpin'; id: string; endpoint?: 'start' | 'end' }
+  //
+  // ⭐ `breakEnd` (2026-12-29) is an ORANGE square at a system break — the slur's `segmentEndpoint`,
+  // one family over — and `piece` is ONE FRAGMENT of a split wedge, picked by clicking it, so the
+  // drag and the arrows move that piece alone. All three are exclusive. `spanCount` is the live
+  // system count captured when either was picked, the override's reset signature (`models/hairpinBreakOps`).
+  | {
+      kind: 'hairpin'; id: string; endpoint?: 'start' | 'end'
+      breakEnd?: HairpinBreakEndAddress; piece?: HairpinPieceAddress; spanCount?: number
+    }
   /**
    * A TRILL, by id — plus WHICH END (if any) is armed.
    *

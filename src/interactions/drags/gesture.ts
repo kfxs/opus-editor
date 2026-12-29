@@ -25,7 +25,7 @@ export type DragKind =
   | 'note' | 'barWidth' | 'barlineJoin' | 'clef' | 'staffSpacing' | 'staffGroupSpan'
   | 'slurHandle' | 'slurEndpoint' | 'slurBody'
   | 'dynamic' | 'tempo'
-  | 'markEnd' | 'hairpinBody' | 'ottavaBody' | 'pedalBody' | 'trillBody'
+  | 'markEnd' | 'hairpinBody' | 'hairpinPiece' | 'ottavaBody' | 'pedalBody' | 'trillBody'
   | 'markGroup'
   | 'beamEnd' | 'beamBody'
   | 'glyphMark'

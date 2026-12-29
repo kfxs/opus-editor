@@ -41,6 +41,7 @@ import type { EditorState } from '../state/EditorState'
 import { selectedOf } from '../state/EditorState'
 import { authoredApertureRange } from '../../engine/rendering/marks/dynamics/hairpinShape'
 import { dbg } from '../../utils/debug'
+import type { HairpinBreakEndAddress, HairpinPieceAddress } from '@/types/music'
 
 /** One drawn handle: a point, and which end of the span it is. */
 interface HairpinHandle {
@@ -95,6 +96,70 @@ export function hairpinEndpointHandles(
   ]
 }
 
+/** One ORANGE square at a system break: which break end it is, and where it sits. */
+export interface HairpinBreakHandle {
+  address: HairpinBreakEndAddress
+  /** The live system count the wedge was drawn at — the override's reset signature. */
+  spanCount: number
+  x: number
+  y: number
+}
+
+/**
+ * ⭐⭐ **THE SQUARES AT A SYSTEM BREAK** — his ask, 2026-12-29: *"when a hairpin splits the squares
+ * are only at the beginning and the end… we have no control of the end or beginning of the
+ * fragment"*. The slur's orange open-join squares, one family over: every piece but the last gets one
+ * at its RIGHT end, every piece but the first one at its LEFT, in drawing order.
+ *
+ * ⭐ Read off the drawn fragments' `hairpinPiece` index — a piece cut for an interim dynamic is
+ * several fragments, so its left end is its FIRST fragment's and its right end its LAST's. Each
+ * square steps outward along the span like the true ends' squares, so the wedge is never under one.
+ *
+ * Empty for a wedge on ONE system — it has no break, and that is the whole rule
+ * (`rendering/marks/dynamics/hairpinBreakEnds`).
+ */
+export function hairpinBreakHandles(
+  entries: readonly ElementInfo[],
+  hairpinId: string,
+): HairpinBreakHandle[] {
+  const pieces = entries.filter(el => el.id === hairpinId && (el.points?.length ?? 0) >= 4
+    && el.hairpinPiece !== undefined)
+  const count = pieces[0]?.hairpinPieceCount ?? 1
+  if (count < 2) return []
+  const out: HairpinBreakHandle[] = []
+  for (let index = 0; index < count; index++) {
+    const own = pieces.filter(el => el.hairpinPiece === index)
+    if (!own.length) continue
+    if (index > 0) {
+      const address: HairpinBreakEndAddress = index === count - 1
+        ? { role: 'end' }
+        : { role: 'middle', ordinal: index - 1, side: 'left' }
+      out.push({ address, spanCount: count, ...axisAt(own[0].points!, 0, 3, -HAIRPIN_HANDLE_GAP_PX) })
+    }
+    if (index < count - 1) {
+      const address: HairpinBreakEndAddress = index === 0
+        ? { role: 'begin' }
+        : { role: 'middle', ordinal: index - 1, side: 'right' }
+      out.push({ address, spanCount: count, ...axisAt(own[own.length - 1].points!, 1, 2, HAIRPIN_HANDLE_GAP_PX) })
+    }
+  }
+  return out
+}
+
+/** The address of piece `index` of `count` — the first, the last, or a middle by ordinal. */
+export function hairpinPieceAddress(index: number, count: number): HairpinPieceAddress {
+  if (index === 0) return { role: 'begin' }
+  if (index === count - 1) return { role: 'end' }
+  return { role: 'middle', ordinal: index - 1 }
+}
+
+/** Two break addresses name the same end. */
+export function sameBreakEnd(a: HairpinBreakEndAddress | undefined, b: HairpinBreakEndAddress | undefined): boolean {
+  if (!a || !b || a.role !== b.role) return false
+  if (a.role === 'middle' && b.role === 'middle') return a.ordinal === b.ordinal && a.side === b.side
+  return true
+}
+
 /**
  * ⭐ **A PRESS ON A SQUARE ARMS THAT END** — the mouse route, run as a PRE-STEP in
  * `MouseController` before the selection is cleared and before the hit chain, exactly where the
@@ -117,10 +182,20 @@ export function armHairpinEndpointAt(
   x: number,
   y: number,
 ): boolean {
-  const hit = registry.getByType('hairpin-endpoint').find(el => {
+  const inside = (el: ElementInfo) => {
     const b = el.bbox
     return x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height
-  })
+  }
+  // ⭐ An ORANGE break square first — the same press, one more kind of square (2026-12-29).
+  const atBreak = registry.getByType('hairpin-break-end').find(inside)
+  if (atBreak?.hairpinId && atBreak.breakEnd) {
+    state.selectedElement = {
+      kind: 'hairpin', id: atBreak.hairpinId, breakEnd: atBreak.breakEnd, spanCount: atBreak.breakSpanCount,
+    }
+    dbg(`✓ Hairpin break end armed | id:${atBreak.hairpinId} end:${JSON.stringify(atBreak.breakEnd)}`)
+    return true
+  }
+  const hit = registry.getByType('hairpin-endpoint').find(inside)
   if (!hit?.hairpinId || !hit.endpoint) return false
   // ⚠️ Reassigned whole — the observable Proxy traps the SET, so mutating `.endpoint` in place would
   // change the value and tell nobody.
@@ -242,7 +317,8 @@ function round2(n: number): number {
 }
 
 /**
- * ⭐ **TAB WALKS THE TWO SQUARES** — `+1` Tab, `−1` Shift+Tab — the keyboard route to the same
+ * ⭐ **TAB WALKS THE SQUARES** — the two true ends and, on a split wedge, the orange break squares
+ * between them (2026-12-29) — `+1` Tab, `−1` Shift+Tab — the keyboard route to the same
  * selection, and the hairpin's half of what `slurHandleCycle` does for a slur.
  *
  * The REGISTRY IS THE LIST, that module's rule and for its reasons: the walk visits what the last
@@ -260,13 +336,25 @@ export function cycleHairpinEndpoint(
 ): boolean {
   const selected = selectedOf(state, 'hairpin')
   if (!selected) return false
-  const order = hairpinEndpointHandles(registry.getByType('hairpin'), selected.id)
-  if (!order.length) return false
+  const drawn = registry.getByType('hairpin')
+  const ends = hairpinEndpointHandles(drawn, selected.id)
+  if (!ends.length) return false
+  // ⭐ The walk is the DRAWN order: the true start, every break square left to right, the true end.
+  type Stop = { kind: 'hairpin'; id: string; endpoint?: 'start' | 'end'; breakEnd?: HairpinBreakEndAddress; spanCount?: number }
+  const order: Stop[] = [
+    { kind: 'hairpin', id: selected.id, endpoint: 'start' },
+    ...hairpinBreakHandles(drawn, selected.id).map(h => ({
+      kind: 'hairpin' as const, id: selected.id, breakEnd: h.address, spanCount: h.spanCount,
+    })),
+    { kind: 'hairpin', id: selected.id, endpoint: 'end' },
+  ]
 
-  const at = order.findIndex(h => h.which === selected.endpoint)
+  const at = order.findIndex(stop => selected.breakEnd
+    ? sameBreakEnd(stop.breakEnd, selected.breakEnd)
+    : stop.endpoint !== undefined && stop.endpoint === selected.endpoint)
   const next = at === -1
     ? (step === 1 ? 0 : order.length - 1)
     : (at + step + order.length) % order.length
-  state.selectedElement = { kind: 'hairpin', id: selected.id, endpoint: order[next].which }
+  state.selectedElement = order[next]
   return true
 }

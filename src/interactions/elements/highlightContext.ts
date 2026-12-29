@@ -23,7 +23,7 @@ import type { ElementRegistry, ElementType } from '@/engine/ElementRegistry'
  */
 export const HIGHLIGHT_OWNED_TYPES: readonly ElementType[] = [
   'slur-handle', 'slur-endpoint', 'slur-segment-endpoint',
-  'hairpin-endpoint', 'ottava-endpoint', 'pedal-endpoint', 'pedal-tether', 'trill-endpoint',
+  'hairpin-endpoint', 'hairpin-break-end', 'ottava-endpoint', 'pedal-endpoint', 'pedal-tether', 'trill-endpoint',
   'barline-join', 'staff-group-handle',
   'beam-group-handle',
 ]

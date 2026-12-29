@@ -31,6 +31,10 @@ describe('HAIRPIN_KEYS', () => {
       resetHairpinOffset: vi.fn(() => true),
       resizeHairpinBySlot: vi.fn(() => true),
       moveHairpinStartBySlot: vi.fn(() => true),
+      nudgeHairpinBreakEnd: vi.fn(() => true),
+      resetHairpinBreakEnd: vi.fn(() => true),
+      nudgeHairpinPiece: vi.fn(() => true),
+      resetHairpinPiece: vi.fn(() => true),
     },
     getElementRegistry: vi.fn(() => 'the registry'),
   }
@@ -123,5 +127,45 @@ describe('HAIRPIN_KEYS', () => {
     engine.hairpin.resetHairpinOffset.mockReturnValue(false)
     expect(HAIRPIN_KEYS.reset!(ctx, whole)).toBe(false)
     expect(ctx.render).not.toHaveBeenCalled()
+  })
+
+  describe('an ORANGE break square (2026-12-29)', () => {
+    const atBreak = { kind: 'hairpin', id: 'H1', breakEnd: { role: 'begin' }, spanCount: 2 } as const
+
+    it('⭐ any arrow is a free nudge of THAT break end — no walk, one undo, a repaint', () => {
+      expect(HAIRPIN_KEYS.nudge!(ctx, atBreak, 0.25, 0)).toBe(true)
+      expect(HAIRPIN_KEYS.nudge!(ctx, atBreak, 0, -0.25)).toBe(true)
+      expect(engine.hairpin.nudgeHairpinBreakEnd).toHaveBeenCalledWith('H1', { role: 'begin' }, 0.25, 0, 2)
+      expect(engine.hairpin.nudgeHairpinBreakEnd).toHaveBeenCalledWith('H1', { role: 'begin' }, 0, -0.25, 2)
+      expect(walk.walkHairpinEndpoint).not.toHaveBeenCalled()
+      expect(ctx.render).toHaveBeenCalledTimes(2)
+    })
+
+    it('reset takes back only that break end', () => {
+      expect(HAIRPIN_KEYS.reset!(ctx, atBreak)).toBe(true)
+      expect(engine.hairpin.resetHairpinBreakEnd).toHaveBeenCalledWith('H1', { role: 'begin' }, 2)
+      expect(engine.hairpin.resetHairpinOffset).not.toHaveBeenCalled()
+    })
+
+    it('⛔ re-anchor DECLINES — a break end has no note to move to', () => {
+      expect(HAIRPIN_KEYS.reanchor!(ctx, atBreak, 1)).toBe(false)
+    })
+  })
+
+  describe('ONE FRAGMENT picked (2026-12-29)', () => {
+    const fragment = { kind: 'hairpin', id: 'H1', piece: { role: 'end' }, spanCount: 2 } as const
+
+    it('⭐ the arrows move THAT piece, never the whole wedge', () => {
+      expect(HAIRPIN_KEYS.nudge!(ctx, fragment, 0, -0.25)).toBe(true)
+      expect(engine.hairpin.nudgeHairpinPiece).toHaveBeenCalledWith('H1', { role: 'end' }, 0, -0.25, 2)
+      expect(engine.hairpin.nudgeHairpin).not.toHaveBeenCalled()
+      expect(walk.walkHairpinBody).not.toHaveBeenCalled()
+    })
+
+    it('reset takes back that piece\'s move only', () => {
+      expect(HAIRPIN_KEYS.reset!(ctx, fragment)).toBe(true)
+      expect(engine.hairpin.resetHairpinPiece).toHaveBeenCalledWith('H1', { role: 'end' }, 2)
+      expect(engine.hairpin.resetHairpinOffset).not.toHaveBeenCalled()
+    })
   })
 })

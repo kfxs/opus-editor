@@ -7,7 +7,8 @@
  * may refuse a hand-nudge — ⚠️ judged per END here, because a `y` on one end TILTS the wedge, so the
  * ink that may enter a neighbour's room is that end's own — and the undo entry.
  */
-import type { Fraction, Hairpin } from '@/types/music'
+import type { Fraction, Hairpin, HairpinBreakEndAddress, HairpinPieceAddress } from '@/types/music'
+import * as hairpinBreakOps from '../models/hairpinBreakOps'
 import { slotLength } from '@/utils/durations'
 import type { InkBox } from '../layout/pageBounds'
 import type { HairpinDragWrite, HairpinEndStop, HairpinSlotTarget, HairpinStaffSlotTarget } from '../models/hairpinOps'
@@ -359,6 +360,51 @@ export function hairpinCommands(ctx: CommandContext) {
     resetHairpinEndpointOffset(id: string, which: 'start' | 'end'): boolean {
       const ok = ctx.model().resetHairpinEndpointOffset(id, which)
       if (ok) ctx.mutate('Reset hairpin end')
+      return ok
+    },
+
+    /** Nudge one BREAK end of a split wedge by a staff-space delta and save ONE undo step — the
+     *  arrows with a break square armed (`models/hairpinBreakOps`). `spanCount` is the LIVE system
+     *  count, the override's reset signature. The page limit guards it like every other nudge. */
+    nudgeHairpinBreakEnd(id: string, address: HairpinBreakEndAddress, dx: number, dy: number, spanCount: number): boolean {
+      if (!ctx.limits.nudgeStaysOnPage('hairpin', id, dx, dy)) return false
+      const ok = hairpinBreakOps.setHairpinBreakEndOffset(ctx.model().getScore(), id, address, dx, dy, spanCount)
+      if (ok) ctx.mutate('Nudge hairpin break end')
+      return ok
+    },
+
+    /** Move ONE PIECE of a split wedge whole and save ONE undo step — the arrows with a fragment
+     *  selected (his report, 2026-12-29: *"i select just a fragment… it moves the whole hairpin"*). */
+    nudgeHairpinPiece(id: string, piece: HairpinPieceAddress, dx: number, dy: number, spanCount: number): boolean {
+      if (!ctx.limits.nudgeStaysOnPage('hairpin', id, dx, dy)) return false
+      const ok = hairpinBreakOps.setHairpinPieceMove(ctx.model().getScore(), id, piece, dx, dy, spanCount)
+      if (ok) ctx.mutate('Move hairpin piece')
+      return ok
+    },
+
+    /** One frame of a fragment DRAG — the same write, undo deferred to {@link commitHairpinPieceDrag}. */
+    previewHairpinPiece(id: string, piece: HairpinPieceAddress, dx: number, dy: number, spanCount: number): boolean {
+      if (!ctx.limits.nudgeStaysOnPage('hairpin', id, dx, dy)) return false
+      ctx.markDirty()
+      return hairpinBreakOps.setHairpinPieceMove(ctx.model().getScore(), id, piece, dx, dy, spanCount)
+    },
+
+    /** Record ONE undo entry after a fragment drag settles. */
+    commitHairpinPieceDrag(): void {
+      ctx.commitPreviewed('Move hairpin piece')
+    },
+
+    /** Drop one piece's whole move and save ONE undo step. @returns false when it carries none. */
+    resetHairpinPiece(id: string, piece: HairpinPieceAddress, spanCount: number): boolean {
+      const ok = hairpinBreakOps.resetHairpinPieceMove(ctx.model().getScore(), id, piece, spanCount)
+      if (ok) ctx.mutate('Reset hairpin piece')
+      return ok
+    },
+
+    /** Drop one break end's nudge and save ONE undo step. @returns false when it carries none. */
+    resetHairpinBreakEnd(id: string, address: HairpinBreakEndAddress, spanCount: number): boolean {
+      const ok = hairpinBreakOps.resetHairpinBreakEndOffset(ctx.model().getScore(), id, address, spanCount)
+      if (ok) ctx.mutate('Reset hairpin break end')
       return ok
     },
 

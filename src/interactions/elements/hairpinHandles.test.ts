@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
-  hairpinEndpointHandles, armHairpinEndpointAt, cycleHairpinEndpoint,
+  hairpinEndpointHandles, armHairpinEndpointAt, cycleHairpinEndpoint, hairpinBreakHandles,
   hairpinMouthEnd, nudgeArmedHairpinMouth, resetArmedHairpinMouth, hairpinStaffSpacePx,
   HAIRPIN_HANDLE_GAP_PX as GAP,
 } from './hairpinHandles'
@@ -343,5 +343,66 @@ describe('hairpinStaffSpacePx', () => {
 
   it('⛔ …and nothing when its staff has no measured geometry, so no drag is armed', () => {
     expect(hairpinStaffSpacePx(registryWith(), 'H1')).toBeNull()
+  })
+})
+
+describe('hairpinBreakHandles — the ORANGE squares at a system break (2026-12-29)', () => {
+  /** A fragment tagged with its piece, as the renderer registers a split wedge. */
+  const onPiece = (p: ElementInfo, index: number, count: number): ElementInfo =>
+    ({ ...p, hairpinPiece: index, hairpinPieceCount: count }) as ElementInfo
+
+  it('⭐ a wedge on ONE system has none — no break, nothing to move', () => {
+    expect(hairpinBreakHandles([onPiece(piece(100, 200, 50, 0, 6), 0, 1)], 'H1')).toEqual([])
+  })
+
+  it('⭐ two systems: the first piece\'s RIGHT end is `begin`, the last piece\'s LEFT end is `end`', () => {
+    const handles = hairpinBreakHandles([
+      onPiece(piece(500, 800, 50, 0, 4), 0, 2),
+      onPiece(piece(100, 200, 250, 2, 6), 1, 2),
+    ], 'H1')
+    expect(handles).toEqual([
+      { address: { role: 'begin' }, spanCount: 2, x: 800 + GAP, y: 50 },
+      { address: { role: 'end' }, spanCount: 2, x: 100 - GAP, y: 250 },
+    ])
+  })
+
+  it('a middle piece gets both ends, by ordinal', () => {
+    const handles = hairpinBreakHandles([
+      onPiece(piece(500, 800, 50, 0, 2), 0, 3),
+      onPiece(piece(100, 800, 250, 2, 4), 1, 3),
+      onPiece(piece(100, 200, 450, 4, 6), 2, 3),
+    ], 'H1')
+    expect(handles.map(h => h.address)).toEqual([
+      { role: 'begin' },
+      { role: 'middle', ordinal: 0, side: 'left' },
+      { role: 'middle', ordinal: 0, side: 'right' },
+      { role: 'end' },
+    ])
+  })
+
+  it('a piece cut for a dynamic: the break square takes its LAST fragment\'s right end', () => {
+    const handles = hairpinBreakHandles([
+      onPiece(piece(500, 600, 50, 0, 2), 0, 2),
+      onPiece(piece(650, 800, 50, 2, 4), 0, 2),
+      onPiece(piece(100, 200, 250, 4, 6), 1, 2),
+    ], 'H1')
+    expect(handles[0].x).toBe(800 + GAP)
+  })
+})
+
+describe('cycleHairpinEndpoint across a break', () => {
+  it('⭐ Tab walks start → the break squares → end, and wraps', () => {
+    const registry = new ElementRegistry()
+    registry.add({ ...piece(500, 800, 50, 0, 4), hairpinPiece: 0, hairpinPieceCount: 2 } as ElementInfo)
+    registry.add({ ...piece(100, 200, 250, 2, 6), hairpinPiece: 1, hairpinPieceCount: 2 } as ElementInfo)
+    const state = createEditorState()
+    state.selectedElement = { kind: 'hairpin', id: 'H1' }
+    const seen: string[] = []
+    for (let i = 0; i < 5; i++) {
+      cycleHairpinEndpoint(state, registry, 1)
+      const sel = state.selectedElement as { endpoint?: string; breakEnd?: { role: string } }
+      seen.push(sel.endpoint ? `true ${sel.endpoint}` : `break ${sel.breakEnd?.role}`)
+    }
+    expect(seen).toEqual(['true start', 'break begin', 'break end', 'true end', 'true start'])
   })
 })

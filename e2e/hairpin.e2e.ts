@@ -335,6 +335,77 @@ test('⭐⭐ a wedge nudged UP at both ends stays LEVEL on both sides of a break
   }
 })
 
+test('⭐⭐ a BREAK end nudged by hand moves only ITS piece\'s end — and is ignored once the wedge fits one system', async ({ score }) => {
+  // His ask, 2026-12-29: squares at the break, *"like the slur"*; *"if there is no break again we just
+  // take the real in and out"*.
+  const drawn = await score.evaluate(async () => {
+    const h = window.__h
+    for (let m = 1; m <= 12; m++) {
+      if (m > 1) h.engine.addMeasure()
+      h.engine.addNoteAtBeat({ step: 'B', octave: 4, duration: 'w', measure: m, beat: h.frac(0, 1) })
+    }
+    const wedge = h.engine.hairpin.addHairpin(1, { type: 'cresc', beat: h.frac(0, 1), length: h.frac(48, 1) })!
+    await h.render()
+    const before = window.__h.segments('g.hairpin path')
+    const nudged = h.engine.hairpin.nudgeHairpinBreakEnd(wedge.id, { role: 'begin' }, 0, -2, 2)
+    await h.render()
+    const after = window.__h.segments('g.hairpin path')
+    // Shorten the wedge onto bar 1 alone: no break any more.
+    h.engine.hairpin.setHairpinLength(wedge.id, h.frac(4, 1))
+    await h.render()
+    const single = window.__h.segments('g.hairpin path')
+    h.engine.hairpin.nudgeHairpinBreakEnd(wedge.id, { role: 'begin' }, 0, 2, 2) // take it back…
+    await h.render()
+    const singleWithout = window.__h.segments('g.hairpin path')
+    const first = window.__h.staves()[0]
+    return { nudged, before, after, single, singleWithout, spacing: (first.bottom - first.top) / 4 }
+  })
+  expect(drawn.nudged).toBe(true)
+  // Only meaningful as a SPLIT wedge — two systems, two arms each.
+  expect(drawn.before.length).toBe(4)
+  const byY = (arms: typeof drawn.before) => [...arms].sort((p, q) => (p.y1 + p.y2) - (q.y1 + q.y2))
+  const [b0, b1, b2, b3] = byY(drawn.before)
+  const [a0, a1, a2, a3] = byY(drawn.after)
+  // The first piece: its LEFT (the true start) stays, its RIGHT (the break) rises 2 spaces.
+  expect(((a0.y1 + a1.y1) - (b0.y1 + b1.y1)) / 2 / drawn.spacing).toBeCloseTo(0, 1)
+  expect(((b0.y2 + b1.y2) - (a0.y2 + a1.y2)) / 2 / drawn.spacing).toBeCloseTo(2, 1)
+  // The second piece is untouched.
+  expect([a2, a3]).toEqual([b2, b3])
+  // ⭐ One system again: the stored break nudge draws NOTHING different.
+  expect(drawn.single.length).toBe(2)
+  expect(drawn.single).toEqual(drawn.singleWithout)
+})
+
+test('⭐⭐ ONE PIECE moved whole leaves the other piece where it was — his report, 2026-12-29', async ({ score }) => {
+  // *"i select just a fragment and i'm moving it but it moves the whole hairpin"*.
+  const drawn = await score.evaluate(async () => {
+    const h = window.__h
+    for (let m = 1; m <= 12; m++) {
+      if (m > 1) h.engine.addMeasure()
+      h.engine.addNoteAtBeat({ step: 'B', octave: 4, duration: 'w', measure: m, beat: h.frac(0, 1) })
+    }
+    const wedge = h.engine.hairpin.addHairpin(1, { type: 'cresc', beat: h.frac(0, 1), length: h.frac(48, 1) })!
+    await h.render()
+    const before = window.__h.segments('g.hairpin path')
+    const moved = h.engine.hairpin.nudgeHairpinPiece(wedge.id, { role: 'end' }, 1, -2, 2)
+    await h.render()
+    const after = window.__h.segments('g.hairpin path')
+    const first = window.__h.staves()[0]
+    return { moved, before, after, spacing: (first.bottom - first.top) / 4 }
+  })
+  expect(drawn.moved).toBe(true)
+  expect(drawn.before.length).toBe(4)
+  const byY = (arms: typeof drawn.before) => [...arms].sort((p, q) => (p.y1 + p.y2) - (q.y1 + q.y2))
+  const [b0, b1, b2, b3] = byY(drawn.before)
+  const [a0, a1, a2, a3] = byY(drawn.after)
+  expect([a0, a1], 'the first piece did not move').toEqual([b0, b1])
+  for (const [a, b] of [[a2, b2], [a3, b3]]) {
+    expect((b.y1 - a.y1) / drawn.spacing, 'the second piece rose 2 spaces at its left').toBeCloseTo(2, 1)
+    expect((b.y2 - a.y2) / drawn.spacing, '…and at its right').toBeCloseTo(2, 1)
+    expect((a.x1 - b.x1) / drawn.spacing, 'and moved 1 space right').toBeCloseTo(1, 1)
+  }
+})
+
 test('⭐⭐ a wedge starting LATE in a system does not drag its continuation across the next one', async ({ score }) => {
   // ⚠️ The sibling test above crosses a break too — and passed through this defect for weeks, by
   // LUCK OF GEOMETRY. Its wedge starts in bar 1, so its start x is the smaller of the two numbers

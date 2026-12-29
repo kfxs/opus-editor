@@ -39,7 +39,7 @@ import type { EngravedStave } from '../../engraved/EngravedStave'
 import type { Score, Measure, Hairpin, Dynamic, Fraction, HairpinEndpointOffsetOverride } from '@/types/music'
 import type { Column } from '@/engine/layout/spacing'
 import { hairpinSpan, type HairpinSpan } from '@/engine/models/hairpinOps'
-import { hairpinEndpointOffsetOverrideOf, hairpinApertureOverrideOf } from '@/engine/models/engravingOverrides'
+import { hairpinEndpointOffsetOverrideOf, hairpinBreakEndOffsetOverrideOf, hairpinApertureOverrideOf } from '@/engine/models/engravingOverrides'
 import { measureCapacityFrac } from '@/utils/measureCapacity'
 import { fracCompare, fracEq, fracGte } from '@/utils/fraction'
 import { hairpinLineKey, type DynamicsLinePlan } from './dynamicsLinePlan'
@@ -48,6 +48,7 @@ import { markInk } from './dynamicsLinePass'
 import { dynamicMarkTranslate } from './dynamicMarkTransform'
 import { HAIRPIN, fragmentOpening, resolveHairpinShape, type WedgeRole } from './hairpinShape'
 import { breakWedgeAtGaps, inksClash, rampAt, spanFraction, type InkBand, type WedgeGap } from './hairpinBreaks'
+import { breakEndsOfPieces } from './hairpinBreakEnds'
 import { dynamicInkReachSpaces } from './dynamicMarkInk'
 import { dynamicLabel } from '@/utils/dynamics'
 import { hairpinLineSpaces } from '@/engine/layout/thinLineWeight'
@@ -557,7 +558,32 @@ function drawWedge(
   // ⭐ Which is why the pieces are cut FIRST: the length that feeds the angle cap is how much wedge
   // is actually DRAWN — the sum of the fragments — and `endX − startX` is only that number when the
   // span fits on one system.
-  const pieces = cutIntoPieces(pass, from.line, to.line, startX, endX, from.scale)
+  const cut = cutIntoPieces(pass, from.line, to.line, startX, endX, from.scale)
+  // ⭐⭐ **THE BREAK ENDS, moved by hand** (`./hairpinBreakEnds`) — only while the wedge IS split. The
+  // x's are applied HERE, before anything reads the pieces, so the aperture, the whole-wedge ramp,
+  // the gaps and the registered outline (and so the squares) all see the piece as drawn. The y's are
+  // added per piece below, on top of the whole-wedge line. ⚠️ Each against the piece's OWN stave.
+  const breakEnds = breakEndsOfPieces(hairpinBreakEndOffsetOverrideOf(pass.score, hairpin.id), cut)
+  const staveOfLine = (line: number) => covered.find(p => p.line === line)?.stave ?? from.stave
+  const pieces = cut.map((piece, i) => {
+    const ends = breakEnds[i]
+    if (!ends.left && !ends.right && !ends.move) return piece
+    const stave = staveOfLine(piece.line)
+    // ⭐ A whole-piece MOVE shifts both ends; a break end moves its own.
+    const shift = ends.move ? px(ends.move.x, stave) : 0
+    const x0 = piece.x0 + shift + (ends.left ? px(ends.left.x, stave) : 0)
+    const x1 = piece.x1 + shift + (ends.right ? px(ends.right.x, stave) : 0)
+    // …never inside out: a break end pushed past the other end keeps a sliver, the rescue above.
+    return { ...piece, x0, x1: Math.max(x1, x0 + px(1, stave)) }
+  })
+  /** The hand-set lift of piece `i` at `t` (0 = its left end, 1 = its right), in px. */
+  const breakLiftAt = (i: number, t: number): number => {
+    const ends = breakEnds[i]
+    if (!ends?.left && !ends?.right && !ends?.move) return 0
+    const stave = staveOfLine(pieces[i].line)
+    return rampAt(ends.left ? px(ends.left.y, stave) : 0, ends.right ? px(ends.right.y, stave) : 0, t)
+      + (ends.move ? px(ends.move.y, stave) : 0)
+  }
   // ⚠️ The ramp is sized from the pieces BEFORE anything is cut out of them, and the interior gaps
   // are taken out afterwards — Gould p. 107's collinearity. See `hairpinBreaks`.
   const drawnWidth = pieces.reduce((sum, p) => sum + (p.x1 - p.x0), 0)
@@ -588,6 +614,7 @@ function drawWedge(
     const centre = staffLineY(staveFrame(stave), 0) + px(baseline + hairpinAxisOffsetSpaces(), stave)
       + px(rampAt(shape.startY, shape.endY, along), stave)
       + rampAt(nudge.startY, nudge.endY, along)
+      + breakLiftAt(index, t)
     const half = px(shape.aperture * rampAt(open.start, open.end, t), stave) / 2
     return { top: centre - half, bottom: centre + half }
   }
@@ -657,10 +684,12 @@ function drawWedge(
     // piece, so `along` IS `t` there and nothing it drew before changes.
     const along0 = spanFraction(pieces, piece.piece, piece.t0)
     const along1 = spanFraction(pieces, piece.piece, piece.t1)
+    // ⭐ …plus this piece's own BREAK ends, if a hand moved them — a ramp across the PIECE, since a
+    //   break end belongs to one piece (`./hairpinBreakEnds`).
     const y0 = axis + px(rampAt(shape.startY, shape.endY, along0), stave)
-      + rampAt(nudge.startY, nudge.endY, along0)
+      + rampAt(nudge.startY, nudge.endY, along0) + breakLiftAt(piece.piece, piece.t0)
     const y1 = axis + px(rampAt(shape.startY, shape.endY, along1), stave)
-      + rampAt(nudge.startY, nudge.endY, along1)
+      + rampAt(nudge.startY, nudge.endY, along1) + breakLiftAt(piece.piece, piece.t1)
     const h0 = px(shape.aperture * open.start, stave) / 2
     const h1 = px(shape.aperture * open.end, stave) / 2
     ctx.setLineWidth(px(hairpinLineSpaces(), stave))
@@ -688,6 +717,9 @@ function drawWedge(
       // rather than from zero, and the length gives its upper bound (`authoredApertureRange`).
       apertureSpaces: shape.aperture,
       hairpinLengthSpaces: lengthSpaces,
+      // ⭐ Which system's piece this fragment is — the break squares pair fragments up by it.
+      hairpinPiece: piece.piece,
+      hairpinPieceCount: pieces.length,
       bbox: {
         x: piece.x0,
         y: Math.min(y0 - h0, y1 - h1),

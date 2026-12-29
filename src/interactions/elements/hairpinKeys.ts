@@ -26,7 +26,21 @@ import { cycleHairpinEndpoint } from './hairpinHandles'
 import type { KeysOf } from './keys'
 
 export const HAIRPIN_KEYS: KeysOf<'hairpin'> = {
-  nudge({ engine, afterMarkPress }, { id, endpoint }, dx, dy) {
+  nudge({ engine, afterMarkPress, render }, { id, endpoint, breakEnd, piece, spanCount }, dx, dy) {
+    // ⭐ An ORANGE break square (2026-12-29): a free nudge in all four directions — x lengthens or
+    //   shortens the piece at the break, y angles it. No walk: a break end has no note to hand over to
+    //   (the slur's open joins, the same rule). One undo per press.
+    if (breakEnd) {
+      const moved = engine.hairpin.nudgeHairpinBreakEnd(id, breakEnd, dx, dy, spanCount ?? 2)
+      if (moved) render()
+      return moved
+    }
+    // ⭐ ONE FRAGMENT picked by a click (2026-12-29): that piece moves whole, the others stay.
+    if (piece) {
+      const moved = engine.hairpin.nudgeHairpinPiece(id, piece, dx, dy, spanCount ?? 2)
+      if (moved) render()
+      return moved
+    }
     const horizontal = dy === 0 && dx !== 0
     if (endpoint) {
       const moved = horizontal
@@ -73,7 +87,14 @@ export const HAIRPIN_KEYS: KeysOf<'hairpin'> = {
 
   /** An armed end → that end; nothing armed → both. DECLINEs when there was no nudge to take back,
    *  so the key falls through to the note-spacing / bar-width resets. */
-  reset({ engine, render }, { id, endpoint }) {
+  reset({ engine, render }, { id, endpoint, breakEnd, piece, spanCount }) {
+    if (breakEnd || piece) {
+      const was = breakEnd
+        ? engine.hairpin.resetHairpinBreakEnd(id, breakEnd, spanCount ?? 2)
+        : engine.hairpin.resetHairpinPiece(id, piece!, spanCount ?? 2)
+      if (was) render()
+      return was
+    }
     const was = endpoint ? engine.hairpin.resetHairpinEndpointOffset(id, endpoint) : engine.hairpin.resetHairpinOffset(id)
     if (was) render()
     return was

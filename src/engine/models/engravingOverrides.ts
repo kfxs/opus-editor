@@ -1,4 +1,4 @@
-import type { Score, EngravingOverride, CurveShapeOverride, SegmentCurveShapeOverride, SlurEndpointOffsetOverride, SlurOffsetOverride, SegmentEndpointOffsetOverride, HairpinEndpointOffsetOverride, HairpinApertureOverride, OttavaOffsetOverride, PedalOffsetOverride, TrillOffsetOverride, RestShiftOverride, StaffSpacingOverride, DynamicOffsetOverride, NoteOffsetOverride, ClefOffsetOverride, LeadingSpaceOverride, BarlineSpaceOverride, BarWidthOverride, CurveControlPointDeltas, Fraction, TempoOffsetOverride, CautionaryKeyGapOverride, TieOffsetOverride, TupletOffsetOverride, BeamOffsetOverride } from '@/types/music'
+import type { Score, EngravingOverride, CurveShapeOverride, SegmentCurveShapeOverride, SlurEndpointOffsetOverride, SlurOffsetOverride, SegmentEndpointOffsetOverride, HairpinEndpointOffsetOverride, HairpinBreakEndOffsetOverride, HairpinApertureOverride, OttavaOffsetOverride, PedalOffsetOverride, TrillOffsetOverride, RestShiftOverride, StaffSpacingOverride, DynamicOffsetOverride, NoteOffsetOverride, ClefOffsetOverride, LeadingSpaceOverride, BarlineSpaceOverride, BarWidthOverride, CurveControlPointDeltas, Fraction, TempoOffsetOverride, CautionaryKeyGapOverride, TieOffsetOverride, TupletOffsetOverride, BeamOffsetOverride } from '@/types/music'
 import { fracCreate } from '@/utils/fraction'
 import { STAFF_SPACE_PX } from './staffSize'
 
@@ -110,6 +110,13 @@ export function hairpinEndpointOffsetOverrideOf(score: Score, elementId: string)
   return engravingOverrideOf(score, elementId, 'hairpinEndpointOffset') as HairpinEndpointOffsetOverride | undefined
 }
 
+/** A split hairpin's hand-nudged BREAK ends, or undefined when it has none. Read through
+ *  {@link reconcileSegmentEndpointOffset} — the slur's open-join rule, the same shape. See
+ *  {@link HairpinBreakEndOffsetOverride}. */
+export function hairpinBreakEndOffsetOverrideOf(score: Score, elementId: string): HairpinBreakEndOffsetOverride | undefined {
+  return engravingOverrideOf(score, elementId, 'hairpinBreakEndOffset') as HairpinBreakEndOffsetOverride | undefined
+}
+
 /** An octave bracket's hand-nudged ink, or undefined when it has none. A straight read, the
  *  hairpin's above — but ⭐ THREE numbers rather than two pairs, because the bracket is a straight
  *  line and its `y` is one quantity for the whole span. See {@link OttavaOffsetOverride}. */
@@ -160,7 +167,9 @@ interface ResolvedSegmentEndpointOffsets {
  * unit testing.
  */
 export function reconcileSegmentEndpointOffset(
-  override: SegmentEndpointOffsetOverride | undefined,
+  // ⭐ Structural, so the split HAIRPIN's break ends ({@link HairpinBreakEndOffsetOverride}) are
+  //   reconciled by the very same rule — one staleness answer for both families.
+  override: Pick<SegmentEndpointOffsetOverride, 'spanCount' | 'begin' | 'end' | 'middles'> | undefined,
   liveSpanCount: number,
 ): ResolvedSegmentEndpointOffsets {
   if (!override) return { middles: {} }

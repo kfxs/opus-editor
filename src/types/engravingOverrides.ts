@@ -187,6 +187,50 @@ export interface HairpinEndpointOffsetOverride extends EngravingOverride {
 }
 
 /**
+ * ⭐⭐ **A SPLIT HAIRPIN'S BREAK ENDS, nudged by hand** — his ask, 2026-12-29: *"when a hairpin splits
+ * the squares are only at the beginning and the end… we have no control of the end or beginning of
+ * the fragment"*, and *"we should also be able to angle it… and if there is no break again we just
+ * take the real in and out"*. His call on the storage, the same day: *"do it like the slur"*.
+ *
+ * ⭐ **So it is {@link SegmentEndpointOffsetOverride} for a wedge**, field for field and rule for rule:
+ * staff-spaces (+x right, +y down), added to where the break end would be drawn automatically.
+ *  - `begin` — the FIRST piece's right end, at the system's right edge. Durable.
+ *  - `end` — the LAST piece's left end, at the next system's left edge. Durable.
+ *  - `middles` — a piece the wedge merely crosses, by ORDINAL among middles, `left`/`right`; dropped
+ *    once the system count no longer matches `spanCount` (which system is "middle #1" is layout).
+ *
+ * ⚠️ **APPEARANCE, not music** (CLAUDE.md's fragment rule): a break end exists only because of where
+ * the wedge was laid out. So it is read ONLY while the wedge is split — a wedge back on one system
+ * has no break ends and draws from its real start and end (`hairpinEndpointOffset`), exactly as if
+ * this override were absent. ⛔ Kept SEPARATE from that override, as the slur keeps its two kinds.
+ */
+export interface HairpinBreakEndOffsetOverride extends EngravingOverride {
+  kind: 'hairpinBreakEndOffset'
+  /** System count this was authored against (`toLine − fromLine + 1`) — the reset signature. */
+  spanCount: number
+  begin?: { x: number; y: number }
+  end?: { x: number; y: number }
+  middles?: Record<number, { left?: { x: number; y: number }; right?: { x: number; y: number } }>
+  /**
+   * ⭐ **ONE PIECE MOVED WHOLE** — his report, 2026-12-29: *"i select just a fragment and i'm moving
+   * it but it moves the whole hairpin"*. Each piece's own offset, MuseScore's segment `offset`
+   * (`dom/spanner.h:68-77`): both of its ends by the same amount, the other pieces untouched. Keyed by
+   * the same roles — `begin`/`end` durable, `middles` by ordinal and dropped with the other middles.
+   */
+  move?: {
+    begin?: { x: number; y: number }
+    end?: { x: number; y: number }
+    middles?: Record<number, { x: number; y: number }>
+  }
+}
+
+/** Which break end of a split hairpin — the slur's open-join address, one family over. */
+export type HairpinBreakEndAddress = SlurSegmentEndpointAddress
+
+/** Which PIECE of a split hairpin — the first, the last, or a middle by ordinal. */
+export type HairpinPieceAddress = { role: 'begin' } | { role: 'end' } | { role: 'middle'; ordinal: number }
+
+/**
  * A hand-set MOUTH for one hairpin — how far the wedge opens, in **staff-spaces** (his ask,
  * 2026-08-17: *"in the property i also want to control the mouth aperture"*).
  *

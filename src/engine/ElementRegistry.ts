@@ -9,7 +9,7 @@
  * - Position lookup: "Where is note with ID 'abc123' on screen?"
  */
 
-import type { DrawnSignId, PitchSpelling } from '@/types/music'
+import type { DrawnSignId, HairpinBreakEndAddress, PitchSpelling } from '@/types/music'
 import type { ScoreTextField } from '@/engine/models/scoreTextOps'
 import { dbg } from '@/utils/debug'
 import { staffOf } from '@/utils/lanes'
@@ -169,6 +169,13 @@ export type ElementType =
    * handle sharing the wedge's id would shadow the wedge itself.
    */
   | 'hairpin-endpoint'
+  /**
+   * ⭐ One of the ORANGE squares a selected hairpin draws at a SYSTEM BREAK — the end of a piece that
+   * runs off a system, or the start of one that resumes on the next (his ask, 2026-12-29). The slur's
+   * `'slur-segment-endpoint'`, one family over: registered by the highlight pass, carries `hairpinId`
+   * + `breakEnd` + `breakSpanCount`, ⛔ not `id`, for `'hairpin-endpoint'`'s reason.
+   */
+  | 'hairpin-break-end'
   /**
    * A TRILL — the `tr` and its wavy extension. ⚠️ ONE ENTRY PER DRAWN FRAGMENT, like the hairpin's
    * and for the same reason: a trill repeated on a continuation system registers once per system,
@@ -550,6 +557,15 @@ export interface ElementInfo {
    *  typed up to. ⚠️ Facts about the last RENDER, like every other measurement here. */
   apertureSpaces?: number
   hairpinLengthSpaces?: number
+  /** For a 'hairpin' fragment: which PIECE of the wedge it is (one per system, 0-based) and how many
+   *  there are — so the break squares know which fragments meet at a break. A piece cut for an interim
+   *  dynamic registers several fragments under one index. */
+  hairpinPiece?: number
+  hairpinPieceCount?: number
+  /** For a 'hairpin-break-end' square: which break end it arms, and the live system count it was
+   *  drawn at (the override's reset signature). */
+  breakEnd?: HairpinBreakEndAddress
+  breakSpanCount?: number
   /** For a 'hairpin-endpoint' square: the wedge it belongs to. Its own field rather than `id`, so a
    *  lookup for the hairpin cannot find a handle's small box instead (the `stem` trap next door). */
   hairpinId?: string

@@ -13,12 +13,14 @@ import type { ClickableElementSpec } from './chain'
 import { paintAnchorGuideLine } from './anchorGuideLine'
 import { distToSegment } from './slur'
 import { beginHairpinBodyDrag } from '../drags/hairpinBody'
+import { beginHairpinPieceDrag } from '../drags/hairpinPiece'
 import { HAIRPIN_KEYS } from './hairpinKeys'
 import { selectedOf } from '../state/EditorState'
 import { markSelectionColor } from '@/utils/selectionColors'
 import { paintStroke } from './recolour'
 import { paintEndpointHandles } from './endpointHandles'
-import { hairpinEndpointHandles } from './hairpinHandles'
+import { hairpinBreakHandles, hairpinEndpointHandles, hairpinPieceAddress, sameBreakEnd } from './hairpinHandles'
+import { handleHitBox, paintHandleSquare } from './handleSquare'
 
 export const HAIRPIN_ELEMENT: ClickableElementSpec = {
   kind: 'hairpin',
@@ -43,6 +45,18 @@ export const HAIRPIN_ELEMENT: ClickableElementSpec = {
     // the whole thing** is already the arrows' rule (`nudgeSelectedHairpin`), and this is the same
     // sentence with the mouse. A press on one of the SQUARES never reaches here — `armHairpinEndpointAt`
     // is a pre-step in `MouseController` and consumes it.
+    // ⭐⭐ **A FRAGMENT OF A SPLIT WEDGE picks THAT PIECE** — his report, 2026-12-29: *"i select just a
+    // fragment and i'm moving it but it moves the whole hairpin"*. So the drag and the arrows move
+    // the piece alone (`../drags/hairpinPiece`, `hairpinKeys`). A wedge on one system is unchanged.
+    const count = hairpinAt.hairpinPieceCount ?? 1
+    if (count > 1 && hairpinAt.hairpinPiece !== undefined) {
+      const piece = hairpinPieceAddress(hairpinAt.hairpinPiece, count)
+      dbg(`✓ Hairpin piece selected | id:${hairpinAt.id} piece:${hairpinAt.hairpinPiece}/${count}`)
+      return deps.pick(
+        { kind: 'hairpin', id: hairpinAt.id, piece, spanCount: count },
+        () => deps.arm(door => beginHairpinPieceDrag(door.host, hairpinAt.id!, piece, count, x, y), event),
+      )
+    }
     dbg(`✓ Hairpin selected | id:${hairpinAt.id}`)
     return deps.pick(
       { kind: 'hairpin', id: hairpinAt.id },
@@ -62,6 +76,24 @@ export const HAIRPIN_ELEMENT: ClickableElementSpec = {
     const selected = selectedOf(ctx.state, 'hairpin')
     if (!selected) return
     paintEndpointHandles(ctx, 'hairpin', selected, hairpinEndpointHandles(ctx.registry.getByType('hairpin'), selected.id))
+    // ⭐ …and the ORANGE squares at each system break (2026-12-29) — the slur's open-join look and
+    //   family: blue is a TRUE end, orange an end that exists only because of the layout.
+    for (const handle of hairpinBreakHandles(ctx.registry.getByType('hairpin'), selected.id)) {
+      const armed = sameBreakEnd(handle.address, selected.breakEnd)
+      paintHandleSquare(ctx, handle, {
+        className: armed ? 'hairpin-break-end-handle hairpin-break-end-handle--selected' : 'hairpin-break-end-handle',
+        cursor: 'pointer',
+        armed,
+        tone: 'join',
+      })
+      ctx.registry.add({
+        type: 'hairpin-break-end',
+        hairpinId: selected.id,
+        breakEnd: handle.address,
+        breakSpanCount: handle.spanCount,
+        bbox: handleHitBox(handle),
+      })
+    }
   },
   // ⭐ **In the colour its SCOPE says**: the element ink for a wedge governing the whole staff, that
   // voice's colour for one narrowed to a voice (`markSelectionColor`, P2 of
@@ -71,6 +103,8 @@ export const HAIRPIN_ELEMENT: ClickableElementSpec = {
   ink: (ctx, id) => {
     const group = ctx.engine.getHairpinSVGGroup(id)
     if (!group) return
+    // ⭐ The WHOLE wedge lights even when one fragment is picked (his call, 2026-12-29): Delete removes
+    //   the whole hairpin, so the ink must not promise less.
     paintStroke(ctx, group.querySelectorAll('path'), markSelectionColor(ctx.engine.getHairpinById(id) ?? {}))
   },
   keys: HAIRPIN_KEYS,
