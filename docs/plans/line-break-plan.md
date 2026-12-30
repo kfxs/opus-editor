@@ -1,6 +1,6 @@
 # Line break — end the line here, by hand
 
-**Plan, 2026-12-30. P1 built and checked by him on screen; P2 and P3 next.** Research: [books](../research/line-break-books-research.md) ·
+**Plan, 2026-12-30. ✅ P1–P3 built and checked by him on screen.** Next is §7. Research: [books](../research/line-break-books-research.md) ·
 [engines](../research/line-break-engines-research.md) · [industry](../research/line-break-industry-research.md).
 Pictures (gitignored): `reference/line-break/`.
 
@@ -65,13 +65,15 @@ deleting one break can then crush all the following music into one line (industr
 ## 4. The icon
 
 - SMuFL has no glyph for it. Sibelius's is in Opus Special, MuseScore's in an icon font whose author the
-  file does not name. ⇒ **We draw our own**: the return arrow, as strokes through the pass's surface.
+  file does not name. ⇒ **We draw our own**: the return arrow, one filled shape through the
+  pass's surface: thin, a rounded bend, a small solid head — his pick of five (2026-12-30, *"C thin solid arrow"*).
 - **One** icon, above the top staff at the end barline. (Sibelius draws a second at the start of the next
   line; not in the first version.)
-- Size, height and colour are changeable rows. Start from the measured Sibelius ones: about 1.4 × 1.3
-  staff spaces, about 3.5 above the staff. Colour: ⭐ BLUE, like Sibelius — his choice
+- Size, height and colour are changeable rows. Sibelius's measures about 1.4 × 1.3
+  staff spaces, 3.5 above the staff; ours is 1.6 × 1.8, 3.2 above (his: *"should be biguer"*, then
+  *"the horizontal line should be smaller the vertical line looks nice"*). Colour: ⭐ BLUE, like Sibelius — his choice
   (2026-12-30: *"i prefer blue like sibelius"*), ⛔ not the gray of our other non-printing ink. ⚠️ Our
-  selection colour is blue too, so a SELECTED icon needs a difference one can see.
+  selection colour is blue too, so a SELECTED icon is darker AND framed (`elements/lineBreak`).
 - It takes no room in the spacing and pushes no other mark.
 
 ## 5. Where the code goes
@@ -81,10 +83,10 @@ deleting one break can then crush all the following music into one line (industr
 | types | `types/score.ts` |
 | add, remove, toggle, read, drop with its bar, check on load | new `engine/models/lineBreakOps.ts` |
 | the break in the casting-off | `MeasureLayout.calculateMeasureWidths`: one more reason to close a line. ⛔ Not in the linear branch |
-| the undoable command | new `engine/commands/lineBreakCommands.ts` |
+| the undoable command | new `engine/commands/breakCommands.ts`, reached as `engine.breaks` |
 | which bar a selection means | a new module in `interactions/`, shared with `shortcutWiring.selectedBoundaryMeasure` |
 | `Enter` | one more answer in the chain that already declines when no text is selected (`App.ts`, `editSelectedText`) |
-| the drawing | new `engine/rendering/staff/lineBreakMark.ts`; nothing for the `'print'` audience |
+| the drawing | new `engine/rendering/staff/lineBreakMark.ts`, called by the barlines' pass; nothing for the `'print'` audience |
 | select, highlight | new `interactions/elements/lineBreak.ts`, a row in `ELEMENT_SPECS` and in `ELEMENT_HIT_ORDER` |
 | Delete, Properties | a case in each of the two exhaustive switches |
 
@@ -114,6 +116,9 @@ without the line break... this should not change"*).
   MuseScore scales the bar's width and keeps the added space fixed. Research:
   [industry](../research/hand-spacing-reflow-industry-research.md) ·
   [engines](../research/hand-spacing-reflow-engines-research.md).
-- An idea to test, not a decision: store how stretched the line was when the change was made, so the same
-  line reads back the same and another line translates it.
+- ⭐ **The rule: a hand-made space is stored at its NATURAL size, before the line is stretched**, and is then
+  justified with the rest. One number, one meaning on any line. ⛔ Not "also store how stretched the line was"
+  (considered and dropped: it goes wrong when music is copied, and leaves two behaviours for good).
+- So his picture does not move, the gestures convert what the hand did into the natural size, and
+  `public/examples/syrinx.json` (45 leading spaces, 2 gaps — the only example with any) is converted once.
 - UNKNOWN: whether Sibelius multiplies by the line's factor or shares the leftover evenly.

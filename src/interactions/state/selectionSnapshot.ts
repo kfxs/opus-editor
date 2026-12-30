@@ -522,6 +522,15 @@ export function selectedElements(state: EditorState, engine: MusicEngine | null)
       })
       break
 
+    case 'lineBreak': {
+      const at = score.layout?.breaks.find(b => b.id === element.id)
+      out.push({
+        kind: 'lineBreak',
+        data: { afterMeasure: score.measures.find(m => m.id === at?.measureId)?.number },
+      })
+      break
+    }
+
     case 'staffGroup':
       // ⭐ The sign IS the group, so the report shows WHICH sign and the staves it spans — read from
       // the score at report time, because a group's membership can change while its id does not.

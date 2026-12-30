@@ -19,10 +19,11 @@ const ALL_KINDS: SelectedElement['kind'][] = [
   'ottava', 'pedal', 'accidental', 'articulation', 'dot', 'tremolo', 'stem', 'barline', 'repeatStart',
   'tuplet', 'measureRange', 'scoreText', 'staffGroup', 'headEnclosure', 'glissandoLine', 'noteFlag', 'beamGroup',
   'glyphMark', 'accidentalEnclosure', 'techniqueText', 'lyricSyllable', 'lyricConnector',
+  'lineBreak',
 ]
 
 describe('ELEMENT_SPECS — total over the union', () => {
-  it('answers for all thirty-one kinds, and nothing else', () => {
+  it('answers for all thirty-two kinds, and nothing else', () => {
     expect(Object.keys(ELEMENT_SPECS).sort()).toEqual([...ALL_KINDS].sort())
   })
 
@@ -91,6 +92,8 @@ describe('ELEMENT_HIT_ORDER — the priority chain', () => {
       // OUTSIDE the staves, in the indent it reserved for itself, where no staff, bar, note or mark
       // has ink. Nothing competes for those pixels.
       'staffGroup',
+      // ⭐ The LINE BREAK's icon before every mark that might cover it: the smallest target, and it pushes none away.
+      'lineBreak',
       // ⭐⭐ The big header glyphs — and the KEY comes first of the three, which is load-bearing: its
       // box is the signs' own INK, while the clef's and the meter's are padded tier-1 REGIONS that
       // overlap it (measured at bar 1: clef 20→65, meter 65→95, signature 60→82). His report,

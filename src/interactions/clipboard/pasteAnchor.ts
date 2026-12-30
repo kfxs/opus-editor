@@ -164,6 +164,9 @@ export function anchorOfElement(engine: PasteAnchorEngine, element: SelectedElem
     // it stands outside them. A paste while one is selected falls through to the note selection.
     case 'staffGroup':
       return null
+    // A line break is about the PAGE, not a point in the music.
+    case 'lineBreak':
+      return null
     default:
       return assertNeverElement(element)
   }

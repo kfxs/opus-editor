@@ -33,6 +33,13 @@ export function setLineBreakAfter(score: Score, measureNumber: number, on: boole
   return true
 }
 
+/** Take one break away by its id. @returns whether it was there. */
+export function removeLineBreak(score: Score, id: string): boolean {
+  if (!score.layout?.breaks.some(b => b.id === id)) return false
+  keepBreaks(score, b => b.id !== id)
+  return true
+}
+
 /** Drop the breaks whose bar is gone — a break goes with its bar. */
 export function pruneLineBreaks(score: Score): void {
   const ids = new Set(score.measures.map(m => m.id))

@@ -92,6 +92,9 @@ export type ElementType =
    */
   | 'keySignature'
   | 'barline'
+  /** The icon over a line the user ended by hand — `rendering/staff/lineBreakMark`; `id` is the break's. Registered by
+   *  the drawing, so its existence is proof it was painted. */
+  | 'lineBreak'
   /**
    * ⭐⭐ **THE PART OF A JOINED BARLINE THAT CROSSES THE GAP** between two staves — the ink
    * `rendering/staff/barlineGap` draws, made clickable (docs/plans/barline-join-plan.md). His ask, 2026-08-28:

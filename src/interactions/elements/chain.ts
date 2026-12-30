@@ -47,6 +47,7 @@ import type { HighlightContext } from './highlightContext'
 
 import { CLEF_ELEMENT } from './clef'
 import { STAFF_GROUP_ELEMENT } from './staffGroup'
+import { LINE_BREAK_ELEMENT } from './lineBreak'
 import { TIME_SIGNATURE_ELEMENT } from './timeSignature'
 import { KEY_SIGNATURE_ELEMENT } from './keySignature'
 import { TEMPO_ELEMENT } from './tempo'
@@ -229,6 +230,9 @@ export const ELEMENT_HIT_ORDER: ReadonlyArray<ClickableElementSpec> = [
   // OUTSIDE the staves in the indent it reserved for itself (`layout/systemStartColumn`), where no
   // staff, bar, note or mark has ink. Nothing competes for those pixels.
   STAFF_GROUP_ELEMENT,
+  // ⭐ The LINE BREAK's icon before every mark: it pushes none away, so a tempo or a slur may cover it, and it is the
+  // smallest target of them — asked later it could become unreachable, and it is the only way to see a break.
+  LINE_BREAK_ELEMENT,
   // ⭐⭐ **THE KEY SIGNATURE FIRST OF THE THREE HEADER GLYPHS — its box is INK, theirs are REGIONS.**
   //
   // 🚨 **HIS REPORT, 2026-08-28:** with two sharps at bar 1, *"here the key signature is not been
@@ -384,5 +388,6 @@ export const ELEMENT_SPECS: Record<SelectedElement['kind'], ElementKindSpec> = {
   tuplet: TUPLET_ELEMENT,
   measureRange: MEASURE_RANGE_ELEMENT,
   staffGroup: STAFF_GROUP_ELEMENT,
+  lineBreak: LINE_BREAK_ELEMENT,
   scoreText: SCORE_TEXT_ELEMENT,
 }

@@ -17,7 +17,7 @@ export interface LineBreakKeyDeps {
 /** @returns false — DECLINE — when neither a barline nor a bar is selected, so the key goes on. */
 export function toggleLineBreakAtSelection({ state, getEngine, render }: LineBreakKeyDeps): boolean {
   const measure = state.editingText ? undefined : lineBreakMeasure(state)
-  if (measure === undefined || !getEngine()?.lineBreak.toggleAfter(measure)) return false
+  if (measure === undefined || !getEngine()?.breaks.toggleLineAfter(measure)) return false
   render()
   dbg(`✓ Line break toggled after bar ${measure}`)
   return true

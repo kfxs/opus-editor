@@ -887,6 +887,8 @@ export type SelectedElement =
    * (`rendering/staff/systemStart.registerSignBox`), because the brace's non-uniform scale has no
    * representation in `ElementRegistry.withScale`.
    */
+  /** The icon of a line break, by the break's own id (docs/plans/line-break-plan.md P3). ⛔ Not the barline under it. */
+  | { kind: 'lineBreak'; id: string }
   | { kind: 'staffGroup'; groupId: string; symbol: 'brace' | 'bracket' | 'subBracket' }
   | {
     kind: 'measureRange'

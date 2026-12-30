@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 /**
- * ENTER ENDS THE LINE (docs/plans/line-break-plan.md P1), in the real app: a real click, a real key, and which
+ * ENTER ENDS THE LINE, and the icon it leaves takes it back (docs/plans/line-break-plan.md), in the real app: a real click, a real key, and which
  * bars then share a system read off the page. The arithmetic is `MeasureLayout.lineBreak.test.ts`'s; what only a
  * browser can say is that the key reaches it from either selection and that the page is drawn again.
  */
@@ -52,3 +52,28 @@ for (const target of ['bar', 'barline'] as const) {
     await expect.poll(async () => (await counts(page))[0]).toBe(2)
   })
 }
+
+test('the break leaves an icon; a click picks it and Delete joins the lines again', async ({ page }) => {
+  const before = await systems(page)
+  const bar = before[0][1]
+  await page.mouse.click(bar.right, (bar.top + bar.bottom) / 2)
+  const icon = page.locator('g.linebreakmark')
+  await expect(icon).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(icon).toHaveCount(1)
+
+  const box = (await icon.boundingBox())!
+  const end = (await systems(page))[0].at(-1)!
+  expect(box.y + box.height, 'above the staff').toBeLessThan(end.top)
+  expect(Math.abs(box.x + box.width - end.right), 'at the end of the line').toBeLessThan(box.width)
+
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.locator('rect.line-break-frame')).toHaveCount(1)
+  await page.screenshot({ path: test.info().outputPath('icon.png'), clip: { x: Math.max(0, box.x - 150), y: Math.max(0, box.y - 30), width: 220, height: 130 } })
+
+  await page.keyboard.press('Delete')
+  await expect(icon).toHaveCount(0)
+  await expect.poll(() => counts(page)).toEqual(before.map(row => row.length))
+  await page.keyboard.press('Control+z')
+  await expect(icon).toHaveCount(1)
+})

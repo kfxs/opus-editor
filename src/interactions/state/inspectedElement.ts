@@ -123,6 +123,7 @@ export type InspectedElement =
   | Report<'repeatStart', { opensMeasure: number; repeatStart: Measure['repeatStart'] }, BoundaryDerived>
   | Report<'scoreText', { field: ScoreTextField; text: string | undefined }>
   | Report<'measureRange', { anchor: number; focus: number; staff: unknown; style: unknown }>
+  | Report<'lineBreak', { afterMeasure: number | undefined }>
   | Report<'staffGroup', { symbol: 'brace' | 'bracket' | 'subBracket'; staves: number }>
 
 /** The report for ONE kind — what a reader that has already switched on `kind` is handed. */

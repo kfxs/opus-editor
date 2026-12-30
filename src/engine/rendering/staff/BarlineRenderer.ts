@@ -60,6 +60,7 @@
  * The exception is a first-in-line bar that OPENS A REPEAT — there the boundary's sign is `|:`, so
  * the stave's begin bar is turned off and this pass draws it.
  */
+import { renderLineBreakMarks } from './lineBreakMark'
 import type { EngravedStave } from '../engraved/EngravedStave'
 import { SIGN_UNIT_ATTR, staffBarlineExtent, tagBarlineHinting } from './barlineInk'
 import { drawGlyph } from '../painter/glyphPainter'
@@ -652,4 +653,6 @@ export function renderBarlines(
       joinBelow(startX, startKind, 'start', b => placedBarFrame(b).x, prev ? n - 1 : null)
     }
   }
+  // …and the icon over each line the user ended by hand, which stands on a barline.
+  renderLineBreakMarks(pass, score, audience)
 }

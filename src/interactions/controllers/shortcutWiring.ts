@@ -721,6 +721,12 @@ export function wireShortcuts(
             state.selectedElement = null
             renderer.renderScore()
             return
+          case 'lineBreak':
+            // The two lines join again. ⛔ Not the barline it stands on.
+            eng.breaks.remove(element.id)
+            state.selectedElement = null
+            renderer.renderScore()
+            return
           case 'staffGroup':
             // ⭐⭐ **DELETE REMOVES THE GROUP** — the only thing "delete" can mean for a grouping
             // sign: the sign IS the group, so there is no sign left to keep once it goes.
