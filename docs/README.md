@@ -40,6 +40,7 @@ file that exists — so a doc can be renamed or moved with its paths rewritten, 
 
 - [lyrics-plan](plans/lyrics-plan.md) — LYRICS, L1–L6 (L5 in two), model agreed, L1 is next — research: [our code](research/lyrics-our-code.md) · [books](research/lyrics-books-research.md) · [engines](research/lyrics-engines-research.md) · [industry](research/lyrics-industry-research.md)
 - [line-break-plan](plans/line-break-plan.md) — LINE BREAK by hand (`Enter`), the break, its icon, select + Delete built — research: [books](research/line-break-books-research.md) · [engines](research/line-break-engines-research.md) · [industry](research/line-break-industry-research.md) — and hand-made space that stretches with its line (§7): [engines](research/hand-spacing-reflow-engines-research.md) · [industry](research/hand-spacing-reflow-industry-research.md)
+- [rulers-plan](plans/rulers-plan.md) — staff rulers, the distances between staves shown on screen (Sibelius's *View ▸ Rulers*); being built, selection and object rulers later
 
 [20c-notation-survey](research/20c-notation-survey.md) · [hand-pan-tool-plan](plans/hand-pan-tool-plan.md) · [metric-modulation-plan](plans/metric-modulation-plan.md) · [multi-font-research](research/multi-font-research.md) · [octave-clefs-plan](plans/octave-clefs-plan.md) · [unpitched-staves-plan](plans/unpitched-staves-plan.md) · [tuning-systems-and-alteration](how-it-works/tuning-systems-and-alteration.md)
 
