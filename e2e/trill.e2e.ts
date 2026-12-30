@@ -217,14 +217,17 @@ test('⭐⭐ a trill ENDING on the next system still draws — the x\'s are in d
   //
   // ⚠️⚠️ Asserting `font-style: italic` alone is NOT ENOUGH and this test learned it the hard way:
   // that assertion passed while the picture rendered bolt upright, because the family in force had
-  // no italic FACE. So the family is checked too — it must be the serif stack that owns one.
+  // no italic FACE. So the family is checked too — the page must hold an italic face of it. ⛔ Not by
+  // name: which face sets the words is a choice.
   const parenFonts = await score.evaluate(() =>
     Array.from(document.querySelectorAll('g.trill text'))
       .filter(t => t.textContent === '(' || t.textContent === ')')
-      .map(t => ({ style: getComputedStyle(t).fontStyle, family: getComputedStyle(t).fontFamily, size: parseFloat(getComputedStyle(t).fontSize) })))
+      .map(t => ({ style: getComputedStyle(t).fontStyle, size: parseFloat(getComputedStyle(t).fontSize),
+        hasItalicFace: [...document.fonts].some(f => f.style === 'italic'
+          && f.family.replace(/["']/g, '') === getComputedStyle(t).fontFamily.split(',')[0].replace(/["']/g, '').trim()) })))
   expect(parenFonts.length, 'both parens found in the DOM').toBe(2)
   expect(parenFonts.every(f => f.style === 'italic'), 'style is italic').toBe(true)
-  expect(parenFonts.every(f => /georgia|times|serif/i.test(f.family)), 'in a family that HAS an italic face').toBe(true)
+  expect(parenFonts.every(f => f.hasItalicFace), 'in a family that HAS an italic face').toBe(true)
 
   // ⭐ …and SMALLER than the sign (his: 0.85 was "definitely too big"), and RAISED off its baseline,
   // because a text paren descends where a `tr` does not.
@@ -540,6 +543,9 @@ async function slurOverTrill(
 ) {
   return score.evaluate(async ({ slur, nudge }: { slur: boolean, nudge?: number }) => {
     const h = window.__h
+    // ⚠️ A test calls this twice on one page: a second `p` on the same note would be moved off the first.
+    await h.render()
+    h.engine.loadJSON(JSON.stringify({ id: 's', title: '', measures: [{ id: 'm1', number: 1, slots: [], timeSignature: { numerator: 4, denominator: 4 }, tuplets: [], timeSignatureChange: true }] }))
     const pitches = [{ step: 'C', octave: 6 }, { step: 'B', octave: 4 },
       { step: 'B', octave: 4 }, { step: 'C', octave: 6 }]
     const ids = pitches.map((p, beat) => h.engine.addNoteAtBeat({
