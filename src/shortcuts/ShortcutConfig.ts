@@ -590,6 +590,8 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
   // Hide/show selected rest(s) — Sibelius-style. Single keys are lowercased by the manager,
   // so Ctrl+Shift+H arrives as 'Ctrl+Shift+h'.
   'Ctrl+Shift+h': { action: 'toggleRestHidden', description: 'Hide or show the selected rest(s)' },
+  // …and whether what is hidden still shows, in gray (View ▸ Invisibles) — Sibelius's key. Registered in `App.ts`.
+  'Shift+Alt+h': { action: 'toggleHiddenObjects', description: 'Show or hide the hidden objects (gray on screen)' },
 
   // Note letter entry (replaces selected note/rest with the given pitch)
   'a': { action: 'enterNoteA', description: 'Enter note A at selected position' },

@@ -44,14 +44,14 @@ export interface ViewMenuActions {
 const isOn = (t: MenuToggle | undefined): boolean => t?.isOn() === true
 
 /** A row that is nothing but its toggle. */
-const toggleRow = (label: string, of: () => MenuToggle | undefined): MenuItem =>
-  ({ label, checked: () => isOn(of()), onSelect: () => of()?.toggle() })
+const toggleRow = (label: string, of: () => MenuToggle | undefined, shortcut?: string): MenuItem =>
+  ({ label, shortcut, checked: () => isOn(of()), onSelect: () => of()?.toggle() })
 
 /**
  * Build the View menu.
  *
- * ⚠️ `Ctrl+Shift+L` is a DISPLAY echo of `ShortcutConfig`'s 'Ctrl+Shift+l'; keep them in step. The
- * other two rows have no key, and so print none.
+ * ⚠️ `Ctrl+Shift+L` and `Alt+Shift+H` are DISPLAY echoes of `ShortcutConfig`'s 'Ctrl+Shift+l' and 'Shift+Alt+h';
+ * keep them in step. The other rows have no key, and so print none.
  */
 export function buildViewMenu(actions: ViewMenuActions): MenuBarTitle {
   return {
@@ -79,7 +79,7 @@ export function buildViewMenu(actions: ViewMenuActions): MenuBarTitle {
         label: 'Invisibles',
         items: [
           toggleRow('Layout marks', () => actions.showLayoutMarks),
-          toggleRow('Hidden objects', () => actions.showHiddenObjects),
+          toggleRow('Hidden objects', () => actions.showHiddenObjects, 'Alt+Shift+H'),
           toggleRow('Attachment lines', () => actions.showAttachmentLines),
           { separator: true },
           toggleRow('Hide all', () => actions.hideAllInvisibles),

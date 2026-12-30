@@ -10,8 +10,8 @@ to help you work, that are no part of the printed music:
 | **Attachment lines** | the dotted line from the selected mark to what it hangs off | `interactions/elements/anchorGuideLine` |
 | **Hide all** | nothing of the above; pressing it again brings the rows back as they were | — |
 
-⏭️ **Key**: none yet. Sibelius has ONE here, `Alt+Shift+H` for Hidden objects (its reference 2022.3, the shortcut list);
-none for the other rows.
+**Key**: `Alt+Shift+H` for Hidden objects, Sibelius's own (its reference 2022.3, the shortcut list). It has none for
+the other rows, and neither do we. (`Ctrl+Shift+H` hides the rest itself.)
 
 ## The rules
 

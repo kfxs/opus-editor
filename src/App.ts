@@ -533,6 +533,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   })
   menuActions.showLayoutMarks = invisibles.row('layoutMarks')
   menuActions.showHiddenObjects = invisibles.row('hiddenObjects')
+  shortcuts.register({ toggleHiddenObjects: invisibles.row('hiddenObjects').toggle })
   menuActions.showAttachmentLines = invisibles.row('attachmentLines')
   menuActions.hideAllInvisibles = invisibles.hideAll
   menuActions.useLayout = {
