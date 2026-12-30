@@ -286,3 +286,25 @@ test('⭐ `Ctrl+Shift+A` selects the line of words, and the arrows move it level
   await page.getByText('Line of Lyrics in This System').click()
   expect(await lit(page)).toHaveLength(3)
 })
+
+test('⭐ `Ctrl+C` on words takes them without their notes; `Ctrl+V` on a note puts them down note by note', async ({ page }) => {
+  await gloria(page)
+  await click(page, 0)
+  await page.waitForTimeout(450)
+  const ri = (await words(page))[1]
+  await page.keyboard.down('Control')
+  await page.mouse.click(ri.x, ri.y)
+  await page.keyboard.up('Control')
+  await page.keyboard.press('Control+c')
+  await page.keyboard.press('Escape')
+  const count = (await heads(page)).length
+  const third = (await heads(page))[2]
+  await page.mouse.click(third.x, third.y)
+  await page.keyboard.press('Control+v')
+  expect(await texts(page)).toEqual(['Glo', 'ri', 'Glo', 'ri'])
+  expect(await lit(page)).toEqual(['Glo', 'ri'])
+  expect(await heads(page)).toHaveLength(count)
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-paste.png` })
+  await page.keyboard.press('Control+z')
+  expect(await texts(page)).toEqual(['Glo', 'ri', 'a'])
+})

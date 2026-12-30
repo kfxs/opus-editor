@@ -17,6 +17,8 @@ import {
 } from './clipboard'
 import { copyElement, pasteElement, elementClipSummary, type ElementClip } from './elementClipboard'
 import { markItems } from './enclosedMarks'
+import type { LyricRun } from '../../engine/models/lyricRunOps'
+import { copySyllables, pasteSyllables, selectedSyllables } from './lyricClip'
 import { copyMarkGroup, pasteMarkGroup, type MarkGroupClip } from './markGroupClip'
 import { itemKey, type SelectionItem } from '../state/selection'
 import { pasteAnchorFor, type PasteAnchor } from './pasteAnchor'
@@ -42,6 +44,8 @@ export class ClipboardController {
   private element: ElementClip | null = null
   /** A group of marks with no note among them (`./markGroupClip`) — the third thing the clipboard may hold. */
   private group: MarkGroupClip | null = null
+  /** Words copied without their notes (`./lyricClip`) — the fourth. */
+  private words: LyricRun | null = null
 
   constructor(
     private getEngine: () => MusicEngine | null,
@@ -51,7 +55,15 @@ export class ClipboardController {
   ) {}
 
   hasContent(): boolean {
-    return this.payload !== null || this.element !== null || this.group !== null
+    return this.payload !== null || this.element !== null || this.group !== null || this.words !== null
+  }
+
+  /** The clipboard holds ONE thing: what is copied replaces whatever it was. */
+  private hold(clip: { payload?: ClipboardPayload; element?: ElementClip; group?: MarkGroupClip; words?: LyricRun }): void {
+    this.payload = clip.payload ?? null
+    this.element = clip.element ?? null
+    this.group = clip.group ?? null
+    this.words = clip.words ?? null
   }
 
   /** Copy the selected notes into the clipboard, dumping the payload to the console. */
@@ -64,10 +76,14 @@ export class ClipboardController {
     // precedence rule.
     const element = copyElement(engine, this.state.selectedElement)
     if (element) {
-      this.element = element
-      this.payload = null
-      this.group = null
+      this.hold({ element })
       dbg(`[Clipboard] copied — ${elementClipSummary(element)}`)
+      return
+    }
+    const words = copySyllables(engine, this.state)
+    if (words) {
+      this.hold({ words })
+      dbg(`[Clipboard] copied — ${selectedSyllables(this.state).length} syllable(s), without their notes`)
       return
     }
 
@@ -76,9 +92,7 @@ export class ClipboardController {
       // ⭐ MARKS with no note (Ctrl+clicked — his report, 2026-12-29: a dynamic and a technique, lit, copied nothing).
       const group = copyMarkGroup(engine, markItems(this.state.selectedItems.values()))
       if (group) {
-        this.group = group
-        this.element = null
-        this.payload = null
+        this.hold({ group })
         dbg(`[Clipboard] copied — a group of ${group.members.length} marks`)
         return
       }
@@ -96,9 +110,7 @@ export class ClipboardController {
       console.warn('[Clipboard] copy: selection produced no copyable events')
       return
     }
-    this.payload = payload
-    this.element = null
-    this.group = null
+    this.hold({ payload })
     // Debug dump (requested): a readable summary + the full payload, to diff against
     // the data model / VexFlow output when a paste looks wrong.
     dbg(`[Clipboard] copied — ${clipboardSummary(payload)}`)
@@ -110,7 +122,7 @@ export class ClipboardController {
    * arm placement mode (the next canvas click sets the origin; Esc cancels).
    */
   paste(): void {
-    if (!this.payload && !this.element && !this.group) {
+    if (!this.hasContent()) {
       dbg('[Clipboard] paste: clipboard empty')
       return
     }
@@ -120,7 +132,7 @@ export class ClipboardController {
     // An element pastes at whatever the SELECTION points at — a note/rest exactly, anything else at
     // the nearest anchorable point (`./pasteAnchor`). Nothing selected → the same armed click the
     // music clip uses, because there is nothing to anchor to and a paste must never guess a place.
-    if (this.element || this.group) {
+    if (this.element || this.group || this.words) {
       const anchor = pasteAnchorFor(engine, this.state)
       if (!anchor) { this.armPlacement(); return }
       this.placeElementAt(anchor)
@@ -149,7 +161,7 @@ export class ClipboardController {
       measure, beat, voice: activeVoiceToModel(this.state.activeVoice), staff,
       ...(noteId ? { noteId } : {}),
     }
-    if (this.element || this.group) this.placeElementAt(target)
+    if (this.element || this.group || this.words) this.placeElementAt(target)
     else this.placeAt(target)
   }
 
@@ -203,15 +215,13 @@ export class ClipboardController {
       //   group, so a second Ctrl+V or a drag takes it whole.
       const made = pasteMarkGroup(engine, this.group, anchor)
       dbg(`[Clipboard] pasted a group — ${made.length}/${this.group.members.length} mark(s) at measure ${anchor.measure}`)
-      if (!made.length) return
-      this.selection.selectNote(null)
-      this.state.selectedElement = null
-      this.state.selectedItems = new Map(made.map(e => {
-        const item = { kind: e.kind, id: (e as { id: string }).id } as SelectionItem
-        return [itemKey(item), item]
-      }))
-      this.state.showCursor = true
-      this.render.renderScore()
+      this.takeGroup(made.map(e => ({ kind: e.kind, id: (e as { id: string }).id }) as SelectionItem))
+      return
+    }
+    if (this.words) {
+      const made = pasteSyllables(engine, this.state, this.words, anchor)
+      dbg(`[Clipboard] pasted ${made.length} syllable(s) from measure ${anchor.measure} beat ${fracToNumber(anchor.beat)}`)
+      this.takeGroup(made)
       return
     }
     if (!this.element) return
@@ -224,6 +234,16 @@ export class ClipboardController {
       + `beat ${fracToNumber(anchor.beat)}${anchor.staff !== undefined ? ` staff ${anchor.staff}` : ''}`)
     this.selection.selectNote(null)
     this.state.selectedElement = created
+    this.state.showCursor = true
+    this.render.renderScore()
+  }
+
+  /** What a paste of several made is what is selected; nothing made, nothing changes. */
+  private takeGroup(made: SelectionItem[]): void {
+    if (!made.length) return
+    this.selection.selectNote(null)
+    this.state.selectedElement = null
+    this.state.selectedItems = new Map(made.map(item => [itemKey(item), item]))
     this.state.showCursor = true
     this.render.renderScore()
   }

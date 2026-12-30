@@ -8,6 +8,7 @@
 import type { MusicEngine } from '../../engine/MusicEngine'
 import { findSyllable, syllablesOnLine } from '../../engine/models/syllableOps'
 import { dbg } from '../../utils/debug'
+import { selectedSyllables } from '../clipboard/lyricClip'
 import type { EditorState } from '../state/EditorState'
 import { itemKey, type SelectionItem } from '../state/selection'
 
@@ -17,13 +18,6 @@ export interface LyricRowDeps {
   render: () => void
 }
 export type LyricReach = 'system' | 'piece'
-
-/** The selected syllables' ids; empty when nothing, or anything else, is selected. */
-function selectedWords(state: EditorState): string[] {
-  if (state.selectedElement) return state.selectedElement.kind === 'lyricSyllable' ? [state.selectedElement.id] : []
-  const items = [...state.selectedItems.values()]
-  return items.every(item => item.kind === 'lyricSyllable') ? items.map(item => item.id) : []
-}
 
 function wordsOnRows(engine: MusicEngine, from: readonly string[], reach: LyricReach): Set<string> {
   const score = engine.getScore()
@@ -42,7 +36,7 @@ function wordsOnRows(engine: MusicEngine, from: readonly string[], reach: LyricR
 /** `reach` absent: the key's own, the system's row, or the whole piece when that row is already what is selected. */
 export function selectLyricRow({ state, getEngine, render }: LyricRowDeps, reach?: LyricReach): boolean {
   const engine = getEngine()
-  const from = selectedWords(state)
+  const from = selectedSyllables(state)
   if (!engine || state.editingText || from.length === 0) return false
   let words = wordsOnRows(engine, from, reach ?? 'system')
   // One word picked by a click is not a row yet, even where it is alone on it.
@@ -59,7 +53,7 @@ export function selectLyricRow({ state, getEngine, render }: LyricRowDeps, reach
 
 /** Its rows under the right-click menu's `Select`: none unless a syllable is selected. */
 export function lyricRowMenu(deps: LyricRowDeps): { label: string; shortcut?: string; select: () => void }[] {
-  if (selectedWords(deps.state).length === 0) return []
+  if (selectedSyllables(deps.state).length === 0) return []
   return [
     // A display echo of ShortcutConfig's 'Ctrl+Shift+a'; keep them in step.
     { label: 'Line of Lyrics in This System', shortcut: 'Ctrl+Shift+A', select: () => { selectLyricRow(deps, 'system') } },

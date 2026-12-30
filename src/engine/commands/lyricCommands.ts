@@ -11,6 +11,7 @@ import { collapseEmptyVoices } from '../models/voiceOps'
 import {
   findSyllable, moveSyllable, neighbourSyllable, previousSungNote, previousSyllableNote, setSyllableOffset, sungNoteId, syllableOffset,
 } from '../models/syllableOps'
+import { pasteLyricRun, type LyricRun, type LyricRunPlace } from '../models/lyricRunOps'
 import { moveHoldEnd, removeConnector, stopHolding } from '../models/heldOps'
 import type { CommandContext } from './commandContext'
 
@@ -87,6 +88,12 @@ export function lyricCommands(ctx: CommandContext) {
       const moved = moveSyllable(score(), id, direction)
       if (moved) leftARest(from)
       return recorded(moved, 'Move lyric')
+    },
+    /** Words copied without their notes, put down note by note from `at` (`models/lyricRunOps`). @returns the new ids. */
+    paste(run: LyricRun, at: LyricRunPlace, onLine?: LyricLine): string[] {
+      const made = pasteLyricRun(score(), run, at, onLine)
+      recorded(made.length > 0, 'Paste lyrics')
+      return made
     },
     // ── The line or the hyphens after it (`models/heldOps`) ──
 

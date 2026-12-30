@@ -188,7 +188,12 @@ takes the words of its line on that staff in that SYSTEM; pressed again, through
 counts: they are one row on the page. Also right-click ▸ Select, on a selected syllable. Then the
 group's keys: `↑`/`↓`, `Ctrl+Backspace`, `Delete`.
 
-**L6c — the rest of an ordinary mark.** Copying only the words, the rest of the right-click menu.
+**L6c — copying only the words.** ✅ 2026-12-30 (`models/lyricRunOps`, `interactions/clipboard/lyricClip`):
+`Ctrl+C` with only syllables selected, `Ctrl+V` on a note. They go down NOTE BY NOTE, not beat by beat (ours; Sibelius's row paste
+is for the same rhythm, where both agree), replacing the words they land on; held marks travel, hand offsets do not. Onto a
+selected syllable of another line, words of one line take that line.
+
+**L6d — the right-click menu while typing** (the elision and the other signs).
 
 **Later, not planned:** `↑` / `↓` to change line while typing (Dorico, Finale, capella) · chorus and
 italic lines · verse numbers as their own thing (until then, typed: `1.` `Ctrl+space` `The`) · above the

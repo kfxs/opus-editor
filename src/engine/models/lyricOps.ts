@@ -44,7 +44,7 @@ export function lyricHost(score: Score, noteId: string): ChordRest | undefined {
 }
 
 /** One lane's chords, and the rests that hold words — same staff, same voice — in order. */
-export function lyricLane(score: Score, chord: ChordRest): ChordRest[] {
+export function lyricLane(score: Score, chord: Pick<ChordRest, 'voice' | 'staffId'>): ChordRest[] {
   return [...score.measures]
     .sort((a, b) => a.number - b.number)
     .flatMap(m => m.slots
