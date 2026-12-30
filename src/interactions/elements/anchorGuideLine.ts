@@ -22,9 +22,11 @@
  * dynamics would otherwise draw a fan of lines. This is the first of what may become a family of
  * toggleable "guide" overlays (rulers, markers…); keeping it its own module keeps that door open.
  */
+import { shownInvisibles } from '../state/invisibles'
 import type { HighlightContext } from './highlightContext'
 
 export function paintAnchorGuideLine(ctx: HighlightContext): void {
+  if (!shownInvisibles(ctx.state.invisibles).attachmentLines) return // View ▸ Invisibles
   const selected = ctx.state.selectedElement
   // ⚠️ `id` rather than a kind: most members of the union carry one, and the ones that do not (a
   // measure range, a tie keyed by its start note) simply never register an anchor, so they fall

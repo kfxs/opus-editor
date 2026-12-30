@@ -74,6 +74,7 @@ describe('a press inside the selected measure box', () => {
       }),
     }
     const engine = {
+      getInvisibles: () => ({ hiddenObjects: true }),
       getElementRegistry: () => registry,
       getNote: () => undefined,
       getScore: () => ({ measures: [{ number: 1, slots: [] }] }),

@@ -18,6 +18,7 @@ import type { GhostNote, ToolGhost } from './rendering/ghosts/ghostTypes'
 import type { PixelCoordinates } from './rendering/renderTypes'
 import { measuredShrinkRoom, fanMemberShrinkRoom, measuredBarShrinkPx, measuredBarlineGapRoom } from './layout/measuredRoom'
 import type { BarlineSignKind } from './models/boundarySign'
+import type { Invisibles } from './rendering/invisibles'
 import { handSpaceOn, type HandSpace } from './layout/handSpace'
 import { barWidthRoom as barWidthRoomOf, type BarWidthRoom } from './layout/barWidthRoom'
 import { musicSurface } from './layout/systemStartColumn'
@@ -2449,12 +2450,23 @@ export class MusicEngine {
     return changed
   }
 
-  toggleRestHidden(restId: string): boolean {
+  /** Has the user hidden this rest? False for a note, and for an id nothing answers to. */
+  isRestHidden(restId: string): boolean {
+    const key = this.restKeyOf(restId)
+    return key !== null && restHiddenOf(this.scoreModel.getScore(), key)
+  }
+
+  private restKeyOf(restId: string): string | null {
     const note = this.scoreModel.getNote(restId)
-    if (!note || !note.isRest) return false
-    const measure = this.scoreModel.getMeasure(note.measure)
-    if (!measure) return false
-    const key = restPositionKey(measure.id, voiceOf(note), note.beat, this.staffIdForIndex(note.staff))
+    const measure = note?.isRest ? this.scoreModel.getMeasure(note.measure) : undefined
+    return note && measure
+      ? restPositionKey(measure.id, voiceOf(note), note.beat, this.staffIdForIndex(note.staff))
+      : null
+  }
+
+  toggleRestHidden(restId: string): boolean {
+    const key = this.restKeyOf(restId)
+    if (key === null) return false
     const nowHidden = !restHiddenOf(this.scoreModel.getScore(), key)
     this.scoreModel.toggleRestHidden(key)
     this.mutate(`${nowHidden ? 'Hide' : 'Show'} rest`)
@@ -3006,6 +3018,15 @@ export class MusicEngine {
   setViewMode(mode: ViewMode): void {
     this.viewMode = mode
     this.renderer.setViewMode(mode)
+  }
+
+  /** What the editor shows of the things that never print (`rendering/invisibles`). View state: the caller repaints. */
+  setInvisibles(shown: Invisibles): void {
+    this.renderer.setInvisibles(shown)
+  }
+
+  getInvisibles(): Invisibles {
+    return this.renderer.getInvisibles()
   }
 
   /** Is the LAST system stretched to the page width? True = Finale/Sibelius (the default here);

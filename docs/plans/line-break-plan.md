@@ -102,7 +102,8 @@ now easy to make. Gould p. 489 warns against it; ⛔ we do not stop the user.
 - **P3 — select and delete.** Click, highlight, `Delete`, Properties. *He sees:* the icon goes and the
   line joins again.
 
-Later, ⛔ not a queue: page breaks · a break before AND after a selected passage · hiding the icons ·
+Later, ⛔ not a queue: page breaks · a break before AND after a selected passage ·
+✅ hiding the icons ([invisibles](../how-it-works/invisibles.md)) ·
 the second icon · keep bars together · a break in the middle of a bar.
 
 ## 7. After this plan: hand-made space that stretches with its line

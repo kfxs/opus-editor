@@ -132,6 +132,7 @@ import { dbg } from '@/utils/debug'
 import { voiceOf } from '@/utils/lanes'
 import { restShiftResolver } from './engraved/restShift'
 import { captureVoiceIntent, reassertVoiceIntent } from './format/voiceIntent'
+import { ALL_INVISIBLES_SHOWN, audienceFor, type Invisibles } from './invisibles'
 import { applyHiddenTreatment, hiddenTreatment, HIDDEN_ELEMENT_COLOR, type RenderAudience } from './hiddenElements'
 import { barFrame, noteFrame, staveBox, staveFrame, standOn } from './staff/staveFrame'
 import { noteLineY, staffLineY } from '@/engine/engrave/staff/staffFrame'
@@ -373,6 +374,8 @@ export class ScoreRenderer {
   /** Who this render is for — see `./hiddenElements`. The editor's renderer is always `'editor'`;
    *  an export sets `'print'` on its own renderer so hidden elements leave no ink. */
   private audience: RenderAudience = 'editor'
+  /** What the editor shows of the things that never print (`./invisibles`). In {@link viewStateKey}. */
+  private invisibles: Invisibles = ALL_INVISIBLES_SHOWN
 
   /** Whether the LAST system is stretched to the page width. True is Finale/Sibelius (and what
    *  this always did); false is LilyPond's `ragged-last`. View state, not a score field — see
@@ -581,6 +584,7 @@ export class ScoreRenderer {
       // ⚠️ EXPERIMENT, HIS (2026-09-01) — the armed beam-slope rule (`./beamSlopeExperiment`), here
       //    for the same reason and with the same warning as the line above it.
       beamSlopeGeneration(),
+      this.invisibles,
     ])
   }
 
@@ -809,6 +813,7 @@ export class ScoreRenderer {
     measureNumber: number,
     staffIndex: number,
     beat: number,
+    unseen?: boolean,
   ): void {
     try {
       for (const modifier of staveNote.getModifiers()) {
@@ -822,6 +827,7 @@ export class ScoreRenderer {
           measure: measureNumber,
           staff: staffIndex,
           beat,
+          unseen,
           bbox: { x: box.x, y: box.y, width: box.w, height: box.h },
         })
       }
@@ -2054,7 +2060,7 @@ export class ScoreRenderer {
           scoreTuplets, tupletStaveNoteMap, measure, multiVoice,
           new Map(groups.map(g => [g.voice, g.staveNotes])), stave,
         )
-        this.registerSlotElements(sortedSlots, staveNotes, measure, staffIndex, placement.crossStaff)
+        this.registerSlotElements(sortedSlots, staveNotes, measure, staffIndex, pass.score, placement.crossStaff)
         // Hidden rests (client #6) render gray. Recolor them via the DOM AFTER draw/register —
         // the established pattern (ghost notes, selection highlight). NOT VexFlow setStyle: that
         // leaks the stroke colour into the shared context and grays the rest of the score.
@@ -2152,7 +2158,7 @@ export class ScoreRenderer {
       // fact — for a print audience it must never be drawn. Everything else the rest is made of
       // goes through `applyHiddenTreatment` in `recolorHiddenRests`.
       const hidden = restHiddenOf(score, restPositionKey(measure.id, voiceOf(slot), slot.beat, slot.staffId))
-      if (hidden && hiddenTreatment(this.audience) === 'omit') continue
+      if (hidden && hiddenTreatment(this.hiddenAudience()) === 'omit') continue
       const ledgerStyle = hidden
         ? { ...stave.getDefaultLedgerLineStyle(), strokeStyle: HIDDEN_ELEMENT_COLOR }
         : stave.getDefaultLedgerLineStyle()
@@ -2233,6 +2239,12 @@ export class ScoreRenderer {
     }
   }
 
+  /** A rest the user hid, while hidden objects are off: it fills its beat and holds its column, and leaves no ink. */
+  private isUnseenRest(slot: ChordRest, measure: Measure, score: Score): boolean | undefined {
+    if (hiddenTreatment(this.hiddenAudience()) !== 'omit') return undefined
+    return restHiddenOf(score, restPositionKey(measure.id, voiceOf(slot), slot.beat, slot.staffId)) || undefined
+  }
+
   /**
    * Give every hidden rest (client #6) the treatment this render's AUDIENCE calls for — gray for
    * the editor, gone for print. The decision and both treatments live in `./hiddenElements`; this
@@ -2254,7 +2266,7 @@ export class ScoreRenderer {
       if (!restHiddenOf(score, restPositionKey(measure.id, voiceOf(slot), slot.beat, slot.staffId))) continue
       const groupInfo = this.getStaveNoteSVGGroup(slot.id)
       if (!groupInfo) continue
-      applyHiddenTreatment(groupInfo.group, this.audience)
+      applyHiddenTreatment(groupInfo.group, this.hiddenAudience())
     }
   }
 
@@ -2841,7 +2853,8 @@ export class ScoreRenderer {
     sortedSlots: ChordRest[],
     staveNotes: EngravedNote[],
     measure: Measure,
-    staffIndex: number = 0,
+    staffIndex: number,
+    score: Score,
     /** Where this bar's crossed heads are written (`./crossStaff`) — absent for every other bar. */
     crossStaff?: CrossStaffNeighbour[],
   ): void {
@@ -2850,6 +2863,7 @@ export class ScoreRenderer {
       const staveNote = staveNotes[si]
 
       if (slot.type === 'rest') {
+        const unseen = this.isUnseenRest(slot, measure, score)
         try {
           // Register the rest by its OWN glyph's ink box (its single notehead), NOT the StaveNote
           // container box — the container unions attached modifiers, so a rest carrying a dynamic
@@ -2865,6 +2879,7 @@ export class ScoreRenderer {
             beat: fracToNumber(slot.beat),
             duration: slot.duration,
             tupletId: slot.tupletId,
+            unseen,
           })
           if (registered) {
             // Add rest to staveNoteMap so ties pointing to this rest can be rendered
@@ -2875,7 +2890,7 @@ export class ScoreRenderer {
             // q + 8 behind it). They are also what `restFill` picks for a compound beat, so 6/8 is
             // full of them. Only ONE dot glyph either way: a rest has a single "notehead".
             if (slot.dots) {
-              this.registerDots(staveNote, slot.id, measure.number, staffIndex, fracToNumber(slot.beat))
+              this.registerDots(staveNote, slot.id, measure.number, staffIndex, fracToNumber(slot.beat), unseen)
             }
           }
         } catch (_e) { /* getBoundingBox may fail */ }
@@ -3775,7 +3790,7 @@ export class ScoreRenderer {
     // before it and on the casting-off, neither of which a per-measure key can express.
     renderKeySignatures(pass, placements)
 
-    renderBarlines(pass, score, placements, this.audience)
+    renderBarlines(pass, score, placements, this.hiddenAudience(), audienceFor('layoutMarks', this.audience, this.invisibles))
 
     // Beams that run through a barline: one `Beam` over both bars, drawn outside either measure
     // group now that every bar has been painted. Before the ties, as a bar's own beams are.
@@ -4038,6 +4053,22 @@ export class ScoreRenderer {
    *  {@link layoutStateKey}: it changes ink only, never a width, so it cannot invalidate a layout. */
   setAudience(audience: RenderAudience): void {
     this.audience = audience
+  }
+
+  /** What the editor shows of the things that never print. ⚠️ A bar's ink and what it registers both depend on it and
+   *  its shape key does not know, so every bar is drawn again. */
+  setInvisibles(shown: Invisibles): void {
+    this.invisibles = shown
+    this.forgetReuse()
+  }
+
+  getInvisibles(): Invisibles {
+    return this.invisibles
+  }
+
+  /** Who the things the user HID are drawn for: nobody, once View ▸ Invisibles hides them. */
+  private hiddenAudience(): RenderAudience {
+    return audienceFor('hiddenObjects', this.audience, this.invisibles)
   }
 
   /** Stretch the last system to the page width (Finale/Sibelius) or leave it ragged (LilyPond).

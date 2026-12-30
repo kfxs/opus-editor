@@ -1,5 +1,6 @@
 import type { MenuBarTitle } from './menuBar'
 import type { MenuToggle } from './menuCommands'
+import type { MenuItem } from './MenuItem'
 
 /**
  * The **View** menu — the dev shell's `View:` palette, in the bar where it belongs.
@@ -32,10 +33,19 @@ export interface ViewMenuActions {
   justifyLastSystem?: MenuToggle
   /** Draw on pages instead of the endless sketching canvas. */
   useLayout?: MenuToggle
+  /** What the screen shows and paper never does (docs/how-it-works/invisibles.md). */
+  showLayoutMarks?: MenuToggle
+  showHiddenObjects?: MenuToggle
+  showAttachmentLines?: MenuToggle
+  hideAllInvisibles?: MenuToggle
 }
 
 /** Read a toggle that may not be wired yet. */
 const isOn = (t: MenuToggle | undefined): boolean => t?.isOn() === true
+
+/** A row that is nothing but its toggle. */
+const toggleRow = (label: string, of: () => MenuToggle | undefined): MenuItem =>
+  ({ label, checked: () => isOn(of()), onSelect: () => of()?.toggle() })
 
 /**
  * Build the View menu.
@@ -63,6 +73,17 @@ export function buildViewMenu(actions: ViewMenuActions): MenuBarTitle {
         label: 'Justify last system',
         checked: () => isOn(actions.justifyLastSystem),
         onSelect: () => actions.justifyLastSystem?.toggle(),
+      },
+      { separator: true },
+      {
+        label: 'Invisibles',
+        items: [
+          toggleRow('Layout marks', () => actions.showLayoutMarks),
+          toggleRow('Hidden objects', () => actions.showHiddenObjects),
+          toggleRow('Attachment lines', () => actions.showAttachmentLines),
+          { separator: true },
+          toggleRow('Hide all', () => actions.hideAllInvisibles),
+        ],
       },
     ],
   }

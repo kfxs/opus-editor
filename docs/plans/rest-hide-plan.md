@@ -5,6 +5,7 @@ rest is not removed — it is still real musical content (an empty beat must sta
 filled), it just stops engraving as a normal black glyph. For now a hidden rest
 renders in **gray** so the editor always shows it is there; a future "view
 hidden objects" toggle can make it fully invisible (out of scope here).
+⭐ That toggle exists since 2026-12-30: [invisibles](../how-it-works/invisibles.md).
 
 ## Settled decisions
 

@@ -20,6 +20,7 @@ import { entryAlteration } from '../../engine/models/entryAlteration'
 import { alterationInForceAt } from '../../utils/accidentalState'
 import { accidentalOfAlteration, sameAlteration } from '../../utils/alterationSigns'
 import { itemKey, selectedNoteIds, selectedArticulationNoteIds, type SelectionItem } from '../state/selection'
+import { isUnseenBarline, isUnseenRest } from '../state/unseen'
 import { staffOf, voiceOf } from '@/utils/lanes'
 import { restDrawnDuration, restLineInStaff, restNeutralLine } from '@/engine/layout/restVoicePlacement'
 
@@ -434,7 +435,9 @@ export class SelectionController {
     if (!engine || !at) return
     const { lane, allFlat, currentIndex } = at
 
-    const newIndex = currentIndex + direction
+    let newIndex = currentIndex + direction
+    // ⛔ Never onto a rest nobody can see (View ▸ Invisibles ▸ Hidden objects off).
+    while (lane.stops[newIndex] && isUnseenRest(engine, lane.stops[newIndex].id)) newIndex += direction
     if (newIndex < 0 || newIndex >= lane.stops.length) {
       this.selectNote(null)
       this.renderScore()
@@ -564,7 +567,9 @@ export class SelectionController {
     if (!engine || current === null) return false
 
     const last = engine.getScore().measures.length
-    const target = Math.min(last, Math.max(1, current + direction))
+    let next = current + direction
+    while (next >= 1 && next <= last && isUnseenBarline(engine, next)) next += direction
+    const target = next < 1 || next > last ? current : next
     if (target === current) {
       dbg(`[Nav] barline ${direction > 0 ? '→' : '←'} — already at the ${direction > 0 ? 'last' : 'first'} barline`)
       return true

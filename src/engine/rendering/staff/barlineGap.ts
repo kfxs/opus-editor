@@ -33,7 +33,7 @@ import { dbg } from '@/utils/debug'
 import { drawGroupOf, svgNode } from '../painter/svgDrawGroup'
 import type { BarlinePlacement } from './BarlineRenderer'
 import { staffBarlineExtent, tagBarlineHinting } from './barlineInk'
-import { applyHiddenTreatment, type RenderAudience } from '../hiddenElements'
+import { applyHiddenTreatment, hiddenTreatment, type RenderAudience } from '../hiddenElements'
 import type { RenderPass } from '../RenderPass'
 import { placedStaffFrame } from './staveFrame'
 
@@ -179,6 +179,7 @@ export function drawBarlineGap(pass: RenderPass, score: Score, gap: BarlineGap):
   // ⛔ The NODE: hiding is DOM work on drawn ink — the counted escape (`DrawGroup.node`).
   const node = svgNode(group)
   if (node && kind === 'invisible') applyHiddenTreatment(node, audience)
+  if (kind === 'invisible' && hiddenTreatment(audience) === 'omit') return // no ink, nothing to press
 
   registerGapHit(pass, gap, xAbove, top, bottom, parts.strokes)
 }

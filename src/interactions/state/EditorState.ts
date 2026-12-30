@@ -1,3 +1,4 @@
+import { DEFAULT_INVISIBLES, type InvisiblesChoice } from './invisibles'
 import type { Accidental, NoteDuration, BeamMode, Clef, TimeSignature, KeySignature, DynamicLevel, ArticulationType, Fraction, TupletFormat, TremoloMark } from '../../types/music'
 import type { DrawnSignId } from '@/types/music'
 import type { StaffGroup } from '@/types/music'
@@ -1167,6 +1168,9 @@ export interface EditorState {
    */
   justifyLastLine: boolean
 
+  /** What View ▸ Invisibles shows (`./invisibles`). View state, remembered by the browser, ⛔ never by a score. */
+  invisibles: InvisiblesChoice
+
   /**
    * Is the music being drawn on a PAGE (A4) rather than the sketching canvas?
    *
@@ -1259,6 +1263,7 @@ export function createEditorState(): EditorState {
     armedTuplet: null,
     selectedBeam: DEFAULT_BEAM,
     justifyLastLine: false,
+    invisibles: DEFAULT_INVISIBLES,
     useLayout: true,
     editingText: null,
     pastePlacementArmed: false,

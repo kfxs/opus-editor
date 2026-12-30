@@ -26,6 +26,9 @@
  *
  * ## Adding the next hideable element
  *
+ * ⭐ `docs/how-it-works/invisibles.md` is the checklist (the ink is one of three things). The editor may also ask for the
+ * print treatment ON SCREEN — View ▸ Invisibles, `./invisibles`.
+ *
  * The audience is the whole mechanism, so a new hideable element does NOT add a branch here. It
  * finds the SVG group its ink lives in and hands it to {@link applyHiddenTreatment} — one call,
  * both audiences answered. Only ink drawn OUTSIDE a group of its own needs to consult

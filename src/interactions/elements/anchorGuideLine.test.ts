@@ -17,9 +17,10 @@ import { createEditorState } from '../state/EditorState'
 import { ElementRegistry } from '@/engine/ElementRegistry'
 import type { MusicEngine } from '@/engine/MusicEngine'
 import { paintAnchorGuideLine } from './anchorGuideLine'
+import { flipInvisible } from '../state/invisibles'
 
 /** A selected dynamic with the given guide, and the line that comes out. */
-function anchorLineFor(from: { x: number; y: number }, to = { x: 140, y: 60 }) {
+function anchorLineFor(from: { x: number; y: number }, to = { x: 140, y: 60 }, shown = true) {
   const registry = new ElementRegistry()
   registry.add({
     type: 'dynamic', id: 'D1',
@@ -34,6 +35,7 @@ function anchorLineFor(from: { x: number; y: number }, to = { x: 140, y: 60 }) {
 
   const state = createEditorState()
   state.selectedElement = { kind: 'dynamic', id: 'D1' }
+  if (!shown) state.invisibles = flipInvisible(state.invisibles, 'attachmentLines')
 
   paintAnchorGuideLine(new HighlightController(() => engine, () => canvas, state).context()!)
   return svg.querySelector('line.dynamic-anchor-line')
@@ -48,6 +50,10 @@ describe('the attachment guide', () => {
     expect(line.getAttribute('y1'), 'the ink point, not a box corner').toBe('89.4')
     expect(line.getAttribute('x2')).toBe('140')
     expect(line.getAttribute('y2')).toBe('60')
+  })
+
+  it('draws nothing while View ▸ Invisibles hides attachment lines', () => {
+    expect(anchorLineFor({ x: 100, y: 89.4 }, undefined, false)).toBeNull()
   })
 
   it('draws nothing when the render measured none — a guide is never a guess', () => {

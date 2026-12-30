@@ -71,6 +71,7 @@ import { graceConsole } from './dev/graceConsole'
 import { cueConsole } from './dev/cueConsole'
 import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
+import { createInvisibles } from './interactions/controllers/invisiblesMenu'
 import { toggleLineBreakAtSelection } from './interactions/stamps/lineBreakKey'
 import { editSelectedTechnique, techniqueActions } from './interactions/text/techniqueEntry'
 import { editSelectedLyric, insertLyricOnSelection, lyricActions } from './interactions/text/lyricEntry'
@@ -527,6 +528,13 @@ export function createEditorApp(host: HTMLElement): EditorApp {
     isOn: () => state.justifyLastLine,
     toggle: () => palette.setJustifyLastLine(!state.justifyLastLine),
   }
+  const invisibles = createInvisibles({
+    getEngine, state, deselectAll: () => selection.deselectAll(), render: () => renderer.renderScore(),
+  })
+  menuActions.showLayoutMarks = invisibles.row('layoutMarks')
+  menuActions.showHiddenObjects = invisibles.row('hiddenObjects')
+  menuActions.showAttachmentLines = invisibles.row('attachmentLines')
+  menuActions.hideAllInvisibles = invisibles.hideAll
   menuActions.useLayout = {
     isOn: () => state.useLayout,
     toggle: () => palette.setUseLayout(!state.useLayout),
@@ -818,6 +826,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   // engine — see `MusicEngineConfig.surface`. No `width`: the surface answers that, and the first
   // render resizes the SVG to whatever it cast off onto.
   engine = new MusicEngine({ container: scoreContent, height: 400, surface: A4_NORMAL })
+  invisibles.restore()
 
   // Playback-follow: keep the playing measure inside the viewport. We react only when the measure
   // number changes (not every position tick), and viewport.ensureVisible self-gates — it scrolls

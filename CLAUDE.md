@@ -205,6 +205,8 @@ src/
                           #   one block (`beams/beamGroups` is the page's grouping, shared): beam straight,
                           #   stems parallel, each HEAD placed where the path puts it at its own depth.
                           #   ⭐ docs/plans/bent-staff-plan.md §5 is the PORT MAP — what the spine lacks).
+                          #   ⭐ `invisibles` — View ▸ Invisibles: a kind switched off is drawn AS IF FOR PRINT; a new
+                          #   hideable object joins `hiddenObjects`, ⛔ not a new row (docs/how-it-works/invisibles.md).
                           #   What follows names the modules that carry a rule — FanPass, GhostRenderer
                           #   (+ HeaderSignGhost / MarkGhost — S11: a ghost drawn by the score's OWN
                           #   classes on our surface, ⛔ never a throwaway VexFlow stave/voice/formatter),

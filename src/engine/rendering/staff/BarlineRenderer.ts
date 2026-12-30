@@ -536,6 +536,8 @@ function endBoundaryX(placement: BarlinePlacement): number {
  */
 export function renderBarlines(
   pass: RenderPass, score: Score, placements: BarlinePlacement[], audience: RenderAudience = 'editor',
+  /** …and who its layout icons are for: the two are switched apart (`../invisibles`). */
+  marksFor: RenderAudience = audience,
 ): void {
   const byNumber = new Map(score.measures.map(m => [m.number, m]))
   const lineOf = (n: number): number | undefined => pass.measureLayoutInfo.get(n)?.lineNumber
@@ -654,5 +656,5 @@ export function renderBarlines(
     }
   }
   // …and the icon over each line the user ended by hand, which stands on a barline.
-  renderLineBreakMarks(pass, score, audience)
+  renderLineBreakMarks(pass, score, marksFor)
 }

@@ -453,6 +453,9 @@ export interface ElementInfo {
   staff?: number
   /** Beat position within measure (for notes/rests) */
   beat?: number
+  /** ⭐ Registered but not DRAWN — a rest the user hid, while View ▸ Invisibles hides those (`rendering/invisibles`). It
+   *  still answers questions about the bar's geometry; ⛔ a press never lands on it. */
+  unseen?: boolean
   /** Clef that cannot be dragged (the big line-start clef) */
   immovable?: boolean
   /** 🚧 WHICH line of the sketched header this is — set on `'scoreText'` entries and on nothing
@@ -1386,6 +1389,7 @@ export class ElementRegistry {
     // Search in reverse order (last added = on top)
     for (let i = this.elements.length - 1; i >= 0; i--) {
       const el = this.elements[i]
+      if (el.unseen) continue
       const b = el.bbox
       if (x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height) {
         return el
@@ -1680,7 +1684,7 @@ export class ElementRegistry {
    */
   findClosestNoteOrRest(x: number, y: number, xTolerance: number = 30): ElementInfo | null {
     const elements = this.elements.filter(
-      el => el.type === 'note' || el.type === 'rest'
+      el => (el.type === 'note' || el.type === 'rest') && !el.unseen
     )
 
     if (elements.length === 0) return null

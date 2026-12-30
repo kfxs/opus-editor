@@ -9,6 +9,7 @@ import { dbg } from '@/utils/debug'
 import type { ClickableElementSpec } from './chain'
 import type { HighlightContext } from './highlightContext'
 import { selectedOf } from '../state/EditorState'
+import { isUnseenBarline } from '../state/unseen'
 import { barlineGapGroup, barlineSignGroup, paintBarlineHalf } from './barlineInk'
 import { beginBarWidthDrag } from '../drags/barWidth'
 import { paintBarlineJoinSquares } from './barlineJoinSquares'
@@ -71,7 +72,8 @@ export const BARLINE_ELEMENT: ClickableElementSpec = {
     // to measure and declined in silence. Dropping the unpainted candidates is the whole fix: the
     // press either finds a real barline or falls through to whatever is genuinely under it.
     const drawn: Candidate[] = inRange
-      .filter(el => el.measure !== undefined && registry.isPainted(el.measure, el.staff ?? 0))
+      .filter(el => el.measure !== undefined && registry.isPainted(el.measure, el.staff ?? 0)
+        && !isUnseenBarline(engine, el.measure)) // …nor one the user hid, while View ▸ Invisibles hides those
       .map(el => ({ el, inGap: false }))
 
     // ⭐⭐ **AND THE SAME LINE WHERE IT CROSSES THE GAP** — his ask, 2026-08-28: *"if the barline is

@@ -75,6 +75,7 @@ describe('bar-width drag', () => {
     }
 
     engine = {
+      getInvisibles: () => ({ hiddenObjects: true }),
       getElementRegistry: () => registry,
       getNote: () => undefined,
       getScore: () => ({ measures: [] }),

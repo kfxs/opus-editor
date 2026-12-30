@@ -16,6 +16,8 @@
  * reported and never repaired — losing a bar is not losing a window position.)
  */
 
+import { browserStorage } from '@/utils/browserStorage'
+
 const PREFIX = 'opus-editor.window.'
 
 interface WindowPlacement {
@@ -26,21 +28,8 @@ interface WindowPlacement {
   y?: number
 }
 
-/**
- * `localStorage` can be MISSING (unit tests run in node) and can also THROW on the very first touch
- * (Safari's private mode, a browser with site data switched off). Both mean the same thing here: the
- * editor runs, it just does not remember.
- */
-function storage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null
-  } catch {
-    return null
-  }
-}
-
 export function readPlacement(key: string): WindowPlacement | null {
-  const raw = storage()?.getItem(PREFIX + key)
+  const raw = browserStorage()?.getItem(PREFIX + key)
   if (!raw) return null
   try {
     const value = JSON.parse(raw) as Partial<WindowPlacement>
@@ -69,7 +58,7 @@ export function writePlacement(key: string, placement: WindowPlacement): void {
   if (written.get(key) === raw) return
   written.set(key, raw)
   try {
-    storage()?.setItem(PREFIX + key, raw)
+    browserStorage()?.setItem(PREFIX + key, raw)
   } catch {
     // Quota, or a storage that only pretends to be one. A preference is never worth an exception.
   }

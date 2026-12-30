@@ -33,6 +33,7 @@ export const DOT_ELEMENT: ClickableElementSpec = {
     const dotPad = 6
     const centerX = (el: ElementInfo) => el.bbox.x + el.bbox.width / 2
     const hits = registry.getByType('dot').filter(el => {
+      if (el.unseen) return false
       const b = el.bbox
       return x >= b.x - dotPad && x <= b.x + b.width + dotPad
         && y >= b.y - dotPad && y <= b.y + b.height + dotPad

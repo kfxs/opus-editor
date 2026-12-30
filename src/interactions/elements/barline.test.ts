@@ -10,7 +10,7 @@ vi.mock('../drags/barWidth', () => drag)
  *  host is {@link HOST}. */
 const HOST = { host: 'the drag host' } as unknown as GestureDoor
 /** The press context's engine — the bar-width gesture measures its room off it. */
-const ENGINE = { engine: 'the engine' }
+const ENGINE = { engine: 'the engine', getInvisibles: () => ({ hiddenObjects: true }) }
 function armedWith(d: ElementChainDeps): unknown[] {
   const [build] = (d.arm as unknown as { mock: { calls: [(door: GestureDoor) => unknown, unknown][] } }).mock.calls.slice(-1)[0]
   build(HOST)
