@@ -127,13 +127,14 @@ import { inScaledStaffGroup } from './staff/staffScaleGroup'
 import type { WordRoom } from '@/engine/layout/wordRoom'
 import { staveHeightPx, systemStaffTops, spacingAbovePx } from '@/engine/layout/staffStride'
 import { drawPages, pageOriginPx, surfaceSizePx } from './PagePass'
+import { renderStaffRulers } from './rulers/RulerPass'
 import { drawSketchHeader, sketchHeaderRoomPx } from './ScoreHeaderPass'
 import type { Rect } from '@/engine/ViewportModel'
 import { dbg } from '@/utils/debug'
 import { voiceOf } from '@/utils/lanes'
 import { restShiftResolver } from './engraved/restShift'
 import { captureVoiceIntent, reassertVoiceIntent } from './format/voiceIntent'
-import { ALL_INVISIBLES_SHOWN, audienceFor, type Invisibles } from './invisibles'
+import { INVISIBLES_AT_FIRST, audienceFor, type Invisibles } from './invisibles'
 import { applyHiddenTreatment, hiddenTreatment, HIDDEN_ELEMENT_COLOR, type RenderAudience } from './hiddenElements'
 import { barFrame, noteFrame, staveBox, staveFrame, standOn } from './staff/staveFrame'
 import { noteLineY, staffLineY } from '@/engine/engrave/staff/staffFrame'
@@ -376,7 +377,7 @@ export class ScoreRenderer {
    *  an export sets `'print'` on its own renderer so hidden elements leave no ink. */
   private audience: RenderAudience = 'editor'
   /** What the editor shows of the things that never print (`./invisibles`). In {@link viewStateKey}. */
-  private invisibles: Invisibles = ALL_INVISIBLES_SHOWN
+  private invisibles: Invisibles = INVISIBLES_AT_FIRST
 
   /** Whether the LAST system is stretched to the page width. True is Finale/Sibelius (and what
    *  this always did); false is LilyPond's `ragged-last`. View state, not a score field — see
@@ -3311,6 +3312,7 @@ export class ScoreRenderer {
 
     const staffTopPx: number[][] = []
     const staffSize: number[][] = []
+    const spaceSetByHand: boolean[][] = []
     const lineHeightPx: number[] = []
     let contentHeightPx = 0
     for (let line = 0; line < numLines; line++) {
@@ -3323,6 +3325,7 @@ export class ScoreRenderer {
       const openId = this.viewMode === 'linear' ? undefined : openingMeasureId.get(line)
       const abovePx: number[] = []
       const sizes: number[] = []
+      const byHand: boolean[] = []
       const words = this.wordRooms.get(line)
       for (const staff of staffList) {
         // Resolved per LINE, with this system's opener: today every line answers the same (the
@@ -3339,11 +3342,13 @@ export class ScoreRenderer {
         // …on top of what the words over it need (`layout/wordRoom`).
         abovePx.push(spacingAbovePx(above, size) + (words?.above[abovePx.length] ?? 0))
         sizes.push(size)
+        byHand.push(above !== 0)
       }
       // Summed, not multiplied — a small staff gets a small slot (docs/plans/staff-size-plan.md §5).
       const system = systemStaffTops(sizes, abovePx)
       staffTopPx.push(system.topPx)
       staffSize.push(sizes)
+      spaceSetByHand.push(byHand)
       const heightPx = system.heightPx + (words?.below ?? 0)
       lineHeightPx.push(heightPx)
       contentHeightPx += heightPx
@@ -3368,7 +3373,7 @@ export class ScoreRenderer {
     // paper, and a brace must not re-centre the title (`layout/systemStartColumn.musicSurface`).
     const lineLeftPx = origins.map(at => at.x + surface.marginLeftPx + scoreSystemStartIndentPx(score))
     return {
-      lineTopPx, lineLeftPx, staffTopPx, staffSize, lineHeightPx, contentHeightPx,
+      lineTopPx, lineLeftPx, staffTopPx, staffSize, spaceSetByHand, lineHeightPx, contentHeightPx,
       pageOfLine: pages.pageOfLine, pageCount: pages.pageCount,
     }
   }
@@ -3959,6 +3964,10 @@ export class ScoreRenderer {
     inkAt('tempo')
     placeTempoMarksOnLine(pass, placements, staffList.map(staff => staff.id))
     probeSub('ladder', tLadder)
+
+    renderStaffRulers(pass, placements, {
+      spacing, surface, startSignsPx: scoreSystemStartIndentPx(score), window: this.cullWindow,
+    }, audienceFor('staffRulers', this.audience, this.invisibles))
 
     // Render ghost note AFTER all measures (as an overlay)
     let ghostNoteRendered = false

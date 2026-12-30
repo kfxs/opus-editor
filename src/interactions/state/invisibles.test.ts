@@ -5,15 +5,15 @@ import {
   DEFAULT_INVISIBLES, flipHideAll, flipInvisible, readInvisibles, shownInvisibles, writeInvisibles,
 } from './invisibles'
 
-const ALL = { layoutMarks: true, hiddenObjects: true, attachmentLines: true }
-const NONE = { layoutMarks: false, hiddenObjects: false, attachmentLines: false }
+const AT_FIRST = { layoutMarks: true, hiddenObjects: true, attachmentLines: true, staffRulers: false }
+const NONE = { layoutMarks: false, hiddenObjects: false, attachmentLines: false, staffRulers: false }
 
 describe('the choice', () => {
   it('Hide all hides everything, and again brings back the rows as they were', () => {
     const one = flipInvisible(DEFAULT_INVISIBLES, 'layoutMarks')
-    expect(shownInvisibles(one)).toEqual({ ...ALL, layoutMarks: false })
+    expect(shownInvisibles(one)).toEqual({ ...AT_FIRST, layoutMarks: false })
     expect(shownInvisibles(flipHideAll(one))).toEqual(NONE)
-    expect(shownInvisibles(flipHideAll(flipHideAll(one)))).toEqual({ ...ALL, layoutMarks: false })
+    expect(shownInvisibles(flipHideAll(flipHideAll(one)))).toEqual({ ...AT_FIRST, layoutMarks: false })
   })
   it('asking for one row while all are hidden shows that row alone', () => {
     const choice = flipInvisible(flipHideAll(DEFAULT_INVISIBLES), 'hiddenObjects')
@@ -25,15 +25,19 @@ describe('the choice', () => {
 describe('what the browser remembers', () => {
   beforeEach(() => localStorage.clear())
 
-  it('nothing remembered: everything shows', () => {
+  it('nothing remembered: everything shows but the rulers', () => {
     expect(readInvisibles()).toEqual(DEFAULT_INVISIBLES)
+  })
+  it('a row the browser has never heard of is as at first, and the others stay', () => {
+    localStorage.setItem('opus-editor.view.invisibles', '{"rows":{"layoutMarks":false},"hideAll":false}')
+    expect(readInvisibles().rows).toEqual({ ...AT_FIRST, layoutMarks: false })
   })
   it('comes back as it was left', () => {
     const choice = flipHideAll(flipInvisible(DEFAULT_INVISIBLES, 'attachmentLines'))
     writeInvisibles(choice)
     expect(readInvisibles()).toEqual(choice)
   })
-  it.each(['{broken', 'null', '7', '{"rows":null}', '{"rows":{"layoutMarks":"no"}}'])('unreadable (%s): everything shows', raw => {
+  it.each(['{broken', 'null', '7', '{"rows":null}', '{"rows":{"layoutMarks":"no"}}'])('unreadable (%s): as at first', raw => {
     localStorage.setItem('opus-editor.view.invisibles', raw)
     expect(readInvisibles()).toEqual(DEFAULT_INVISIBLES)
   })

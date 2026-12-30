@@ -307,6 +307,8 @@ export interface StaffSpacingLayout {
    *  per (system, staff): it is what decided `staffTopPx` above, and per-system size (§3 of
    *  docs/plans/staff-size-plan.md) would make it genuinely vary by line. */
   staffSize: number[][]
+  /** `spaceSetByHand[line][staffIndex]` — whether the user moved that staff on that system. */
+  spaceSetByHand: boolean[][]
   lineHeightPx: number[]
   /** Σ over lines of that system's height (every staff's own stride + its extra) — the score's
    *  drawn height. */

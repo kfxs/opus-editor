@@ -592,6 +592,8 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
   'Ctrl+Shift+h': { action: 'toggleRestHidden', description: 'Hide or show the selected rest(s)' },
   // …and whether what is hidden still shows, in gray (View ▸ Invisibles) — Sibelius's key. Registered in `App.ts`.
   'Shift+Alt+h': { action: 'toggleHiddenObjects', description: 'Show or hide the hidden objects (gray on screen)' },
+  // The distances between staves (View ▸ Rulers) — Sibelius's key too. Registered in `App.ts`.
+  'Ctrl+Shift+Alt+r': { action: 'toggleStaffRulers', description: 'Show or hide the staff rulers' },
 
   // Note letter entry (replaces selected note/rest with the given pitch)
   'a': { action: 'enterNoteA', description: 'Enter note A at selected position' },

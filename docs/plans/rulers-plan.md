@@ -1,6 +1,6 @@
 # Rulers — the distances of the page, shown on screen
 
-**Status: decided 2026-12-30, staff rulers being built** (his word: *"commit the doc and start building it"*). Pictures and their URLs: `reference/distance-rulers/` (gitignored, `sources.md`).
+**Status: decided 2026-12-30, staff rulers BUILT and seen by him.** Pictures and their URLs: `reference/distance-rulers/` (gitignored, `sources.md`).
 
 His ask: *"some lines with arrows that measure distance, vertical distance between staves and other distances… useful
 for the user to visualize the measure (but is not part of the music or the data)"*.
@@ -73,6 +73,9 @@ Staff rulers off a sharp 2020.1 picture (23 px = 1 staff space), so ± 0.05 sp.
 
 - **Page edges**: a vertical one from the page's top edge to the first staff, and a **horizontal, solid** one from each
   staff's end to the side of the page, its number in the middle of the line.
+- **With a bracket** the side ruler still ends at the STAFF, passing behind the bracket, as ours does. Computed off the
+  Sibelius 6 picture: its vertical rulers give 1.904 px a unit (44.8 and 12.8 agree), and its side number, a blurred
+  *39.1*, then ends on the staff's left line; the bracket's outer edge would read 37.5.
 - **Object rulers** (a readable picture, not a sharp one): the same arrows, smaller gaps. They stand at the object's left edge,
   from the staff's top line up to the text's **baseline**. Chord symbols are dashed, the title and composer solid.
 - A whole number has no decimal: *4*, *12*, *15*.
@@ -94,11 +97,10 @@ layout marks' blue `#6352D1`, his choice for that family.
 The rulers stand at the LEFT of the system, in the free strip beside the music: 3 sp away, or in the strip's middle when
 it is narrower (the canvas). ⏭️ Sibelius 6 shows them at both sides: his call once he has seen one.
 
-## 5. How it would be built
+## 5. How it is built
 
-- **One module**, `engine/rendering/rulers/staffRulers`, drawing through the pass's surface, with its numbers as
-  changeable rows (as `LINE_BREAK_MARK_STYLE`). The MEASURING is separate and pure, from the staff lines the last
-  render wrote (`ElementRegistry.allStaffGeometries`) and the page's edges: `Ruler { from, to, axis }`.
+- `engine/rendering/rulers/`: `staffRulers` MEASURES (pure: staves and sheets in, `Ruler`s out), `drawRuler` draws one,
+  its numbers changeable rows (`RULER_STYLE`), and `RulerPass` feeds the first to the second.
   Selection and object rulers would later supply more `Ruler`s to the same drawing.
 - **Shown or not** joins the Invisibles' switch (`rendering/invisibles`), so *Hide all* covers it and print never draws it.
 - Not selectable, not hit-tested: a press goes through to the music.
@@ -106,7 +108,7 @@ it is narrower (the canvas). ⏭️ Sibelius 6 shows them at both sides: his cal
 
 ## 6. Chosen by default, his to change
 
-1. **Off at first.** The Invisibles start shown, so the remembered choice needs a default per row.
+1. **Off at first**, and remembered by the browser like the Invisibles: his, confirmed.
 2. **Its own menu**, *View ▸ Rulers*, as Sibelius: room for three.
 3. **The key**: Sibelius's `Ctrl+Alt+Shift+R`.
 

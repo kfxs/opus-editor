@@ -18,13 +18,15 @@ export type InvisibleKind =
   /** The dotted line from the selected mark to what it hangs off — drawn by the HIGHLIGHT layer
    *  (`interactions/elements/anchorGuideLine`), not by a render. */
   | 'attachmentLines'
+  /** The distances between staves (`./rulers`). Its row is in *View ▸ Rulers*, but it is one of these. */
+  | 'staffRulers'
 
 export type Invisibles = Readonly<Record<InvisibleKind, boolean>>
 
-/** The default: everything shows. */
-export const ALL_INVISIBLES_SHOWN: Invisibles = { layoutMarks: true, hiddenObjects: true, attachmentLines: true }
+/** The default: everything shows, except the rulers — a tool to take up, ⛔ not something of the score's he would miss. */
+export const INVISIBLES_AT_FIRST: Invisibles = { layoutMarks: true, hiddenObjects: true, attachmentLines: true, staffRulers: false }
 
-export const INVISIBLE_KINDS = Object.keys(ALL_INVISIBLES_SHOWN) as InvisibleKind[]
+export const INVISIBLE_KINDS = Object.keys(INVISIBLES_AT_FIRST) as InvisibleKind[]
 
 /** Who this kind of ink is drawn for: the page's own audience, or paper once the kind is switched off. */
 export function audienceFor(kind: InvisibleKind, audience: RenderAudience, shown: Invisibles): RenderAudience {
