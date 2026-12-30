@@ -1,4 +1,7 @@
-# Measure numbers — the printed bar number (2026-09-28)
+# Measure numbers — the printed bar number (2026-09-28, revised 2026-12-30)
+
+**Status: a plan, nothing built.** §2, §3, §5 and §6 were rewritten on 2026-12-30 after his decisions: the
+setting is SAVED, in `Score.layout`, and its switch is in the Score menu (it was session-only, in the dev toolbar).
 
 His ask: *"lets think now how to do measure numbers, we dont have it yet, we have it for linear view but this
 is another thing … in the beginning we will have it … just in the beginning of the system (first system dont
@@ -26,10 +29,17 @@ Research (findings only — ⛔ they do not know what is decided here):
   `getSystemOpeningMeasureNumber`). Every standard keeps the bar's identity apart from the number printed on it,
   and the printed one is TEXT (MusicXML `number` token + `text`; MEI `@n` string + `<mNum>`; industry §0).
 
+- ⭐ **It is EDITORIAL** (his word, 2026-12-30: *"barnumbers in my opinion is more an editorial thing so in
+  rehersal the director and musicians can refer to that or the musicologist can identify something quickly"*).
+  A fragment being sketched does not need it, *"or maybe a standard number for copying and know what bar is
+  what"*: that WORKING number is the bar's index, shown on screen and never printed, as the gutter does today.
+
 ## 1. ⭐ ONE resolver answers "what number does this bar print?" — from day one
 
 `printedMeasureNumber(score, index) → string | null` in the core (`engine/models/measureNumberOps`, principle 5).
-Everything that prints a bar number asks it; ⛔ nothing prints `measure.number`. Today it is only a rule:
+⭐ A second question sits beside it: *does this bar SHOW its number?* The drawing asks both for each bar and never
+asks "are bar numbers on?". Whether a bar OPENS A LINE is handed in by the caller: a figure or a bent staff may
+have no system start, so the resolver never assumes a page. Everything that prints a bar number asks it; ⛔ nothing prints `measure.number`. Today it is only a rule:
 
 - **the bar's position, counted from the first COMPLETE bar** — ⭐ a pickup that opens the score is not counted
   (Gould p. 484: *"The first complete bar (and not an up-beat) is bar 1"*; Stone p. 168; MuseScore excludes it).
@@ -42,34 +52,40 @@ Everything that prints a bar number asks it; ⛔ nothing prints `measure.number`
 number"*) then changes ONE function's inputs and no reader. It is the tempo / meter / clef lesson
 (principle 6): the day the second value appears, everything already asks the right question.
 
-## 2. The FUTURE: numbering statements — positional, ⛔ NOT built now
+## 2. The data — statements in `Score.layout`
 
-Recorded so today's shape does not foreclose it. What the editors expose (industry §0, §3–§6) reduces to a
-statement AT A BAR that changes the count from there on — positional, resolved by counting forward from the
-nearest earlier statement, bottoming out in the rule of §1:
+⭐ **Decided by him, 2026-12-30**: saved in the JSON, in `layout`, beside the line breaks (*"if you think it should
+go in layout we can do it"*). Absent = no numbers, so the examples do not change.
 
-- **restart at N** (Sibelius "New bar number", Dorico Primary, LilyPond `currentBarNumber`, MEI `@n` *"should
-  restart numbering"*) — his "enter a random number";
-- **don't count this bar** (Sibelius, Dorico "Don't Include", MuseScore `irregular`, Finale `noMeasNum`,
-  MusicXML `implicit`);
-- **a suffix run** — *12a 12b* (Dorico Subordinate, Sibelius format 1a/1b; Gould p. 237's ending option);
-- **free text** before / after, or instead (Sibelius "Add text", MusicXML `text`, MEI `<mNum>`).
+```ts
+layout: { barNumbers: [ { show: 'systems' } ] }      // built now; no bar named = from the beginning
+```
 
-⛔ Keyed by the measure ID, never its number (the `engravingOverrides` / sound-assignment lesson: numbers
-renumber). Content, not presentation — it is what the bar IS called. ⚠️ MuseScore REWRITES its typed text on
-every layout (engines §2) — a typed number must survive a relayout, which the walk-forward resolver gives for free.
+- ⭐ **Appearance, not music** (this plan said "content" until 2026-12-30). A fragment used twice has other
+  numbers each time, so they belong to the USE, as line breaks do (`fragments-and-calligram-model.md` §5).
+- ⭐ **A list of statements, ⛔ not one value for the whole score.** The display may change along the score (his
+  example: every bar, then only system starts, then every 10), so a single `show` would really mean "from bar 1
+  until the first change" (principle 6). It also keeps the open question of whole-score settings (page size,
+  `justifyLastLine`) untouched: `layout` still holds positional statements only.
+- `systems` = each system's first bar, except the first system. **Linear view** draws none; its gutter keeps its own.
+- ⚠️ `ScoreLayout.breaks` is required today and `lineBreakOps` deletes the whole `layout` when the last break
+  goes: both must learn that `layout` can hold bar numbers alone.
 
-## 3. Showing it — a document-wide LOOK setting, session-only
+## 3. The FUTURE — ⛔ NOT built now, and nothing stored for it
 
-`measureNumbers: 'none' | 'systems'` — ⭐ **default `none`** (his word: *"default is not show that this is what
-we have for the moment"*). `systems` = each system's first bar, except the first system.
+*"it is something potential… probably we not doing ever but the door has to be open"*. Each would be one more
+entry, naming its bar by `measureId` (⛔ never by number, ⛔ never "system 2": systems move) and holding from there on:
 
-- Same route as `justifyLastLine` and the staff label's switch (`staff-label-plan.md` §3): engine-held, pushed to
-  the renderer, in `layoutStateKey` — the parked boundary case of `DESIGN-PRINCIPLES.md`.
-- ⏭️ *"this is going to change in the future"*: every N bars (Stone's "customary" every 5th — ⚠️ Gould says
-  *"should be avoided"*), every bar, above other staves. `'none' | 'systems'` is where they grow from.
-- **Linear view** has one system; its first bar is never numbered, so the score draws nothing there — the gutter
-  keeps its own number.
+```ts
+{ measureId, show: 'every' }   { measureId, show: { every: 10 } }   { measureId, startAt: 50 }
+```
+
+- **What the number IS and how it is SHOWN are independent statements.** The other numbering ones the editors
+  have (industry §0, §3–§6): don't count this bar · a suffix run, *12a 12b* · free text instead of a number.
+- The bars after a `startAt` count on from it by themselves: the resolver walks from the nearest earlier statement.
+- **Fragments:** "continue from the item before" is one more INPUT to the resolver.
+- **Staves whose barlines do not coincide:** Gould p. 484 says use rehearsal marks; an entry could name a staff.
+- Every 5 or 10 bars: Stone's "customary", ⚠️ Gould says *"should be avoided"*.
 
 ## 4. Engraving — the NUMBERS (each a changeable ROW; ⭐ default = Gould unless he decides)
 
@@ -94,24 +110,22 @@ we have for the moment"*). `systems` = each system's first bar, except the first
 - The staff label (`staff-label-plan.md`) stands LEFT of the system; the number stands ABOVE the clef — they
   do not meet.
 
-## 5. The UI for now — scaffolding in the dev toolbar
+## 5. The switch — a row in the Score menu
 
-In the `View:` group beside `Justify last`: **`Bar numbers`**, a toggle, off by default. Its logic in its own
-`interactions/controllers/` module; the toolbar gets one line. 🚨 `lint:hubs` counts kind names as WORDS in the
-hubs, strings included.
+**`Bar Numbers`**, checked when on, off by default. His call; provisional like the whole menu bar. ⭐ It adds or
+removes ONLY the entry that names no bar, so switching off never erases a later statement such as `startAt: 50`.
+It edits the score, so it is undoable: the command goes in its own `engine/commands/` module, the menu gets one row.
 
-## 6. Phases — ⭐ one at a time, each stopped for his check
+## 6. Steps — ⭐ one at a time
 
-| Phase | Scope |
-|---|---|
-| **P0** | This document. |
-| **P1** | The resolver (§1) + its spec: index, pickup rule, `null`. No stored field, no JSON change. |
-| **P2** | Drawing at each system's first bar (§4 rows), ink-aware vertical, PDF. Browser tests for where it lands. |
-| **P3** | The dev toggle (§5) + the session setting (§3). |
+| Step | Scope | He sees |
+|---|---|---|
+| **S1** | The data (§2), the two questions (§1) with the pickup rule, save / load, undo. | nothing yet; tests only |
+| **S2** | The drawing at each system start (§4), the PDF, and the menu row (§5). | numbers on and off |
 
 ## 7. Later — ⛔ not a queue
 
-The numbering statements (§2) and their UI · every N bars / every bar (§3) · other staves (Stone) · a bar split
+The statements of §3 and their UI · other staves (Stone) · a bar split
 across systems in parentheses *(122)* (Gould p. 490) · 1st / 2nd endings (count through ⭐ vs a/b — Gould
 p. 237) · multi-bar-rest ranges · selecting the number on the score + Properties (its own element module) ·
 the tempo-mark order (§4) · the gutter showing the printed number · the bent staff's port-map row
