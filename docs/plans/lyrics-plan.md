@@ -114,6 +114,7 @@ The rung is the ORDER of the passes in `ScoreRenderer`: the lyric pass runs afte
 | key | does |
 |---|---|
 | `Alt+L` / `Shift+Alt+L` | open line 1 / 2 on the selected note |
+| `Ctrl+Shift+A` on a selected syllable | select its line of words in the system; again, in the piece |
 | `-` | ends the syllable (`continues`), next note |
 | `space` | ends the word, next note |
 | `-` / `space` with nothing typed | `held` on this note, next note. ⭐ The last key says what the word is, as in MuseScore: `space` = finished, a LINE; `-` = it goes on, hyphens (his report 2026-12-30, *que* typed `que-`) |
@@ -182,8 +183,9 @@ Hyphens and held lines follow words moved by hand (`engrave/marks/lyricConnector
 stands on its own word's baseline (Gould 447, Stone 299, Ross 183, G&L 85); a hyphen between two words at different heights stands
 halfway (OURS, no book has it; MuseScore: level with the second).
 
-**L6b — select a whole line.** Agreed 2026-12-30: with a syllable selected, `Ctrl+Shift+A` (Sibelius's *Select More*, Dorico's too)
-takes the words of its line on that staff in that SYSTEM; pressed again, through the whole piece. Also a right-click row. Then the
+**L6b — select a whole line.** ✅ 2026-12-30 (`interactions/text/lyricRowSelect`): with a syllable selected, `Ctrl+Shift+A` (Sibelius's *Select More*, Dorico's too)
+takes the words of its line on that staff in that SYSTEM; pressed again, through the whole piece. Every voice of the staff
+counts: they are one row on the page. Also right-click ▸ Select, on a selected syllable. Then the
 group's keys: `↑`/`↓`, `Ctrl+Backspace`, `Delete`.
 
 **L6c — the rest of an ordinary mark.** Copying only the words, the rest of the right-click menu.

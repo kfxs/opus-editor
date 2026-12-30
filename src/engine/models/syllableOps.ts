@@ -7,6 +7,7 @@ import { dbg } from '@/utils/debug'
 import { engravingOverrideOf } from './engravingOverrides'
 import { isSyllable, isTiedContinuation, lyricHost, lyricLane, lyricOn, nextSungNote, replaceLine } from './lyricOps'
 import { clearEngravingOverride, setEngravingOverride } from './overrideOps'
+import { matchesStaff } from './staffContent'
 
 export interface SyllableAt { slot: ChordRest; syllable: Syllable }
 
@@ -102,4 +103,13 @@ export function syllablesOnEvents(score: Score, ids: ReadonlySet<string>): Sylla
   return score.measures.flatMap(m => m.slots)
     .filter(s => s.lyrics && (ids.has(s.id) || (s.type === 'chord' && s.notes.some(n => ids.has(n.id)))))
     .flatMap(s => s.lyrics!.filter(isSyllable))
+}
+
+/** Every syllable on this one's line and STAFF, in whichever voice (they are one row on the page), in the bars `within` takes. */
+export function syllablesOnLine(score: Score, id: string, within: (bar: number) => boolean = () => true): Syllable[] {
+  const at = findSyllable(score, id)
+  if (!at) return []
+  return score.measures.filter(m => within(m.number)).flatMap(m => m.slots)
+    .filter(s => matchesStaff(s.staffId, at.slot.staffId, score))
+    .map(s => lyricOn(s, at.syllable.line)).filter(isSyllable)
 }

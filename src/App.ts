@@ -73,6 +73,7 @@ import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
 import { editSelectedTechnique, techniqueActions } from './interactions/text/techniqueEntry'
 import { editSelectedLyric, insertLyricOnSelection, lyricActions } from './interactions/text/lyricEntry'
+import { lyricRowMenu } from './interactions/text/lyricRowSelect'
 import { bracketedConsole } from './dev/bracketedConsole'
 import { accidentalGapConsole } from './dev/accidentalGapConsole'
 import { keypadSlotConsole } from './dev/keypadSlotConsole'
@@ -455,6 +456,9 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   // Properties reset — then works unchanged.
   menuActions.attachedMarks = () => {
     const engine = getEngine()
+    // …or, on a syllable, its whole line of words (`text/lyricRowSelect`).
+    const rows = lyricRowMenu({ state, getEngine, render: () => renderer.renderScore() })
+    if (rows.length) return rows
     if (!engine || state.selectedItems.size !== 1) return []
     const item = [...state.selectedItems.values()][0]
     if (item.kind !== 'note') return []

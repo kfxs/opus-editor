@@ -47,7 +47,7 @@ export interface InsertMenuActions {
    * why this menu's items are now composed per opening. ⛔ And the shapes stay the app's: this file
    * learns "a label and something to run", never what a slur is.
    */
-  attachedMarks?: () => { label: string; select: () => void }[]
+  attachedMarks?: () => { label: string; shortcut?: string; select: () => void }[]
   /**
    * ⭐ Insert ▸ Barline ▸ … — `PaletteController.pressBarline`, so a row APPLIES to a selected line
    * and ARMS the stamp when nothing is selected.
@@ -196,7 +196,7 @@ export function installInsertMenu(host: HTMLElement, menus: MenuLayer, windows: 
     const insertItems = buildInsertItems(actions, windows)
     if (marks.length === 0) return insertItems
     return [
-      { label: 'Select', items: marks.map(m => ({ label: m.label, onSelect: m.select })) },
+      { label: 'Select', items: marks.map(m => ({ label: m.label, shortcut: m.shortcut, onSelect: m.select })) },
       { separator: true },
       ...insertItems,
     ]

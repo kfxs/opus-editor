@@ -128,7 +128,7 @@ describe('a syllable already there', () => {
 describe('Alt+L', () => {
   it('is bound to the action registered here', () => {
     expect(SHORTCUTS['Alt+l'].action).toBe('insertLyricOnSelection')
-    expect(Object.keys(lyricActions(deps, vi.fn()))).toEqual(['insertLyricOnSelection', 'insertSecondLyricOnSelection', 'moveLyricOrPressSpace', 'moveLyricBack'])
+    expect(Object.keys(lyricActions(deps, vi.fn()))).toEqual(['insertLyricOnSelection', 'insertSecondLyricOnSelection', 'moveLyricOrPressSpace', 'moveLyricBack', 'selectLyricRow'])
   })
 
   it('does nothing on a rest, or with nothing selected', () => {

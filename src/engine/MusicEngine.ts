@@ -3604,6 +3604,11 @@ export class MusicEngine {
     return note ? this.getMeasureRect(note.measure) : null
   }
 
+  /** The bar that opens the system this one was last drawn in, or undefined when it was not drawn. */
+  systemOpenerOf(bar: number): number | undefined {
+    return this.renderer.getSystemOpeningMeasureNumber(bar)
+  }
+
   /**
    * Pixel rectangle of a rendered measure in content coordinates, or null if that measure
    * isn't currently rendered. The height spans the whole **system** — every stacked staff of

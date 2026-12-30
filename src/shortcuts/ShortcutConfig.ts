@@ -471,6 +471,13 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
   },
   'Shift+Alt+l': { action: 'insertSecondLyricOnSelection', description: 'Type a second line of lyrics from the selected note on' },
 
+  // Sibelius's *Select More*, for lyrics only so far. Chrome's own (search tabs) is not a RESERVED key, so the page may take it;
+  // it declines, and leaves it to the browser, when no syllable is selected.
+  'Ctrl+Shift+a': {
+    action: 'selectLyricRow',
+    description: 'Select the line of lyrics in this system; again, in the whole piece',
+  },
+
   // Zoom (Ctrl+=/Ctrl+- snap the ladder toward the viewport center; Ctrl+0 resets to 100%).
   // Routed through ShortcutManager so its preventDefault suppresses the browser's own page-zoom.
   // '=' and numpad '+' map to Ctrl++ ; Shift+'=' arrives as Ctrl+Shift++ (the common Ctrl++ zoom).

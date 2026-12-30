@@ -13,6 +13,7 @@ import type { MarkEditorDeps } from './markEditors'
 import { lyricLineDrop } from '../../engine/layout/lyricRow'
 import { isSyllable, lyricHost, lyricOn } from '../../engine/models/lyricOps'
 import { LyricTextSource } from './LyricTextSource'
+import { selectLyricRow } from './lyricRowSelect'
 import { dbg } from '../../utils/debug'
 import { logLyricKey } from '../elements/lyricLog'
 
@@ -124,7 +125,7 @@ export function moveSelectedLyric(deps: LyricEntryDeps, direction: 1 | -1): bool
 }
 
 /** The actions `ShortcutConfig` names, for `wireShortcuts(…).register`. `pressSpace`: what `Space` does otherwise. */
-export function lyricActions(deps: LyricEntryDeps, pressSpace: () => void): Record<string, () => void> {
+export function lyricActions(deps: LyricEntryDeps, pressSpace: () => void): Record<string, () => void | boolean> {
   deps.editors.openLyric = id => {
     const at = deps.editors.getEngine()?.lyric.whereIs(id)
     if (at) openLyric(deps, at.noteId, at.line, { fromElement: true })
@@ -134,5 +135,6 @@ export function lyricActions(deps: LyricEntryDeps, pressSpace: () => void): Reco
     insertSecondLyricOnSelection: () => { insertLyricOnSelection(deps, 2) },
     moveLyricOrPressSpace: () => { if (!moveSelectedLyric(deps, 1)) pressSpace() },
     moveLyricBack: () => moveSelectedLyric(deps, -1),
+    selectLyricRow: () => selectLyricRow({ state: deps.state, getEngine: deps.editors.getEngine, render: deps.editors.render }),
   }
 }
