@@ -106,6 +106,10 @@ const CSS = `
   flex-direction: column;
   min-width: 150px;
 }
+/* Single signs only (the lyric menu's letters): no words to line up, so a column is a sign wide. */
+.menu-panel-signs .menu-column {
+  min-width: 44px;
+}
 .menu-column + .menu-column {
   border-left: 1px solid ${CHROME.edge};
   padding-left: 4px;
@@ -248,6 +252,12 @@ type SelectableItem = Exclude<MenuItem, { separator: true } | { columnBreak: tru
 /** Anything that paints an actual row. A column break never gets here — it is consumed while the
  *  panel is being laid out, and the type says so. */
 type RowItem = Exclude<MenuItem, { columnBreak: true }>
+
+/** A row that is one character and nothing else (a column break is no row at all). */
+function isLoneSign(item: MenuItem): boolean {
+  if ('columnBreak' in item) return true
+  return 'onSelect' in item && !item.shortcut && typeof item.label === 'string' && [...item.label].length === 1
+}
 
 /** A row the arrow keys can land on — its element, paired with the item it paints. Separators are
  *  not in this list: you cannot highlight, open or commit a divider. */
@@ -431,6 +441,7 @@ export class MenuLayer {
     let sink: HTMLElement = el
     if (columns) {
       el.classList.add('menu-panel-columns')
+      if (items.every(isLoneSign)) el.classList.add('menu-panel-signs')
       sink = this.startColumn(el)
     }
 

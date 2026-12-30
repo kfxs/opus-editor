@@ -308,3 +308,31 @@ test('⭐ `Ctrl+C` on words takes them without their notes; `Ctrl+V` on a note p
   await page.keyboard.press('Control+z')
   expect(await texts(page)).toEqual(['Glo', 'ri', 'a'])
 })
+
+test('⭐ right-click while typing: a letter, a quote and the elision go in at the caret, and are drawn', async ({ page }) => {
+  await gloria(page)
+  await click(page, 2)
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.text-edit-overlay')
+  const pick = async (...rows: string[]) => {
+    const box = (await page.locator('.text-edit-overlay').boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' })
+    for (const [i, row] of rows.entries()) {
+      const item = page.getByText(row, { exact: true }).last()
+      if (i < rows.length - 1) await item.hover()
+      if (process.env.SHOT && i) await page.screenshot({ path: `${process.env.SHOT}-menu-${row.codePointAt(0)}.png` })
+      if (i === rows.length - 1) await item.click()
+      else await page.waitForTimeout(400)
+    }
+  }
+  await page.keyboard.press('Control+a')
+  await pick('Quotation Marks', '„')
+  await page.keyboard.type('m')
+  await pick('Accented Letters', 'é')
+  await pick('Elision  a‿e')
+  await page.keyboard.type('a')
+  await page.keyboard.press('Escape')
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-accents.png` })
+  // The tie is a glyph of the music font, drawn after the letters.
+  expect((await texts(page))[2].replace(/[\uE000-\uF8FF]/g, '')).toBe('„méa')
+})

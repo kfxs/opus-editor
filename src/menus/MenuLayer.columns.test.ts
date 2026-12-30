@@ -48,6 +48,17 @@ describe('MenuLayer column navigation', () => {
     key('ArrowDown'); expect(lit()).toBe('a3') // stays put: neither b1 nor back to a1
   })
 
+  it('columns of single signs are narrow; one word, or a key to show, and they are not', () => {
+    const narrow = (items: MenuItem[]) => {
+      menus.open({ x: 0, y: 0, items })
+      return !!host.querySelector('.menu-panel-signs')
+    }
+    const sign = (label: string) => ({ label, onSelect: vi.fn() })
+    expect(narrow([sign('é'), { columnBreak: true }, sign('ü')])).toBe(true)
+    expect(narrow(palette())).toBe(false)
+    expect(narrow([sign('é'), { columnBreak: true }, { ...sign('ü'), shortcut: 'U' }])).toBe(false)
+  })
+
   it('Up stops at the head of the column', () => {
     menus.open({ x: 0, y: 0, items: palette() })
     key('ArrowDown'); key('ArrowDown') // a2

@@ -1,6 +1,6 @@
 # Lyrics — words sung under the notes
 
-**Plan, 2026-12-30. L1 to L5 done the same day.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
+**Plan, 2026-12-30. L1 to L6 done the same day; ⏸️ lyrics are LEFT HERE for now, his word. What is open: §6, *Later*.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
 Ross, Gerou & Lusk) · `lyrics-engines-research.md` (MuseScore, LilyPond, Verovio) ·
 `lyrics-industry-research.md` (Sibelius, Dorico, Finale, capella, FORTE) · `lyrics-our-code.md` (what our
 code has and lacks). Screenshots: `reference/sibelius/lyrics-screenshots/` (gitignored).
@@ -18,7 +18,7 @@ below ends with something to see, then stops for his check.
 | Keys | **Sibelius's**, for now (user-configurable keys are a later matter for the whole editor) |
 | Start line 1 / line 2 | **`Alt+L`** / **`Shift+Alt+L`**. Not Sibelius's: `Ctrl+L` is the browser's, `Ctrl+Alt+L` locks his screen |
 | Size | the same as expression and technique, for now (2026-12-29): 16 pt = 2.13 sp. Its small letters are 1 sp tall, which is Gould's size (p. 438) |
-| Right-click menu | later, not a priority |
+| Right-click menu | L6d |
 
 ## 2. The model — agreed 2026-12-30 (*"i agree, i guess"*: a light yes, so look at it again after L1)
 
@@ -193,7 +193,13 @@ group's keys: `↑`/`↓`, `Ctrl+Backspace`, `Delete`.
 is for the same rhythm, where both agree), replacing the words they land on; held marks travel, hand offsets do not. Onto a
 selected syllable of another line, words of one line take that line.
 
-**L6d — the right-click menu while typing** (the elision and the other signs).
+**L6d — the right-click menu while typing.** ✅ 2026-12-30 (`menus/lyricMenu`): Sibelius's *Symbols* list for
+lyrics: the elision, the space and hyphen that stay on the note, accented letters and capitals, quotation marks (German „ “ and
+the dieresis: his asks), dashes, `¡ ¿`.
+
+**Later, known gaps:** the room between syllables is to be fine-tuned with the house style (his word) · a held line that would start
+at a system's very end · hyphens stopping at a long rest · dragging the line's end · a dynamic, slur or pedal between notes and
+words is not counted in the staff distance (L5b) · words copied together with other marks do not travel.
 
 **Later, not planned:** `↑` / `↓` to change line while typing (Dorico, Finale, capella) · chorus and
 italic lines · verse numbers as their own thing (until then, typed: `1.` `Ctrl+space` `The`) · above the

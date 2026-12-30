@@ -21,8 +21,10 @@ import { sustainedSyllables } from '../../engine/models/lyricSpans'
 import { lyricLineDrop } from '../../engine/layout/lyricRow'
 import { STAFF_SPACE_PX } from '../../engine/models/staffSize'
 import { lyricFont, lyricFontPx } from '../../engine/rendering/marks/lyrics/lyricStyle'
+import { buildLyricMenu } from '../../menus/lyricMenu'
+import type { MenuItem } from '../../menus/MenuItem'
 import { ELISION } from '../../engine/engrave/marks/lyricText'
-import type { EditableTextSource, TextEditAction, TextEditInsertion } from './TextEditController'
+import type { EditableTextSource, TextEditAction, TextEditInsert, TextEditInsertion } from './TextEditController'
 
 /** From a head's centre to its left edge, in staff spaces — a black head's half. Places the BOX only. */
 const HALF_HEAD_SPACES = 0.59
@@ -118,6 +120,11 @@ export class LyricTextSource implements EditableTextSource {
       { key: '_', html: ELISION }, { key: '_', shift: true, html: ELISION },
       { key: ' ', ctrl: true, html: '&nbsp;' }, { key: '-', ctrl: true, html: '-' },
     ]
+  }
+
+  /** The accented letters, quotes and dashes, and the three keys above as rows (`menus/lyricMenu`). */
+  getContextMenu(insert: TextEditInsert): MenuItem[] {
+    return buildLyricMenu(text => insert.text(text))
   }
 
   /** `-` ends the syllable, `space` ends the word; with nothing typed either one HOLDS the word before it. */
