@@ -112,7 +112,7 @@ both stretch and shrink with the line, as in Sibelius (*"yes, both like sibelius
 first"*). His condition: on the line where he made it, it looks as it does today (*"i like space like is now
 without the line break... this should not change"*).
 
-- Today both are a FIXED amount once the line is stretched. Sibelius justifies them with the rest of the line;
+- Before this, both were a FIXED amount once the line was stretched. Sibelius justifies them with the rest of the line;
   MuseScore scales the bar's width and keeps the added space fixed. Research:
   [industry](../research/hand-spacing-reflow-industry-research.md) ·
   [engines](../research/hand-spacing-reflow-engines-research.md).
@@ -128,7 +128,9 @@ without the line break... this should not change"*).
   own `spread` (`MeasureWidthInfo`); `barWidthRoom` divides by it, so the barline still follows the pointer.
   ⛔ Who PAYS is unchanged (empty bars first, his earlier rule), so growth is spread only while they have room;
   past that the bar holds until the line re-wraps. A bar made NARROWER already followed the line.
-- **S2 — added space**: leading spaces and the gap before a barline, the gestures that make them, and
-  `syrinx.json` converted once (exact on a line with room to spare: divide by the line's spread).
-- ⚠️ A score saved with a widened bar opens with it a little wider than before, on a line that is spread. No
-  example has one.
+- **S2 — added space. ✅ Built, checked by him and committed.** Leading spaces and the gap before a barline are drawn at
+  the line's spread (`layout/handSpace`, `MeasureWidthInfo.handSpread`), and the keys and the drag store what
+  this line will draw at the size the hand asked for. `syrinx.json` converted once: same lines, every note and
+  barline within 0.01 px of where the fixed spaces put it.
+- ⚠️ A score saved BEFORE this opens with its widened bars and added spaces a little larger, on a line that is
+  spread. ⛔ No migration (the project's rule); Syrinx was the only example with any.

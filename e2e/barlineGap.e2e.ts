@@ -69,10 +69,13 @@ test('⭐ the gap opens at the BARLINE, and the bar keeps its own spacing', asyn
     const before = read()
     const stored = window.__h.engine.nudgeBarlineSpace(1, 4) // four staff spaces = 40px
     await window.__h.render()
-    return { before, after: read(), stored }
-  }, READ) as { before: Line; after: Line; stored: number }
+    const drawn = window.__h.engine.handSpaceIn(1, stored!).drawn(stored!)
+    return { before, after: read(), stored, drawn }
+  }, READ) as { before: Line; after: Line; stored: number; drawn: number }
 
-  expect(out.stored, 'the ask was stored').toBe(4)
+  // ⭐ Stored at its NATURAL size and drawn at the line's spread (`layout/handSpace`): the page gets the four asked for.
+  expect(out.drawn, 'the ask is what the line draws').toBeCloseTo(4, 2)
+  expect(out.stored, 'this line is spread, so less is stored').toBeLessThan(4)
 
   // 1. ⭐ The room lands where it was asked for: at the END of the bar. Not quite the full 40px —
   //    a justified bar pays for part of its own growth (the bar-width inversion again) — but most

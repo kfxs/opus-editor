@@ -330,9 +330,7 @@ export interface MeasureWidthInfo {
    *
    * Split out because justification treats the two halves differently: the intrinsic half
    * (`minWidth − userSpace`) is the engraver's and gets stretched or squeezed to fill the line,
-   * the authored half is reserved off the top and handed back whole. Feed it through the stretcher
-   * instead and a 20px drag arrives as ~13px, with every other bar on the line shuffled to pay for
-   * it. Absent/0 on every bar the user never touched.
+   * the authored half is drawn {@link handSpread} times its natural size and set aside. Absent/0 on every bar the user never touched.
    */
   userSpace?: number
   /**
@@ -412,6 +410,9 @@ export interface MeasureWidthInfo {
   /** How many times its natural room this LINE's music is spread by justification, before anyone's growth — what a
    *  hand-made width is multiplied by on the page. Absent on a line nothing justified: 1. */
   spread?: number
+  /** The same for the space the user ADDED in this line's bars (`./handSpace`): on the page it is `userSpace` times
+   *  this. Absent: 1. */
+  handSpread?: number
   finalWidth: number
   lineNumber: number
   /** The user ended the line after this bar (`models/lineBreakOps`), so no bar below can come up beside it. */

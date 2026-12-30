@@ -659,6 +659,8 @@ export interface TempoOffsetOverride extends EngravingOverride {
  *
  * `space` is in **staff-spaces**, signed (+ = more room before this column), never pixels
  * (principle 3). Zero clears the entry, so "absent = the engraver's own spacing" holds.
+ *
+ * ⭐ Its NATURAL size: a justified line draws it spread with its music (`layout/handSpace`), and so the barline's.
  */
 export interface LeadingSpaceOverride extends EngravingOverride {
   kind: 'leadingSpace'

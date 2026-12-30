@@ -9,6 +9,11 @@ and every voice at that rhythmic position moves with it.
 > still enforced; they read **`MIN_COLUMN_GAP`** (a notehead plus its note↔note padding, 1.43 spaces)
 > and the per-measure `noteSpaceForMeasure`. See `docs/plans/spacing-model-plan.md`.
 
+> ⭐ **Changed 2026-12-30: an added space is no longer a fixed distance on a justified line.** It is stored at its
+> NATURAL size and spread with its line's music, like Sibelius (`layout/handSpace`,
+> [line-break-plan §7](line-break-plan.md)). Where this plan says the space is "reserved off the top and handed back
+> whole" (§3), read that. The gap you drag is still the gap you get: the gesture does the conversion.
+
 ## The distinction the whole design rests on
 
 **A space is not an offset.**

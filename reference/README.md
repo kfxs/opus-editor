@@ -1233,3 +1233,13 @@ everything else from snippets or openly hosted PDFs. ⚠️ The pass was stopped
 | ⭐⭐ LYRICS: position, alignment, hyphens, extenders, elision, verses, spacing | **Gould 433–476** (core 434–451, 468–469) · **Stone 292–301**, 32–33 · **Ross 79–81**, 155, 183, A-25/A-28 · **G&L 84–88**, 130, 148 | One note centred, melisma flush left with the head; one baseline per system; extender on the baseline to the last head. ⚠️ Extender THICKNESS: three books, three rules. Plates measured → `docs/research/lyrics-books-research.md` |
 | ❌ LYRICS: what none of the four answers | same pages, checked 2026-12-30 | staff-to-text and verse-line distance (only Ross's 1 + 2 + 1 sp layout budget, 64–68), minimum word gap, hyphen counts, verse-number position/repetition, verse blocks at the end, word division beyond English and Latin; the elision sign is in Gould only (446) |
 | Sibelius 6's Lyrics submenu, and its keys | `sibelius/lyrics-screenshots/` (video stills + a forum image) · `sibelius/sibelius-6.1-reference.pdf` pp. 224–233, 429–430 | lines 1–5, chorus, above staff, From Text File. ❌ The right-click word menu while typing lyrics: no picture found; only the end of the general "Symbols" list, which holds the elision |
+
+## HAND-MADE SPACE AND REFLOW (2026-12-30) — `docs/research/hand-spacing-reflow-{engines,industry}-research.md`
+
+| question | where | answer |
+|---|---|---|
+| Does a bar widened by hand, or a space added, stretch when its line is justified again? | `hand-spacing-reflow/` (pages quoted, manuals as text) | Sibelius: both, with the line. MuseScore: the bar's width yes, the added space no. ❌ UNKNOWN: whether Sibelius multiplies by the line's factor or shares the leftover evenly |
+
+- ⭐ Routes that work: sibelius.com's old help forum (developer posts; thread numbers come from a web search) ·
+  `forums.steinberg.net/t/<n>.json` (whole threads) · `pdk.finalelua.com` (what Finale stores).
+- ⛔ Dead or blocked: `vi-control.net` (403) · `rpmseattle.com/of_note` (now `ofnote.nycmusicservices.com`).

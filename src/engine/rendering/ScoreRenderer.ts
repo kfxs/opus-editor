@@ -189,7 +189,7 @@ function probeSub(part: RenderLayoutPart, t0: number): void {
   if (probe.recording) probe.layoutSub(part, performance.now() - t0)
 }
 
-function applyLeadingSpaces(contexts: TickColumns, voices: readonly BarVoice[], score: Score, measure: Measure): void {
+function applyLeadingSpaces(contexts: TickColumns, voices: readonly BarVoice[], score: Score, measure: Measure, spread: number): void {
   const spaces = measureLeadingSpaces(score, measure.id)
   if (spaces.length === 0 || voices.length === 0) return
 
@@ -219,7 +219,7 @@ function applyLeadingSpaces(contexts: TickColumns, voices: readonly BarVoice[], 
       const beat = spaces[next].beat
       const anchorTick = (beat.num / beat.den) * ticksPerQuarter
       if (tick + EPSILON < anchorTick) break
-      delta += spaces[next].space * STAFF_SPACE_PX
+      delta += spaces[next].space * spread * STAFF_SPACE_PX
       next++
     }
     if (delta === 0) continue
@@ -1904,7 +1904,9 @@ export class ScoreRenderer {
         // spread across the widened bar and the shift below pushes the last one through the
         // barline. Subtract BEFORE the 50px floor, or a large space clamps the music into the
         // left edge and then shifts it.
-        const userSpacePx = measureUserSpacePx(pass.score, measure.id)
+        // ⭐ At the size THIS line draws it (`layout/handSpace`).
+        const handSpread = pass.measureLayoutInfo.get(measure.number)?.handSpread ?? 1
+        const userSpacePx = measureUserSpacePx(pass.score, measure.id) * handSpread
         const formatWidth = Math.max(noteAreaWidth - 15 - userSpacePx, 50)
         // ⭐ Each fan takes its share of the room THIS bar actually has, counted in columns — the
         // full ask when the bar could pay it, less when `MAX_MEASURE_WIDTH` clamped the bar. Shares
@@ -1942,8 +1944,8 @@ export class ScoreRenderer {
           meterQuarters: (measure.timeSignature.numerator * 4) / measure.timeSignature.denominator,
           scale: placement.scale,
         })
-        if (solved) pass.solvedColumns.set(measure.number, solved)
-        applyLeadingSpaces(tickColumns, barVoices, pass.score, measure)
+        if (solved) pass.solvedColumns.set(measure.number, { ...solved, handSpread })
+        applyLeadingSpaces(tickColumns, barVoices, pass.score, measure, handSpread)
         this.centerMeasureRests(barVoices, stave, placement.clef, placement.headerKey)
         // ⭐ An accidental beside a ledger line: the line trims back, the sign steps out. A DRAW-time
         // pass on purpose — reserving the room would make bar width depend on the clef, which this

@@ -18,6 +18,7 @@ import type { GhostNote, ToolGhost } from './rendering/ghosts/ghostTypes'
 import type { PixelCoordinates } from './rendering/renderTypes'
 import { measuredShrinkRoom, fanMemberShrinkRoom, measuredBarShrinkPx, measuredBarlineGapRoom } from './layout/measuredRoom'
 import type { BarlineSignKind } from './models/boundarySign'
+import { handSpaceOn, type HandSpace } from './layout/handSpace'
 import { barWidthRoom as barWidthRoomOf, type BarWidthRoom } from './layout/barWidthRoom'
 import { musicSurface } from './layout/systemStartColumn'
 import { resolveSurface, SKETCH_CANVAS, type Surface } from './layout/surface'
@@ -1688,7 +1689,16 @@ export class MusicEngine {
     return this.scoreModel.spacingColumnOf(noteId)
   }
 
-  /** The authored leading space at this column, in staff-spaces. 0 = none (the engraver's own). */
+  /**
+   * What a gesture must STORE for the space it wants on the page, in this bar, off the last render — a hand-made
+   * space is kept at its natural size and drawn at its line's spread (`layout/handSpace`). `now` is the one space
+   * being changed, as stored. A drag asks once, at the grab.
+   */
+  handSpaceIn(measureNumber: number, now: number): HandSpace {
+    return handSpaceOn(this.renderer.getMeasureLayoutInfo(), measureNumber, now)
+  }
+
+  /** The authored leading space at this column, in staff-spaces, NATURAL size. 0 = none (the engraver's own). */
   getNoteSpacing(measureNumber: number, beat: Fraction): number {
     const measure = this.scoreModel.getMeasure(measureNumber)
     if (!measure) return 0
@@ -1721,7 +1731,8 @@ export class MusicEngine {
     }
     const key = spacingPositionKey(measure.id, beat)
     const current = leadingSpaceOverrideOf(this.scoreModel.getScore(), key)?.space ?? 0
-    const stored = this.scoreModel.setNoteSpacing(key, current + delta, current - room)
+    const { drawn, stored: natural } = this.handSpaceIn(measureNumber, current)
+    const stored = this.scoreModel.setNoteSpacing(key, natural(drawn(current) + delta), natural(drawn(current) - room))
     this.mutate('Note spacing')
     dbg(`[Spacing] bar ${measureNumber} beat ${beat.num}/${beat.den} ${delta > 0 ? '→' : '←'} ${stored} staff-space(s) (room ${room.toFixed(2)})`)
     return stored
@@ -1851,7 +1862,9 @@ export class MusicEngine {
     const current = barlineSpaceOf(this.scoreModel.getScore(), measure.id)
     // The floor is relative: `room` is what the CURRENT gap can still give up, so the stored value
     // may go down by that much and no further.
-    const stored = this.scoreModel.setBarlineSpace(barlineSpaceKey(measure.id), current + delta, current - room)
+    const { drawn, stored: natural } = this.handSpaceIn(measureNumber, current)
+    const stored = this.scoreModel.setBarlineSpace(
+      barlineSpaceKey(measure.id), natural(drawn(current) + delta), natural(drawn(current) - room))
     this.mutate('Barline gap')
     dbg(`[BarlineGap] bar ${measureNumber} ${delta > 0 ? '→' : '←'} ${stored} staff-space(s) (room ${room.toFixed(2)})`)
     return stored

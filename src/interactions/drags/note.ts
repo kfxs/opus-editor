@@ -56,11 +56,12 @@ import { DRAG_DISTANCE_THRESHOLD_PX, type DragHost, type Gesture } from './gestu
 interface SpacingGrab {
   measure: number
   beat: Fraction
-  /** The space already authored there — the delta rides on top of it. */
+  /** The space already there, as DRAWN at the press — the delta rides on top of it, and `units` says what to store. */
   baseline: number
-  /** The leftward floor. */
+  /** The leftward floor, drawn. */
   minSpace: number
   staffSpacePx: number
+  units: ReturnType<MusicEngine['handSpaceIn']>
 }
 
 function grabSpacing(engine: MusicEngine, note: Note | undefined): SpacingGrab | null {
@@ -69,12 +70,15 @@ function grabSpacing(engine: MusicEngine, note: Note | undefined): SpacingGrab |
   if (!column) return null
   const room = engine.noteSpacingRoom(column.measure, column.beat, note.id)
   if (room === null) return null
-  const baseline = engine.getNoteSpacing(column.measure, column.beat)
+  const stored = engine.getNoteSpacing(column.measure, column.beat)
+  const units = engine.handSpaceIn(column.measure, stored)
+  const baseline = units.drawn(stored)
   return {
     measure: column.measure,
     beat: column.beat,
     baseline,
     minSpace: baseline - room,
+    units,
     staffSpacePx: engine.getElementRegistry().getStaffGeometry(note.measure, staffOf(note))?.lineSpacing ?? 10,
   }
 }
@@ -125,7 +129,7 @@ export function beginNoteDrag(
   const dragSpacing = (eng: MusicEngine, mx: number): void => {
     if (!spacing) return
     const dx = (mx - x) / spacing.staffSpacePx
-    if (eng.previewNoteSpacing(spacing.measure, spacing.beat, spacing.baseline + dx, spacing.minSpace)) {
+    if (eng.previewNoteSpacing(spacing.measure, spacing.beat, spacing.units.stored(spacing.baseline + dx), spacing.units.stored(spacing.minSpace))) {
       spacingChanged = true
       host.render.renderScore()
     }

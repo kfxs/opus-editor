@@ -20,8 +20,8 @@ import type { Score } from '@/types/music'
  * The width and justification halves of note spacing (docs/plans/note-spacing-plan.md §2–§3).
  *
  * The one sentence these all test: **a space is not an offset — it has width.** So it survives the
- * intrinsic clamps, it reaches the break pass, and the stretcher hands it back instead of sharing
- * it out.
+ * intrinsic clamps, it reaches the break pass, and it is spread with the music of its line
+ * (`./handSpace`).
  */
 const AVAILABLE = resolveSurface(SKETCH_CANVAS).contentWidthPx
 
@@ -90,15 +90,16 @@ describe('note spacing — width (§2)', () => {
 })
 
 describe('note spacing — justification (§3)', () => {
-  it('the gap you drag is the gap you get: the space is NOT diluted by the stretcher', () => {
+  it('the space is spread with its line, and the music makes room for it', () => {
     const model = scoreWith(4)
     const before = calculateMeasureWidths(model.getScore(), clefs(model.getScore()), { mode: 'wrapped', justifyLastLine: true })
     space(model, 2, 4)
     const after = calculateMeasureWidths(model.getScore(), clefs(model.getScore()), { mode: 'wrapped', justifyLastLine: true })
 
     const intrinsicBefore = before.get(2)!.finalWidth
-    const intrinsicAfter = after.get(2)!.finalWidth - after.get(2)!.userSpace!
-    // Bar 2 keeps its full 40px on top; its intrinsic share shrinks a little, as do the others'.
+    const intrinsicAfter = after.get(2)!.finalWidth - after.get(2)!.userSpace! * after.get(2)!.handSpread!
+    expect(after.get(2)!.handSpread!).toBeCloseTo(after.get(2)!.spread!, 6)
+    // Bar 2 keeps its whole space on top; its intrinsic share shrinks a little, as do the others'.
     expect(after.get(2)!.finalWidth).toBeGreaterThan(intrinsicBefore)
     expect(intrinsicAfter).toBeLessThan(intrinsicBefore)
   })

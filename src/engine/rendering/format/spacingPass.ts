@@ -100,6 +100,9 @@ interface SpacingTarget {
  * (`engine/layout/fanRampRoom.ts`).
  */
 export interface SpacedColumns {
+  /** How far this bar's line spreads the space added by hand (`layout/handSpace`) — for the fan's members, which no
+   *  tick column carries. Absent: 1. */
+  handSpread?: number
   /** The columns as handed in, barline last. */
   columns: Column[]
   /** `xs[i]` is column i's notehead x, in STAFF SPACES from the first column (so `xs[0] === 0`). */

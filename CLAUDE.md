@@ -178,6 +178,8 @@ src/
                           #   + dotGap / accidentalGap (⭐ the two gaps the 2026-09-14 survey found
                           #   NO shared law for — sourced ROWS, armed by `__dots` / `__accidentals`;
                           #   ⭐ ONE number feeds the ROOM and the INK in each)
+                          #   + handSpace (⭐ space added by hand is stored at its NATURAL size, drawn at
+                          #   its line's spread; a gesture converts through it)
                           #   + barWidthRoom (the gesture's closed form) + measuredRoom (what
                           #   the ElementRegistry says a column/bar can still give up)
                           #   + barlineSign (⭐ what a boundary's sign is MADE OF — the ONE owner

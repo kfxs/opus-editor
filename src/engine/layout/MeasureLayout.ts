@@ -5,6 +5,7 @@ import { resolveStaffKeys, type StaffKeys } from '@/utils/keySignature'
 import { headerKeyAt } from '@/engine/layout/keySignatureLayout'
 import { getStaves, staffMeasureView } from '@/engine/models/staffContent'
 import { brokenAfterIds } from '../models/lineBreakOps'
+import { handSpread } from './handSpace'
 import { cautionaryAllowedOf, cautionaryClefAllowedOf, keyStaffId, measureUserSpacePx, measureStretch } from '../models/engravingOverrides'
 import { LAYOUT_CONFIG, type MeasureWidthInfo, type ViewMode } from './layoutConfig'
 import { resolveSurface, SKETCH_CANVAS, type SurfaceMetrics } from '@/engine/layout/surface'
@@ -554,24 +555,20 @@ export function authoredScales(
   // which is always affordable.
   const userTotal = measureInfos.reduce((sum, m) => sum + (m.userSpace ?? 0), 0)
   const cap = availableWidth * USER_SPACE_LINE_FRACTION
-  const userScale = userTotal > cap ? cap / userTotal : 1
+  const drawn = handSpread(measureInfos, availableWidth, Infinity)
+  const userScale = userTotal * drawn > cap ? cap / (userTotal * drawn) : 1
 
   const stretchTotal = measureInfos.reduce((sum, m) => sum + (m.stretchSpace ?? 0), 0)
-  const stretchRoom = availableWidth - userTotal * userScale
+  const stretchRoom = availableWidth - userTotal * drawn * userScale
   const stretchScale = stretchTotal > stretchRoom ? Math.max(0, stretchRoom / stretchTotal) : 1
 
   return { userScale, stretchScale }
 }
 
 /**
- * Distribute available width proportionally among measures on a line — justifying the
- * **intrinsic** widths only, and handing the user's authored space back on top
- * (docs/plans/note-spacing-plan.md §3, "the gap you drag is the gap you get").
- *
- * Feeding the authored space through the stretcher instead would be wrong twice over: it would
- * dilute a 20px drag to ~13px, *and* shuffle every other bar on the line to pay for a change the
- * user made in one of them. So the space is reserved off the top, the engraver's widths share what
- * is left, and the reserved amount is added back to the bar that authored it. The total still
+ * Distribute available width proportionally among measures on a line. ⭐ The space the user added by hand is spread
+ * with the line's music, like Sibelius's (`./handSpace`) — ⚠️ until 2026-12-30 it was a fixed distance. "The gap you
+ * drag is the gap you get" still holds: the GESTURE stores what this line will draw at the size asked for. The total
  * lands exactly on `availableWidth`.
  *
  * ⭐ **Growth is a TRANSFER, not a smaller pot.** Reported, and the distinction is the whole
@@ -597,10 +594,10 @@ function distributeLineWidths(
 ): void {
   if (measureInfos.length === 0) return
 
-  // Dead gaps (leading spaces) are still reserved off the top and handed back whole — they are not
-  // part of the transfer, because a space is room the bar genuinely needs rather than room it has
+  // ⭐ The hand's spaces are drawn at the line's own spread (`./handSpace`), then set aside while the bars share what
+  // is left — they are not part of the transfer below, because a space is room the bar needs rather than room it has
   // claimed from anyone.
-  const { userScale } = authoredScales(measureInfos, availableWidth)
+  const userScale = handSpread(measureInfos, availableWidth, USER_SPACE_LINE_FRACTION)
   const userOf = (m: MeasureWidthInfo) => (m.userSpace ?? 0) * userScale
   const room = availableWidth - measureInfos.reduce((sum, m) => sum + userOf(m), 0)
 
@@ -721,6 +718,7 @@ function distributeLineWidths(
   }
 
   for (const info of measureInfos) {
+    info.handSpread = userScale
     info.finalWidth = widths.get(info)! + userOf(info)
   }
 }
@@ -767,7 +765,7 @@ export function growthPayerShares(
   growingMeasure: number,
 ): Map<number, number> {
   const slackOf = (m: MeasureWidthInfo) =>
-    Math.max(0, m.finalWidth - (m.userSpace ?? 0) - (m.floorWidth ?? 0))
+    Math.max(0, m.finalWidth - (m.userSpace ?? 0) * (m.handSpread ?? 1) - (m.floorWidth ?? 0))
   // A bar the user has already grown never pays, and neither does the bar being grown right now.
   const untouched = line.filter(m => m.measureNumber !== growingMeasure && !claimsRoom(m))
   const silence = untouched.filter(m => m.stretchScalesShare)
@@ -967,7 +965,7 @@ function claimsRoom(info: SqueezableWidth): boolean {
 
 /**
  * The narrowest a bar can be made while it still holds its music: its floor, plus the authored
- * space that is reserved off the top and never squeezed. What pass 1 asks to decide whether a
+ * space at its natural size (`./handSpace`). What pass 1 asks to decide whether a
  * line can absorb a growing bar or has to break.
  *
  * **A bar that is itself being grown is not squeezable at all** — being wide is the whole point of

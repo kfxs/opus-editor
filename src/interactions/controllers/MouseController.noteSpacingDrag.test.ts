@@ -82,7 +82,7 @@ describe('note/rest drag — axis decision', () => {
       // in the app (docs/plans/note-spacing-plan.md §7).
       spacingColumnOf: vi.fn(() => ({ measure: note.measure, beat: note.beat, memberIndex: 0 })),
       noteSpacingRoom: vi.fn(() => 2),
-      getNoteSpacing: vi.fn(() => 0),
+      getNoteSpacing: vi.fn(() => 0), handSpaceIn: () => ({ drawn: (s: number) => s, stored: (s: number) => s }),
       previewNoteSpacing: vi.fn(() => true),
       commitNoteSpacing: vi.fn(),
     }
@@ -252,7 +252,7 @@ describe('note/rest drag — release', () => {
       pixelToMeasure: vi.fn(() => 1),
       updateNote: vi.fn(),
       spacingColumnOf: vi.fn(() => ({ measure: 1, beat: frac(1, 1), memberIndex: 0 })),
-      noteSpacingRoom: vi.fn(() => 2), getNoteSpacing: vi.fn(() => 0),
+      noteSpacingRoom: vi.fn(() => 2), getNoteSpacing: vi.fn(() => 0), handSpaceIn: () => ({ drawn: (s: number) => s, stored: (s: number) => s }),
       previewNoteSpacing: vi.fn(() => true), commitNoteSpacing: vi.fn(),
     }
 

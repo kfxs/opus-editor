@@ -8340,13 +8340,13 @@
       "fd4f14d6-73d9-44c3-86ff-778511ac13b0:space:b1/1": [
         {
           "kind": "leadingSpace",
-          "space": 0.85714111328125
+          "space": 0.7875
         }
       ],
       "0426dc85-c5a8-43d2-a04b-ff8fdee4c67a:space:b2/1": [
         {
           "kind": "leadingSpace",
-          "space": 0.85714111328125
+          "space": 0.7875
         }
       ],
       "71f9451a-e681-45c5-98a5-c6f6730960e4@47b0ca36-1e54-4244-b245-03f4a0ada313": [
@@ -8410,7 +8410,7 @@
       "47c11d20-f124-4144-8eb9-0910d135fa6a:space:b5/2": [
         {
           "kind": "leadingSpace",
-          "space": 0.7857147216796876
+          "space": 0.7219
         }
       ],
       "972d44b2-d7f7-449f-9729-fe92793f356b": [
@@ -8492,19 +8492,19 @@
       "16f81d23-b793-47c7-ba50-e98b51b8b75e:space:b1/2": [
         {
           "kind": "leadingSpace",
-          "space": 2.2857177734375
+          "space": 1.4965
         }
       ],
       "16f81d23-b793-47c7-ba50-e98b51b8b75e:space:b3/4": [
         {
           "kind": "leadingSpace",
-          "space": 2.142852783203125
+          "space": 1.4029
         }
       ],
       "16f81d23-b793-47c7-ba50-e98b51b8b75e:space:b1/4": [
         {
           "kind": "leadingSpace",
-          "space": 1
+          "space": 0.6547
         }
       ],
       "1aebda14-08a4-4784-8317-4307755cb826": [
@@ -8522,25 +8522,25 @@
       "16f81d23-b793-47c7-ba50-e98b51b8b75e:space:b1/1": [
         {
           "kind": "leadingSpace",
-          "space": 1.4285736083984375
+          "space": 0.9353
         }
       ],
       "16f81d23-b793-47c7-ba50-e98b51b8b75e:space:b9/4": [
         {
           "kind": "leadingSpace",
-          "space": 1.1428558349609375
+          "space": 0.7482
         }
       ],
       "16f81d23-b793-47c7-ba50-e98b51b8b75e:space:b5/2": [
         {
           "kind": "leadingSpace",
-          "space": 1.285711669921875
+          "space": 0.8418
         }
       ],
       "16f81d23-b793-47c7-ba50-e98b51b8b75e:space:b11/4": [
         {
           "kind": "leadingSpace",
-          "space": 1.5
+          "space": 0.9821
         }
       ],
       "622d43c2-8df3-41bc-abe2-65f908e44df0": [
@@ -8608,7 +8608,7 @@
       "1a5550e5-9f78-483c-8353-e7b4e129389e:space:b5/8": [
         {
           "kind": "leadingSpace",
-          "space": 0.857135009765625
+          "space": 0.5612
         }
       ],
       "a6898c12-8ee6-43a2-8b8e-60f7c8f26285": [
@@ -8620,43 +8620,43 @@
       "1a5550e5-9f78-483c-8353-e7b4e129389e:space:b3/4": [
         {
           "kind": "leadingSpace",
-          "space": 1.857147216796875
+          "space": 1.2159
         }
       ],
       "1a5550e5-9f78-483c-8353-e7b4e129389e:space:b7/8": [
         {
           "kind": "leadingSpace",
-          "space": 0.714288330078125
+          "space": 0.4676
         }
       ],
       "1a5550e5-9f78-483c-8353-e7b4e129389e:space:b1/1": [
         {
           "kind": "leadingSpace",
-          "space": 2.14285888671875
+          "space": 1.4029
         }
       ],
       "1a5550e5-9f78-483c-8353-e7b4e129389e:space:b1/2": [
         {
           "kind": "leadingSpace",
-          "space": 0.9999938964843751
+          "space": 0.6547
         }
       ],
       "1a5550e5-9f78-483c-8353-e7b4e129389e:space:b1/8": [
         {
           "kind": "leadingSpace",
-          "space": 1.14285888671875
+          "space": 0.7482
         }
       ],
       "1a5550e5-9f78-483c-8353-e7b4e129389e:space:b1/4": [
         {
           "kind": "leadingSpace",
-          "space": 1.14285888671875
+          "space": 0.7482
         }
       ],
       "1a5550e5-9f78-483c-8353-e7b4e129389e:space:b3/8": [
         {
           "kind": "leadingSpace",
-          "space": 1
+          "space": 0.6547
         }
       ],
       "4be5a4d8-3e3e-44a3-8c79-72de057dcafe": [
@@ -8688,37 +8688,37 @@
       "d56cad81-b400-4824-b7cd-a42cd00fa663:space:b1/3": [
         {
           "kind": "leadingSpace",
-          "space": 1
+          "space": 0.9577
         }
       ],
       "d56cad81-b400-4824-b7cd-a42cd00fa663:space:b2/3": [
         {
           "kind": "leadingSpace",
-          "space": 1
+          "space": 0.9577
         }
       ],
       "32338a21-0d55-4d87-bbeb-a9af0b5e8ae4:space:b1/3": [
         {
           "kind": "leadingSpace",
-          "space": 1.14285888671875
+          "space": 1.0945
         }
       ],
       "32338a21-0d55-4d87-bbeb-a9af0b5e8ae4:space:b2/3": [
         {
           "kind": "leadingSpace",
-          "space": 1.2857177734375
+          "space": 1.2313
         }
       ],
       "32338a21-0d55-4d87-bbeb-a9af0b5e8ae4:space:b4/3": [
         {
           "kind": "leadingSpace",
-          "space": 0.714288330078125
+          "space": 0.6841
         }
       ],
       "32338a21-0d55-4d87-bbeb-a9af0b5e8ae4:space:b5/3": [
         {
           "kind": "leadingSpace",
-          "space": 0.571429443359375
+          "space": 0.5473
         }
       ],
       "af644def-98cf-4653-a5c5-73a755b13215": [
@@ -8730,7 +8730,7 @@
       "32338a21-0d55-4d87-bbeb-a9af0b5e8ae4:space:b8/3": [
         {
           "kind": "leadingSpace",
-          "space": 1
+          "space": 0.9577
         }
       ],
       "f21a06e0-0fc8-4e70-babd-65ccf62f0a95": [
@@ -8811,13 +8811,13 @@
       "a270af95-e6e5-4ec5-8bce-51d7fd9b97d5:space:b0/1": [
         {
           "kind": "leadingSpace",
-          "space": -0.75
+          "space": -0.7183
         }
       ],
       "47c11d20-f124-4144-8eb9-0910d135fa6a:space:b0/1": [
         {
           "kind": "leadingSpace",
-          "space": -1.25
+          "space": -1.1485
         }
       ],
       "d827e443-0822-43b6-b208-9dd0dc44d40f": [
@@ -8863,7 +8863,7 @@
       "47c11d20-f124-4144-8eb9-0910d135fa6a:space:b7/3": [
         {
           "kind": "leadingSpace",
-          "space": 1
+          "space": 0.9188
         }
       ],
       "53eef790-3411-4a00-aa22-29760fbf907a": [
@@ -8875,7 +8875,7 @@
       "6803a91d-6b5a-4c04-bbf8-ea40a54a9b68:space:b2/1": [
         {
           "kind": "leadingSpace",
-          "space": -0.25
+          "space": -0.2297
         }
       ],
       "cc4ceda5-68b8-4802-a0a7-ade888178665": [
@@ -8915,7 +8915,7 @@
       "2535b8a7-332c-45f0-ae57-a4a5e7185db3:space:b2/3": [
         {
           "kind": "leadingSpace",
-          "space": 0.75
+          "space": 0.665
         }
       ],
       "8ef4b07e-d77f-4a2c-a5d1-14add760ccc5": [
@@ -8983,7 +8983,7 @@
       "a3d91633-bdea-4742-aac0-737c8c1194d8:space:b2/3": [
         {
           "kind": "leadingSpace",
-          "space": 0.75
+          "space": 0.665
         }
       ],
       "343cc761-1a4a-4d7a-88e0-5097b4344f2d": [
@@ -9015,31 +9015,31 @@
       "47c11d20-f124-4144-8eb9-0910d135fa6a:space:b8/3": [
         {
           "kind": "leadingSpace",
-          "space": -0.25
+          "space": -0.2297
         }
       ],
       "47c11d20-f124-4144-8eb9-0910d135fa6a:space:b17/6": [
         {
           "kind": "leadingSpace",
-          "space": 0.25
+          "space": 0.2297
         }
       ],
       "47c11d20-f124-4144-8eb9-0910d135fa6a:space:b2/1": [
         {
           "kind": "leadingSpace",
-          "space": 0.5
+          "space": 0.4594
         }
       ],
       "47c11d20-f124-4144-8eb9-0910d135fa6a:space:b13/6": [
         {
           "kind": "leadingSpace",
-          "space": 0.5
+          "space": 0.4594
         }
       ],
       "47c11d20-f124-4144-8eb9-0910d135fa6a:space:b1/1": [
         {
           "kind": "leadingSpace",
-          "space": 0.5
+          "space": 0.4594
         }
       ],
       "fc28c2be-c909-4adf-a839-6ebcc53fde50": [
@@ -9071,7 +9071,7 @@
       "d1977064-0ba9-4fc1-8ddc-f5572e6c68db:barlinespace": [
         {
           "kind": "barlineSpace",
-          "space": -1.6265978911123624
+          "space": -1.4699
         }
       ],
       "07bb77cb-6223-400b-9a8d-fd5496a44a59": [
@@ -9189,7 +9189,7 @@
       "2b9650b7-7bfb-413f-8532-43e57474bdd1:space:b2/1": [
         {
           "kind": "leadingSpace",
-          "space": 0.25
+          "space": 0.2456
         }
       ],
       "e30e2dde-c3d4-45dd-b165-d6ef13f6fae0": [
@@ -9216,37 +9216,37 @@
       "07ee56fb-8f37-451f-904d-a22340dcaad8:space:b7/4": [
         {
           "kind": "leadingSpace",
-          "space": 0.75
+          "space": 0.7369
         }
       ],
       "07ee56fb-8f37-451f-904d-a22340dcaad8:space:b5/4": [
         {
           "kind": "leadingSpace",
-          "space": 0.75
+          "space": 0.7369
         }
       ],
       "4312f50e-33ec-4afa-96d7-bf34be47ca97:space:b2/1": [
         {
           "kind": "leadingSpace",
-          "space": -0.5
+          "space": -0.4913
         }
       ],
       "07ee56fb-8f37-451f-904d-a22340dcaad8:space:b2/1": [
         {
           "kind": "leadingSpace",
-          "space": 0.5
+          "space": 0.4913
         }
       ],
       "07ee56fb-8f37-451f-904d-a22340dcaad8:barlinespace": [
         {
           "kind": "barlineSpace",
-          "space": -0.75
+          "space": -0.7369
         }
       ],
       "9508f4a7-08ad-4cde-ae43-333d8f9e6074:space:b0/1": [
         {
           "kind": "leadingSpace",
-          "space": -0.75
+          "space": -0.7369
         }
       ],
       "ddb1d164-3774-45bc-ba28-925c09aeba9c": [
@@ -9375,13 +9375,13 @@
       "459a260f-a351-4c7d-b463-6b53010073dc:space:b4/3": [
         {
           "kind": "leadingSpace",
-          "space": 0.25
+          "space": 0.1896
         }
       ],
       "459a260f-a351-4c7d-b463-6b53010073dc:space:b5/3": [
         {
           "kind": "leadingSpace",
-          "space": 0.25
+          "space": 0.1896
         }
       ],
       "efc21a24-e818-46ea-8fc2-b261c280e651": [
@@ -9427,7 +9427,7 @@
       "07ee56fb-8f37-451f-904d-a22340dcaad8:space:b3/2": [
         {
           "kind": "leadingSpace",
-          "space": -0.75
+          "space": -0.7369
         }
       ],
       "dc256c1f-7add-492b-9049-9ecdfcd6dc63": [

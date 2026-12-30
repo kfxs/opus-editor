@@ -88,12 +88,14 @@ describe('MeasureLayout — what the user widened stays widened after a break', 
     expect(added(short), 'more room on the short line, so more of it here too').toBeGreaterThan(added(full) * 1.2)
   })
 
-  it('a space added inside a bar is still there, whole', () => {
-    const { widened, neighbour } = line((model, id) => {
+  it('a space added inside a bar is spread with the short line too, like Sibelius', () => {
+    const add = (model: ScoreModel, id: string) => {
       model.getScore().engravingOverrides = {
         [spacingPositionKey(id, fracCreate(2, 1))]: [{ kind: 'leadingSpace', space: 3 } as LeadingSpaceOverride],
       }
-    })
-    expect(widened - neighbour).toBeCloseTo(3 * STAFF_SPACE_PX, 6)
+    }
+    const added = ({ widened, neighbour }: { widened: number; neighbour: number }) => widened - neighbour
+    expect(added(line(add, false))).toBeGreaterThan(3 * STAFF_SPACE_PX - 1e-6)
+    expect(added(line(add))).toBeGreaterThan(added(line(add, false)) * 1.2)
   })
 })

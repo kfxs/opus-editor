@@ -214,7 +214,7 @@ function fanLedgerOverhang(heads: { line: number; sign: DrawnSignId | null }[], 
  *
  * Returns an empty array when nothing in the bar is spaced, which is the ordinary case.
  */
-function fanMemberSpacesPx(score: Score, measureNumber: number, slot: Chord): number[] {
+function fanMemberSpacesPx(score: Score, measureNumber: number, slot: Chord, spread: number): number[] {
   if (!slot.fan) return []
   const measure = score.measures.find(m => m.number === measureNumber)
   if (!measure) return []
@@ -225,7 +225,7 @@ function fanMemberSpacesPx(score: Score, measureNumber: number, slot: Chord): nu
   return beats.map((beat, k) => {
     if (k === 0) return 0 // member 0's space IS the column's, already applied
     const hit = spaces.find(s => s.beat.num * beat.den === beat.num * s.beat.den)
-    return (hit?.space ?? 0) * STAFF_SPACE_PX
+    return (hit?.space ?? 0) * spread * STAFF_SPACE_PX
   })
 }
 
@@ -248,7 +248,7 @@ function fanMemberSpacesPx(score: Score, measureNumber: number, slot: Chord): nu
  * The address is the group's own end — `slot.beat + its full duration`, the column the next note
  * starts at. Nothing there (the fan runs to the barline, or nothing is spaced) ⇒ 0.
  */
-function fanTrailingSpacePx(score: Score, measureNumber: number, slot: Chord): number {
+function fanTrailingSpacePx(score: Score, measureNumber: number, slot: Chord, spread: number): number {
   if (!slot.fan) return 0
   const measure = score.measures.find(m => m.number === measureNumber)
   if (!measure) return 0
@@ -258,7 +258,7 @@ function fanTrailingSpacePx(score: Score, measureNumber: number, slot: Chord): n
   const hit = spaces.find(s => s.beat.num * end.den === end.num * s.beat.den)
   // ⚠️ The SAME px-per-staff-space `applyLeadingSpaces` shifted the context by — this undoes exactly
   // that shift, so it has to be measured in exactly that unit.
-  return (hit?.space ?? 0) * STAFF_SPACE_PX
+  return (hit?.space ?? 0) * spread * STAFF_SPACE_PX
 }
 
 /**
@@ -859,7 +859,7 @@ function fanSlotDrawing(input: {
     headX, baseY, stemDirection, heads, stored, prefixNotes,
     options: {
       members: fanMembers(slot.fan, slotLength(slot)),
-      memberSpaces: fanMemberSpacesPx(score, measureNumber, slot),
+      memberSpaces: fanMemberSpacesPx(score, measureNumber, slot, input.solvedColumns?.handSpread ?? 1),
       // ⚠️ Same array shape as the spaces above, opposite arithmetic — the geometry SUBTRACTS entry
       // 0 (already inside `headX`) and adds the rest without touching the span. See
       // `FanGeometryOptions.memberOffsets`.
@@ -892,7 +892,7 @@ function fanSlotDrawing(input: {
       // 2026-07-30). A fan spreads with its bar like anything else; what it must not do is spread
       // into room the solve gave to somebody else, and THAT is what this clamp still says.
       spanEndX: (input.nextHeadX ?? (nextNote ? nextNote.getNoteHeadBeginX() : barFrame(stave).noteEndX))
-        - fanTrailingSpacePx(score, measureNumber, slot),
+        - fanTrailingSpacePx(score, measureNumber, slot, input.solvedColumns?.handSpread ?? 1),
       stemOffset: note.getStemX() - headX,
       // MEASURED from the notehead itself, like the two-note tremolo's flag clearance: heads a
       // whole glyph apart cannot touch, and the number follows the staff size instead of pinning
