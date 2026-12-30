@@ -4,6 +4,10 @@
  * y position cause they are offseted both vertical… you press the shortcut and it makes the hairpins
  * you have selected all the same line"*).
  *
+ * ⭐ **Each member keeps to ITS OWN STAFF** (his ask, 2026-12-30): the row is one DISTANCE from the staff, not one height on
+ * the page, so marks on two systems or two staves each line up beside theirs. Sibelius's manual: *"aligns them to the same
+ * distance above or below the staff to which they are attached"*. Two hairpins of two systems used to meet between them.
+ *
  * ⭐ **The row is the AVERAGE of where the members were drawn** — Sibelius's rule, and the one that
  * makes the verb symmetric: nobody wins, the group meets in the middle. Where a member IS, vertically,
  * is the centre of its box in the last render (the registry's), and that is not a rough choice for
@@ -15,7 +19,7 @@
  *
  * ⭐ **Nothing about moving a mark is reinvented here** — `./groupKeys`'s arrangement: each member is
  * handed to ITS OWN kind's `keys.nudge` with the vertical distance to the row, in that mark's own
- * staff-spaces (`lanes/markLane.markStaffSpacePx`, so a small staff's mark travels the right number
+ * staff-spaces (its drawn staff's, `layout/markStaff`, so a small staff's mark travels the right number
  * of pixels), inside one `runBatch` — one undo entry, one render. A member its family refuses (the
  * page limit, the band) stays put; the others still meet.
  *
@@ -28,7 +32,7 @@
  */
 import type { ElementType } from '../../engine/ElementRegistry'
 import type { SelectedElement } from '../state/EditorState'
-import { markStaffSpacePx } from '../lanes/markLane'
+import { staffOfMark } from '@/engine/layout/markStaff'
 import { ELEMENT_SPECS } from './chain'
 import { markGroup, overGroup } from './groupKeys'
 import type { KeysCtx } from './keys'
@@ -41,21 +45,26 @@ interface DrawnMember {
   key: string
   /** The centre of its drawn box, page pixels. */
   y: number
+  /** Its staff's outer lines. */
+  top: number
+  bottom: number
   /** Pixels per staff-space where it was drawn. */
   spacePx: number
 }
 
-/** The member's drawn position — null when the last render drew it nowhere, or drew it at a scale
- *  nobody measured (⛔ never guessed: `markStaffSpacePx`'s rule). */
+/** The member's drawn position — null when the last render drew it nowhere, or does not say on which staff. */
 function drawnMember(ctx: Pick<KeysCtx, 'engine'>, element: SelectedElement): DrawnMember | null {
   if (!('id' in element)) return null
   const registry = ctx.engine.getElementRegistry()
   const kind = element.kind as ElementType
   const drawn = registry.getByType(kind).find(e => e.id === element.id)
   if (!drawn) return null
-  const spacePx = markStaffSpacePx(registry, kind, element.id) ?? drawn.staffSpacePx ?? null
-  if (spacePx === null || spacePx <= 0) return null
-  return { key: `${element.kind}:${element.id}`, y: drawn.bbox.y + drawn.bbox.height / 2, spacePx }
+  const staff = staffOfMark(registry, drawn)
+  if (!staff || !(staff.lineSpacing > 0)) return null
+  return {
+    key: `${element.kind}:${element.id}`, y: drawn.bbox.y + drawn.bbox.height / 2,
+    top: staff.lineYPositions[0], bottom: staff.lineYPositions[4], spacePx: staff.lineSpacing,
+  }
 }
 
 /** The selected marks a row can be made of, by key — or null when there are not two of them. */
@@ -74,18 +83,20 @@ export function canAlignMarkRow(state: KeysCtx['state'], engine: KeysCtx['engine
   return engine !== null && rowMembers({ state, engine }) !== null
 }
 
-/** `Ctrl+Shift+R`: every selected mark onto one line, the average of where they were drawn. */
+/** `Ctrl+Shift+R`: every selected mark to one distance from its own staff, the average of theirs. */
 export function alignMarkRow(ctx: KeysCtx): boolean {
   const drawn = rowMembers(ctx)
   if (!drawn) return false
-  let sum = 0
-  for (const member of drawn.values()) sum += member.y
-  const row = sum / drawn.size
+  const members = [...drawn.values()]
+  // From the line they all stand beyond: a small staff's two lines are nearer each other than a full one's.
+  const allBelow = members.every(member => member.y > (member.top + member.bottom) / 2)
+  const fromStaff = (member: DrawnMember): number => member.y - (allBelow ? member.bottom : member.top)
+  const row = members.reduce((sum, member) => sum + fromStaff(member), 0) / members.length
 
   return overGroup(ctx, 'Align marks in a row', (quiet, element) => {
     const member = 'id' in element ? drawn.get(`${element.kind}:${element.id}`) : undefined
     if (!member) return false
-    const dy = (row - member.y) / member.spacePx // SCREEN staff-spaces: +down, the rows' convention
+    const dy = (row - fromStaff(member)) / member.spacePx // SCREEN staff-spaces: +down, the rows' convention
     if (Math.abs(dy) < ALREADY_IN_ROW_SS) return false
     return ELEMENT_SPECS[element.kind].keys?.nudge?.(quiet, element, 0, dy) ?? false
   })

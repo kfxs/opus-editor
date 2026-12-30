@@ -140,7 +140,8 @@ is reinvented for the group.
   WALK that can re-anchor a mark, and running several at once is a different feature.
 - **Ctrl+Backspace** puts every member back to the engraver's place.
 - **Ctrl+Shift+R — Align in a Row** (Sibelius's `Layout › Align in a Row`, his ask 2026-09-22): every
-  member onto one line, the AVERAGE of where they were drawn. A member's height is the centre of its
+  member to one distance from ITS OWN staff, the AVERAGE of where they were drawn (Sibelius's rule; since 2026-12-30: before,
+  marks of two systems met between them on the page). A member's height is the centre of its
   box in the last render — and for the dynamics family that centre IS the dynamics line, for a `p`
   and a wedge alike (`DynamicsLayout`'s box is `baseline − above … baseline + below`, whose middle is
   the hairpin's `axisOffsetSpaces`), so letters and wedges aligned together land on one line rather

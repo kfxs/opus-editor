@@ -31,10 +31,8 @@ function arms({ points, bbox }: ElementInfo, end: 'start' | 'end'): [{ x: number
   return end === 'start' ? [points[0], points[3]] : [points[1], points[2]]
 }
 
-/** `staves` are those of the bar the measured piece is in; `away` is how far beside the mark the ruler stands. */
-export function markRuler({ piece, end }: MeasuredEnd, staves: readonly StaffGeometry[], byHand: boolean, away = 0): Ruler | null {
-  const staff = staffOf(piece, staves)
-  if (!staff) return null
+/** `staff` is the mark's own (`layout/markStaff`); `away` is how far beside the mark the ruler stands. */
+export function markRuler({ piece, end }: MeasuredEnd, staff: StaffGeometry, byHand: boolean, away = 0): Ruler | null {
   const [top, bottom] = [staff.lineYPositions[0], staff.lineYPositions[4]]
   const tip = piece.type === 'hairpin' ? arms(piece, end) : null
   const x = tip ? tip[0].x : piece.bbox.x
@@ -57,14 +55,4 @@ function beginning({ type, guides, points, bbox }: ElementInfo): number[] {
   if (type === 'slur' && points?.length) return [points[0].y]
   // The guide leaves from the ink nearest the staff.
   return guides?.length ? [guides[0].from.y] : [bbox.y, bbox.y + bbox.height]
-}
-
-/** Its own staff; for a kind that does not say which, the one nearest what it hangs off. ⛔ Never a guess beyond that. */
-function staffOf({ staff, guides }: ElementInfo, staves: readonly StaffGeometry[]): StaffGeometry | undefined {
-  if (staff !== undefined) return staves.find(s => (s.staff ?? 0) === staff)
-  if (staves.length === 1) return staves[0]
-  const y = guides?.[0]?.to.y
-  if (y === undefined) return undefined
-  const away = ({ lineYPositions: l }: StaffGeometry): number => Math.max(l[0] - y, y - l[4], 0)
-  return [...staves].sort((a, b) => away(a) - away(b))[0]
 }

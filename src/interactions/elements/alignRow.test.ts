@@ -107,13 +107,26 @@ describe('Align in a Row', () => {
     expect(hairpinYs(hairpins[1])).toEqual([-2, -2])
   })
 
+  it('⭐ marks on two SYSTEMS go to one distance from their own staves, not to one height on the page', () => {
+    registry.setStaffGeometry({
+      measure: 2, staff: 0, lineSpacing: SPACE_PX, noteStartX: 200, noteEndX: 290, clef: 'treble',
+      lineYPositions: [400, 410, 420, 430, 440],
+    })
+    drawn('hairpin', hairpins[0], 1, 170) // 3 spaces under its staff
+    drawn('hairpin', hairpins[1], 2, 490) // 5 under its own
+    select(...asHairpins(hairpins))
+    expect(alignMarkRow(ctx)).toBe(true)
+    expect(hairpinYs(hairpins[0])).toEqual([1, 1])
+    expect(hairpinYs(hairpins[1])).toEqual([-1, -1])
+  })
+
   it('a member drawn on a SMALL staff travels the same pixels in fewer of its own spaces', () => {
     registry.setStaffGeometry({
       measure: 2, staff: 0, lineSpacing: SPACE_PX / 2, noteStartX: 200, noteEndX: 290, clef: 'treble',
       lineYPositions: [100, 105, 110, 115, 120],
     })
     drawn('hairpin', hairpins[0], 1, 200)
-    drawn('hairpin', hairpins[1], 2, 220)
+    drawn('hairpin', hairpins[1], 2, 200) // 8 full spaces under its bottom line, the other 6
     select(...asHairpins(hairpins))
     alignMarkRow(ctx)
     expect(hairpinYs(hairpins[0])).toEqual([1, 1])

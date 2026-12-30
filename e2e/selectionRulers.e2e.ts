@@ -9,6 +9,7 @@ test('an opening wedge, a closing one and a dynamic aligned in a row show one nu
     const h = window.__h
     const at = (path: string) => import(/* @vite-ignore */ `/opus-editor/src/${path}`)
     const { markRuler, measuredEnd } = await at('engine/rendering/rulers/markRuler.ts')
+    const { staffOfMark } = await at('engine/layout/markStaff.ts')
     const { rulerLabel } = await at('engine/rendering/rulers/drawRuler.ts')
     for (let b = 0; b < 4; b++) h.engine.addNoteAtBeat({ step: 'A', octave: 4, duration: 'q', measure: 1, beat: h.frac(b, 1) })
     const ids = [
@@ -18,7 +19,7 @@ test('an opening wedge, a closing one and a dynamic aligned in a row show one nu
     ]
     await h.render()
     const registry = h.engine.getElementRegistry()
-    return ids.map(id => rulerLabel(markRuler(measuredEnd([registry.getById(id)]), registry.allStaffGeometries().filter(s => s.measure === 1), false)))
+    return ids.map(id => rulerLabel(markRuler(measuredEnd([registry.getById(id)]), staffOfMark(registry, registry.getById(id)), false)))
   })
   expect(new Set(shown).size, shown.join(' ')).toBe(1)
 })
