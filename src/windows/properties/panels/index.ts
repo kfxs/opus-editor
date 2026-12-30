@@ -24,6 +24,7 @@ import { tupletRows } from './tuplet'
 import { glissandoRows } from './glissando'
 import { beamGroupRows } from './beamGroup'
 import { glyphMarkRows } from './glyphMark'
+import { lyricSyllableRows } from './lyricSyllable'
 import { techniqueTextRows } from './techniqueText'
 
 // ⚠️ The row type is spelled as a FUNCTION, not as `PanelRows<K>`: a panel serving two kinds
@@ -48,6 +49,7 @@ const PANELS: { readonly [K in InspectedElement['kind']]?: (element: InspectedOf
   beamGroup: beamGroupRows,
   glyphMark: glyphMarkRows,
   techniqueText: techniqueTextRows,
+  lyricSyllable: lyricSyllableRows,
   // The two selections are the same LINE seen from either side, so they are one panel.
   barline: barlineRows,
   repeatStart: barlineRows,

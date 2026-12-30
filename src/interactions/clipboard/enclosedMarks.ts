@@ -34,6 +34,8 @@ import type { SelectionItem } from '../state/selection'
 import { dynamicsInBox, slursInBox } from '../../utils/beatMap'
 import { glyphMarksOnEvents } from './glyphMarkClip'
 import { techniquesOnEvents } from './techniqueClip'
+import type { LyricCommands } from '@/engine/commands/lyricCommands'
+import { syllablesOnEvents } from '@/engine/models/syllableOps'
 import type { TechniqueCommands } from '@/engine/commands/techniqueCommands'
 import { getMeasureNotes } from '../../utils/musicUtils'
 import { measureCapacityFrac } from '../../utils/measureCapacity'
@@ -174,17 +176,19 @@ export function marksInBox(score: Score, noteIds: string[]): SelectionItem[] {
   for (const { mark } of glyphMarksOnEvents(score, new Set(noteIds))) items.push({ kind: 'glyphMark', id: mark.id })
   // …and TECHNIQUE TEXT, on the same terms (`./techniqueClip`) — what the box lights is what the copy takes (T4c).
   for (const { mark } of techniquesOnEvents(score, new Set(noteIds))) items.push({ kind: 'techniqueText', id: mark.id })
+  // …and the SUNG WORDS, which a copied note always carries (docs/plans/lyrics-plan.md L6).
+  for (const { id } of syllablesOnEvents(score, new Set(noteIds))) items.push({ kind: 'lyricSyllable', id })
 
   return items
 }
 
-/** The nine kinds a box can drag along — every non-note thing `selectedItems` may hold by id. */
-export type MarkKind = 'dynamic' | 'slur' | 'hairpin' | 'trill' | 'ottava' | 'pedal' | 'tempo' | 'glyphMark' | 'techniqueText'
+/** The kinds a box can drag along — every non-note thing `selectedItems` may hold by id. */
+export type MarkKind = 'dynamic' | 'slur' | 'hairpin' | 'trill' | 'ottava' | 'pedal' | 'tempo' | 'glyphMark' | 'techniqueText' | 'lyricSyllable'
 
 /** {@link MarkKind} as a runtime set — the ONE list, so the press chain, the group toggle and the
  *  element-into-set absorb cannot drift on which kinds a selection may hold. */
 export const MARK_KINDS: ReadonlySet<string> = new Set<string>(
-  ['dynamic', 'slur', 'hairpin', 'trill', 'ottava', 'pedal', 'tempo', 'glyphMark', 'techniqueText'] satisfies MarkKind[],
+  ['dynamic', 'slur', 'hairpin', 'trill', 'ottava', 'pedal', 'tempo', 'glyphMark', 'techniqueText', 'lyricSyllable'] satisfies MarkKind[],
 )
 
 /** Is this one of the kinds `selectedItems` can hold by id? */
@@ -198,7 +202,7 @@ export function markItems(items: Iterable<SelectionItem>): { kind: MarkKind; id:
   for (const item of items) {
     switch (item.kind) {
       case 'dynamic': case 'slur': case 'hairpin': case 'trill': case 'ottava': case 'pedal': case 'tempo': case 'glyphMark':
-      case 'techniqueText':
+      case 'techniqueText': case 'lyricSyllable':
         out.push({ kind: item.kind, id: item.id })
         break
       default:
@@ -215,13 +219,15 @@ type MarkRemover = { tempo: Pick<TempoCommands, 'removeTempoMark'> } & { dynamic
   pedal: Pick<PedalCommands, 'removePedal'>
   glyphMark: Pick<GlyphMarkCommands, 'remove'>
   technique: Pick<TechniqueCommands, 'remove'>
+  lyric: Pick<LyricCommands, 'removeSyllable'>
 }
 
 /**
  * ⭐ **DELETE TAKES WHAT THE HIGHLIGHT SHOWED.** A box that paints a hairpin as selected must
  * remove it on Delete, or the highlight is a promise the editor does not keep — which is the same
  * argument that put these kinds in the selection at all. ⚠️ Call inside the caller's `runBatch`:
- * clearing a bar is ONE undo step, not one per mark.
+ * clearing a bar is ONE undo step, not one per mark. ⚠️ And BEFORE the notes go: a word still there keeps the rest
+ * that replaces its note (`models/restWords`), which would leave the emptied bar in pieces.
  */
 export function removeMarks(engine: MarkRemover, marks: { kind: MarkKind; id: string }[]): void {
   for (const mark of marks) {
@@ -235,6 +241,7 @@ export function removeMarks(engine: MarkRemover, marks: { kind: MarkKind; id: st
       case 'tempo': engine.tempo.removeTempoMark(mark.id); break
       case 'glyphMark': engine.glyphMark.remove(mark.id); break
       case 'techniqueText': engine.technique.remove(mark.id); break
+      case 'lyricSyllable': engine.lyric.removeSyllable(mark.id); break
     }
   }
 }

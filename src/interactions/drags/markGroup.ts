@@ -77,6 +77,8 @@ const GROUP_MOVE: { [K in MarkKind]: {
     },
     commit: e => e.technique.commitDrag(),
   },
+  // ⭐ A SYLLABLE of the sung words: its ink only, never its note (`./lyricSyllable`).
+  lyricSyllable: { frame: (e, id, dx, dy) => e.lyric.previewNudge(id, dx, dy), commit: e => e.lyric.commitDrag() },
 }
 
 /** The group a plain press may drag: two or more marks, and ⛔ no note among the selection — a boxed
@@ -134,8 +136,8 @@ export function beginMarkGroupDrag(
       changed = true
       // A frame draws its own families and nothing else. `previewMarks` redraws a FAMILY, so one
       // call per kind is enough however many members it has.
-      // ⚠️ A symbol has no preview family (`markPreviewPass`), so a group holding one renders in full.
-      if (families.includes('glyphMark')) host.render.renderScore()
+      // ⚠️ A symbol and a sung word have no preview family (`markPreviewPass`), so a group holding one renders in full.
+      if (families.includes('glyphMark') || families.includes('lyricSyllable')) host.render.renderScore()
       else for (const kind of families) host.render.previewMarks(kind as MarkPreviewKind, group.find(m => m.kind === kind)!.id)
     },
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { MusicEngine } from '../../engine/MusicEngine'
-import { marksInBox, markItems, marksLabel } from './enclosedMarks'
+import { marksInBox, markItems, marksLabel, removeMarks } from './enclosedMarks'
 import { buildClipboardFromSelection } from './clipboard'
 import { fracCreate as frac } from '../../utils/fraction'
 import { levelToGlyphString } from '../../utils/dynamics'
@@ -42,6 +42,21 @@ describe('marksInBox', () => {
     engine.glyphMark.add(bar2[0], 'pictGlsp') // its event is not boxed
     expect(marksInBox(engine.getScore(), bar1)).toEqual([{ kind: 'glyphMark', id: inside }])
     expect(buildClipboardFromSelection(engine.getScore(), bar1)!.glyphMarks!.map(g => g.glyph)).toEqual(['fermataAbove'])
+  })
+
+  it('⭐ takes the SUNG WORDS of its notes, which the copy carries; removed first, they leave no rest behind', () => {
+    engine.lyric.write(bar1[1], 1, 'glo', true)
+    engine.lyric.write(bar1[2], 1, 'ria', false)
+    engine.lyric.write(bar2[0], 1, 'in', false) // its note is not boxed
+    const words = markItems(marksInBox(engine.getScore(), bar1))
+    expect(words.map(w => w.kind)).toEqual(['lyricSyllable', 'lyricSyllable'])
+    expect(marksInBox(engine.getScore(), [bar1[0]])).toEqual([])
+    engine.runBatch('Delete', () => { removeMarks(engine, words); engine.deleteNotes(bar1) })
+    const slots = engine.getScore().measures[0].slots
+    expect(slots.map(s => s.type)).toEqual(['rest'])
+    expect(slots[0].lyrics).toBeUndefined()
+    engine.undo()
+    expect(marksInBox(engine.getScore(), bar1)).toHaveLength(2)
   })
 
   it('⭐ takes a HAIRPIN that starts and ends inside the box', () => {

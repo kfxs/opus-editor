@@ -1,13 +1,12 @@
 /**
  * One SYLLABLE of the sung words (docs/plans/lyrics-plan.md L4), by its own id: a click selects it, a double-click opens
  * its box, a press that travels drags its ink (`../drags/lyricSyllable`), the arrows nudge it (`./lyricSyllableKeys`).
- * Hyphens and held lines are derived, so they are not selected: they follow their words.
+ * Hyphens and held lines follow their words; they are picked as `./lyricConnector`.
  */
 import { dbg } from '@/utils/debug'
 import { ELEMENT_SELECTION_FILL } from '@/utils/selectionColors'
 import { beginSyllableDrag } from '../drags/lyricSyllable'
 import type { ClickableElementSpec } from './chain'
-import { selectedOf } from '../state/EditorState'
 import { LYRIC_SYLLABLE_KEYS } from './lyricSyllableKeys'
 import { paintTextMark } from './recolour'
 
@@ -35,9 +34,10 @@ export const LYRIC_SYLLABLE_ELEMENT: ClickableElementSpec = {
     dbg(`✓ Syllable selected | id:${id}`)
     return deps.pick({ kind: 'lyricSyllable', id }, () => deps.arm(door => beginSyllableDrag(door.host, id, { x, y }), event))
   },
-  highlight: ctx => {
-    const element = selectedOf(ctx.state, 'lyricSyllable')
-    const group = element && ctx.svg.querySelector(`[id="${element.id}"]`)
+  highlight: () => {}, // nothing a lone one gets beyond its `ink`
+  // Every selected one: the click's, and each a `Ctrl`+click or a box took in.
+  ink: (ctx, id) => {
+    const group = ctx.svg.querySelector(`[id="${id}"]`)
     if (group) paintTextMark(ctx, group, ELEMENT_SELECTION_FILL, 'selected-lyric')
   },
   keys: LYRIC_SYLLABLE_KEYS,

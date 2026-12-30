@@ -21,6 +21,7 @@ import { createGlissandoEditSelection } from './glissandoEditSelection'
 import { createTupletOffsetSelection } from './tupletOffsetSelection'
 import { createGlyphMarkAddSelection } from './glyphMarkAddSelection'
 import { createGlyphMarkOffsetSelection } from './glyphMarkOffsetSelection'
+import { createLyricOffsetSelection } from './lyricOffsetSelection'
 import { createTechniqueOffsetSelection } from './techniqueOffsetSelection'
 import { createBeamOffsetSelection } from './beamOffsetSelection'
 import { createScoreTextSelection } from './scoreTextSelection'
@@ -128,6 +129,8 @@ interface EditorBus {
   glyphMarkAdd: ReturnType<typeof createGlyphMarkAddSelection>
   /** The Properties offset boxes of a selected symbol → `GlyphMarkController`. */
   glyphMarkOffset: ReturnType<typeof createGlyphMarkOffsetSelection>
+  /** The Properties offset boxes of a selected syllable → `LyricOffsetController`. */
+  lyricOffset: ReturnType<typeof createLyricOffsetSelection>
   /** The Properties offset boxes of a selected technique → `TechniqueOffsetController`. */
   techniqueOffset: ReturnType<typeof createTechniqueOffsetSelection>
   /** 🚧 The Add Title / Add Composer dialog — one field's new text. Command-only, and SCAFFOLDING
@@ -221,6 +224,7 @@ export function createEditorBus(): EditorBus {
     beamOffset: createBeamOffsetSelection(),
     glyphMarkAdd: createGlyphMarkAddSelection(),
     glyphMarkOffset: createGlyphMarkOffsetSelection(),
+    lyricOffset: createLyricOffsetSelection(),
     techniqueOffset: createTechniqueOffsetSelection(),
     scoreText: createScoreTextSelection(),
     hairpinEdit: createHairpinEditSelection(),
@@ -274,6 +278,7 @@ export type { TupletOffsetRequest } from './tupletOffsetSelection'
 export type { BeamOffsetRequest } from './beamOffsetSelection'
 export type { GlyphMarkAddRequest } from './glyphMarkAddSelection'
 export type { GlyphMarkOffsetRequest } from './glyphMarkOffsetSelection'
+export type { LyricOffsetRequest } from './lyricOffsetSelection'
 export type { TechniqueOffsetRequest } from './techniqueOffsetSelection'
 export type { ScoreTextRequest } from './scoreTextSelection'
 export type { HairpinEditRequest } from './hairpinEditSelection'

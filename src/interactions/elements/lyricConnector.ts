@@ -9,6 +9,7 @@ import { ELEMENT_SELECTION_FILL } from '@/utils/selectionColors'
 import { selectedOf } from '../state/EditorState'
 import type { ClickableElementSpec } from './chain'
 import type { KeysOf } from './keys'
+import { logLyricKey } from './lyricLog'
 
 /** How far from the ink a press still lands: a line is a staff line's thickness. */
 const PAD_PX = 4
@@ -26,6 +27,7 @@ export const LYRIC_CONNECTOR_KEYS: KeysOf<'lyricConnector'> = {
   },
   reanchor({ engine, render }, { id }, direction) {
     const moved = engine.lyric.moveHoldEnd(id, direction)
+    logLyricKey(engine, id, `its line a note ${direction > 0 ? 'longer' : 'shorter'}`, moved)
     if (moved) render()
     return moved
   },

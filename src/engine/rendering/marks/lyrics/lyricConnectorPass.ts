@@ -10,6 +10,7 @@
  * before the first note, where a slur would; a hyphen is repeated before the next syllable.
  */
 import type { Syllable } from '@/types/music'
+import { connectorLift } from '@/engine/engrave/marks/lyricConnectorLift'
 import { LYRIC_HELD_LINE, LYRIC_HYPHEN, heldLineIn, hyphensIn } from '@/engine/engrave/marks/lyricConnectors'
 import { staveLineWidthPx } from '@/engine/engrave/staff/staffLines'
 import { lyricLineDrop } from '@/engine/layout/lyricRow'
@@ -95,13 +96,16 @@ export function drawLyricConnectors(
     }
     if (!end) continue
 
+    const before = syllableOffset(pass.score, syllable.id).y
+    const after = next && syllableOffset(pass.score, next.syllable.id).y
     const heads = hyphens ? (span.over ?? []).flatMap(at => edgesOf(at, staffIndex) ?? []) : []
     const scale = pass.staffScale(staffIndex)
     const rects: { x: number; y: number; width: number; height: number }[] = []
     for (let line = start.line; line <= end.line; line++) {
       const baseline = baselines.get(rowKey({ line, staffIndex }))
       if (baseline === undefined) continue
-      const y = baseline + lyricLineDrop(syllable.line) * STAFF_SPACE_PX
+      const lift = connectorLift({ hyphens, first: line === start.line, last: line === following?.line, before, after })
+      const y = baseline + (lyricLineDrop(syllable.line) + lift) * STAFF_SPACE_PX
       const piece = pieceOn(pass, line, scale, line === start.line ? wordEnd : undefined, line === end.line ? end.x : undefined, hyphens)
       if (!piece) continue
       const [left, right] = [piece.left / STAFF_SPACE_PX, piece.right / STAFF_SPACE_PX]

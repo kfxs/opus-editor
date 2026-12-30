@@ -14,6 +14,7 @@ import { lyricLineDrop } from '../../engine/layout/lyricRow'
 import { isSyllable, lyricHost, lyricOn } from '../../engine/models/lyricOps'
 import { LyricTextSource } from './LyricTextSource'
 import { dbg } from '../../utils/debug'
+import { logLyricKey } from '../elements/lyricLog'
 
 export interface LyricEntryDeps {
   state: EditorState
@@ -111,8 +112,13 @@ export function editSelectedLyric(deps: LyricEntryDeps): boolean {
 export function moveSelectedLyric(deps: LyricEntryDeps, direction: 1 | -1): boolean {
   const element = deps.state.selectedElement
   if (element?.kind !== 'lyricSyllable' && element?.kind !== 'lyricConnector') return false
-  const lyric = deps.editors.getEngine()?.lyric
-  if (element.kind === 'lyricSyllable' ? lyric?.move(element.id, direction) : lyric?.moveHoldEnd(element.id, direction)) deps.editors.render()
+  const engine = deps.editors.getEngine()
+  if (!engine) return true
+  const { kind, id } = element
+  const moved = kind === 'lyricSyllable' ? engine.lyric.move(id, direction) : engine.lyric.moveHoldEnd(id, direction)
+  logLyricKey(engine, id, kind === 'lyricSyllable'
+    ? `move to the ${direction > 0 ? 'next' : 'previous'} note` : `its line a note ${direction > 0 ? 'longer' : 'shorter'}`, moved)
+  if (moved) deps.editors.render()
   // Taken either way: at the end, or against another word, `Space` must not start note entry.
   return true
 }

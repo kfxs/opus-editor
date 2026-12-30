@@ -462,10 +462,10 @@ export function wireShortcuts(
               const marks = markItems(state.selectedItems.values())
               const bars = `${passage.fromMeasure}${passage.toMeasure > passage.fromMeasure ? `–${passage.toMeasure}` : ''}`
               eng.runBatch(`Clear measure ${bars}`, () => {
+                removeMarks(eng, marks)
                 for (let m = passage.fromMeasure; m <= passage.toMeasure; m++) {
                   for (let s = passage.fromStaff; s <= passage.toStaff; s++) eng.clearMeasureStaff(m, s)
                 }
-                removeMarks(eng, marks)
               })
               dbg(
                 `✓ Cleared measures ${bars} (staves ${passage.fromStaff}–${passage.toStaff}` +
@@ -767,8 +767,8 @@ export function wireShortcuts(
         // own length, so clearing half a 4/4 bar came back as `8 + 16×6` instead of one half rest.
         // No size branch — a single note is a range of one.
         eng.runBatch(label, () => {
-          eng.deleteNotes(noteIds)
           removeMarks(eng, marks)
+          eng.deleteNotes(noteIds)
         })
         selection.selectNote(null)
         renderer.renderScore()

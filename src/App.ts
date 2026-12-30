@@ -30,6 +30,7 @@ import { GlissandoEditController } from './interactions/propertyControllers/Glis
 import { TupletOffsetController } from './interactions/propertyControllers/TupletOffsetController'
 import { BeamOffsetController } from './interactions/propertyControllers/BeamOffsetController'
 import { GlyphMarkController } from './interactions/propertyControllers/GlyphMarkController'
+import { LyricOffsetController } from './interactions/propertyControllers/LyricOffsetController'
 import { TechniqueOffsetController } from './interactions/propertyControllers/TechniqueOffsetController'
 import { CautionaryKeyGapController } from './interactions/propertyControllers/CautionaryKeyGapController'
 import { ScoreTextController } from './interactions/propertyControllers/ScoreTextController'
@@ -691,6 +692,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   // ⭐ The Symbols window's Add symbol button (docs/plans/symbol-plan.md P2).
   const glyphMarkAdd = new GlyphMarkController(getEngine, () => renderer.renderScore())
   // ⭐ …and a technique's Properties offset (docs/plans/technique-text-plan.md T4c-3).
+  const lyricOffset = new LyricOffsetController(getEngine, () => renderer.renderScore())
   const techniqueOffset = new TechniqueOffsetController(getEngine, () => renderer.renderScore())
   // ⭐ The cautionary key signature's trailing gap, from the Properties panel (his ask, 2026-08-28).
   const cautionaryKeyGap = new CautionaryKeyGapController(getEngine, () => renderer.renderScore())
@@ -1172,6 +1174,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
       tupletOffset.destroy()
       beamOffset.destroy()
       glyphMarkAdd.destroy()
+      lyricOffset.destroy()
       techniqueOffset.destroy()
       cautionaryKeyGap.destroy()
       slurGeometry.destroy()

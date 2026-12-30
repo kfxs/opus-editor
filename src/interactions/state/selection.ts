@@ -37,6 +37,8 @@ export type SelectionItem =
   | { kind: 'glyphMark'; id: string }
   /** ⭐ TECHNIQUE TEXT (docs/plans/technique-text-plan.md T4c-2) — in a box when the event it stands on is. */
   | { kind: 'techniqueText'; id: string }
+  /** ⭐ A SYLLABLE of the sung words (docs/plans/lyrics-plan.md L6) — in a box when its note is. */
+  | { kind: 'lyricSyllable'; id: string }
   | { kind: 'articulation'; noteId: string; type: string }
   | { kind: 'accidental'; noteId: string; type: DrawnSignId }
   | { kind: 'clef'; measure: number; beat: number }
@@ -61,6 +63,7 @@ export function itemKey(item: SelectionItem): string {
     case 'tempo':
     case 'glyphMark':
     case 'techniqueText':
+    case 'lyricSyllable':
       return `${item.kind}:${item.id}`
     case 'tie':
       return `tie:${item.fromNoteId}`

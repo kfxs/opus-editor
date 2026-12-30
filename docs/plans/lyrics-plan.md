@@ -175,8 +175,18 @@ height is ESTIMATED from the notes. Clear air under the words: 1.5 sp to the nex
 to the next system (ours). Only systems with words; the hand's staff spacing adds to it. ⚠️ Not counted: a dynamic, slur
 or pedal between the notes and the words, which push the row lower than the estimate. *Nothing touches the next staff.*
 
-**L6 — the rest of an ordinary mark.** Properties, box selection and `Ctrl`+click for several syllables (his ask, 2026-12-30:
-`interactions/enclosedMarks` MARK_KINDS, as the other marks), copying only the words, select a whole line, the right-click menu.
+**L6a — several syllables, and Properties.** ✅ 2026-12-30: `Ctrl`+click adds or removes a syllable, a
+box takes the words of its notes (`interactions/clipboard/enclosedMarks`); together they nudge, drag, reset and delete, one undo each.
+Deleting a BOX takes its lit words; deleting one note still leaves its word on the rest (L1). Properties: offset, both ways.
+Hyphens and held lines follow words moved by hand (`engrave/marks/lyricConnectorLift`, his report the same day): a line
+stands on its own word's baseline (Gould 447, Stone 299, Ross 183, G&L 85); a hyphen between two words at different heights stands
+halfway (OURS, no book has it; MuseScore: level with the second).
+
+**L6b — select a whole line.** Agreed 2026-12-30: with a syllable selected, `Ctrl+Shift+A` (Sibelius's *Select More*, Dorico's too)
+takes the words of its line on that staff in that SYSTEM; pressed again, through the whole piece. Also a right-click row. Then the
+group's keys: `↑`/`↓`, `Ctrl+Backspace`, `Delete`.
+
+**L6c — the rest of an ordinary mark.** Copying only the words, the rest of the right-click menu.
 
 **Later, not planned:** `↑` / `↓` to change line while typing (Dorico, Finale, capella) · chorus and
 italic lines · verse numbers as their own thing (until then, typed: `1.` `Ctrl+space` `The`) · above the

@@ -108,6 +108,11 @@ export function lyricCommands(ctx: CommandContext) {
     nudge(id: string, dx: number, dy: number): boolean {
       return recorded(nudged(id, dx, dy), 'Move lyric')
     },
+    /** The Properties boxes: its offset is exactly (`x`, `y`), +down. ONE undo entry, the same limit. */
+    setOffset(id: string, x: number, y: number): boolean {
+      const now = syllableOffset(score(), id)
+      return this.nudge(id, x - now.x, y - now.y)
+    },
     /** A drag frame: no undo entry — {@link commitDrag} records the drop. */
     previewNudge(id: string, dx: number, dy: number): boolean {
       const moved = nudged(id, dx, dy)

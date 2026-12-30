@@ -56,10 +56,11 @@ export function overGroup(
 }
 
 /** ↑/↓ (fine) and `Ctrl+↑/↓` (coarse) on a group of marks. `dx`/`dy` are SCREEN staff-spaces. */
-export function nudgeMarkGroup(ctx: KeysCtx, _dx: number, dy: number): boolean {
-  if (dy === 0) return false // ←/→ decline — see the header
+export function nudgeMarkGroup(ctx: KeysCtx, dx: number, dy: number): boolean {
+  // ←/→ decline — see the header — except on sung words alone, whose sideways nudge is a plain offset and no walk.
+  if (dy === 0 && !markGroup(ctx)?.every(item => item.kind === 'lyricSyllable')) return false
   return overGroup(ctx, 'Move marks', (quiet, element) =>
-    ELEMENT_SPECS[element.kind].keys?.nudge?.(quiet, element, 0, dy) ?? false)
+    ELEMENT_SPECS[element.kind].keys?.nudge?.(quiet, element, dy === 0 ? dx : 0, dy) ?? false)
 }
 
 /** `Ctrl+Backspace` on a group: every member back to the engraver's place. */

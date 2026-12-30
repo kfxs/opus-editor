@@ -96,3 +96,10 @@ export function dropOrphanOffsets(score: Score, living: ReadonlySet<string>): vo
     if (!living.has(id) && overrides.some(o => o.kind === 'lyricOffset')) clearEngravingOverride(score, id, 'lyricOffset')
   }
 }
+
+/** Every syllable on a slot one of these notes or rests belongs to, in score order. */
+export function syllablesOnEvents(score: Score, ids: ReadonlySet<string>): Syllable[] {
+  return score.measures.flatMap(m => m.slots)
+    .filter(s => s.lyrics && (ids.has(s.id) || (s.type === 'chord' && s.notes.some(n => ids.has(n.id)))))
+    .flatMap(s => s.lyrics!.filter(isSyllable))
+}
