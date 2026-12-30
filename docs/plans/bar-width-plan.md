@@ -1,5 +1,8 @@
 # Bar width — user-authored bar stretch
 
+> ⚠️ **Since 2026-12-30 the growth is spread with its line** (Sibelius's behaviour, his decision):
+> `line-break-plan.md` §7. Where this plan says a stretch arrives as a fixed number of pixels, multiply by the line's `spread`.
+
 Grab a barline, drag it, and the bar to its left gets roomier or tighter — with the music inside
 **re-spaced proportionally**, not pushed to one end. Sibelius does this with `Shift+Alt+←/→` on a
 selected passage ("squishes together or spreads out proportionally"); Finale puts a handle on every

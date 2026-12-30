@@ -60,7 +60,7 @@ describe('MeasureLayout — a line break made by hand', () => {
 
 describe('MeasureLayout — what the user widened stays widened after a break', () => {
   /** Four quarters a bar, so there is music to stretch; `edit` is the hand's own change. */
-  const line = (edit: (model: ScoreModel, id: string) => void) => {
+  const line = (edit: (model: ScoreModel, id: string) => void, broken = true) => {
     const model = new ScoreModel()
     while (model.getScore().measures.length < 24) model.addMeasure()
     for (let measure = 1; measure <= 24; measure++) {
@@ -68,17 +68,24 @@ describe('MeasureLayout — what the user widened stays widened after a break', 
     }
     const score = model.getScore()
     edit(model, score.measures[1].id)
-    setLineBreakAfter(score, 3, true)
+    if (broken) setLineBreakAfter(score, 3, true)
     const clefs = new Map(score.staves!.map(s => [s.id as string | undefined, resolveStaffClefs(score, s.id)]))
     const widths = calculateMeasureWidths(score, clefs, { mode: 'wrapped' })
     return { widened: widths.get(2)!.finalWidth, neighbour: widths.get(3)!.finalWidth }
   }
 
-  it('a bar made wider is still wider than its neighbour', () => {
-    const { widened, neighbour } = line((model, id) => {
+  it('⭐ a bar made wider keeps its ratio to its neighbours, however few share the line', () => {
+    const widen = (model: ScoreModel, id: string) => {
       model.getScore().engravingOverrides = { [barWidthKey(id)]: [{ kind: 'barWidth', stretch: 1.5 } as BarWidthOverride] }
-    })
-    expect(widened).toBeGreaterThan(neighbour * 1.3)
+    }
+    // The music alone: what a bar spends on its barlines does not stretch.
+    const plain = line(() => {})
+    const added = ({ widened, neighbour }: { widened: number; neighbour: number }) => widened - neighbour
+    expect(plain.widened).toBeCloseTo(plain.neighbour, 6)
+    const full = line(widen, false)
+    const short = line(widen)
+    expect(added(full)).toBeGreaterThan(0)
+    expect(added(short), 'more room on the short line, so more of it here too').toBeGreaterThan(added(full) * 1.2)
   })
 
   it('a space added inside a bar is still there, whole', () => {

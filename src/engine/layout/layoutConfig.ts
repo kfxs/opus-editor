@@ -340,9 +340,8 @@ export interface MeasureWidthInfo {
    * docs/plans/bar-width-plan.md), in px: `noteSpace × (stretch − 1)`. Signed — a stretch below 1 makes
    * it negative.
    *
-   * Reserved off the top exactly as `userSpace` is, and for the same reason (a stretch must not be
-   * diluted by the stretcher). The one place the two differ is in the renderer: `userSpace` is a
-   * dead gap and is subtracted before formatting, this is live and is NOT — that omission is the
+   * ⚠️ Its NATURAL size: on a justified line it is drawn {@link spread} times this. The one place it and
+   * `userSpace` differ is in the renderer: `userSpace` is a dead gap and is subtracted before formatting, this is live and is NOT — that omission is the
    * whole feature ("hand the formatter a bigger box and stop"). Carried on the info because the
    * drag math needs `intrinsic = minWidth − userSpace − stretchSpace`. Absent/0 on every bar the
    * user never stretched.
@@ -410,6 +409,9 @@ export interface MeasureWidthInfo {
    * would silently exempt exactly the bars this is mostly used on.
    */
   naturalWidth?: number
+  /** How many times its natural room this LINE's music is spread by justification, before anyone's growth — what a
+   *  hand-made width is multiplied by on the page. Absent on a line nothing justified: 1. */
+  spread?: number
   finalWidth: number
   lineNumber: number
   /** The user ended the line after this bar (`models/lineBreakOps`), so no bar below can come up beside it. */

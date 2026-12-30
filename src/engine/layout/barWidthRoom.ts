@@ -160,6 +160,15 @@ export function barWidthRoom(input: {
   // must take this branch rather than the formula below: every bar there carries lineNumber 0, so
   // `T` would become the whole score and the slope would come out wrong by a little in a long
   // score and badly wrong in a short one.
+  // ⭐ GROWTH is drawn `spread` times its natural size (`distributeLineWidths`), a SHRINK is not — it rides the bar's
+  // own share. So px↔stretch has a corner at 1, and every continuous answer below goes through this pair.
+  const spread = info.spread ?? 1
+  const drawnPx = (s: number) => info.noteSpace! * (Math.max(0, s - 1) * spread + Math.min(0, s - 1))
+  const stretchAfter = (px: number) => {
+    const at = (drawnPx(stretch) + px) / info.noteSpace!
+    return 1 + (at > 0 ? at / spread : at)
+  }
+
   let barlineSlope = 1
   let widthSlope = 1
   let capped = false
@@ -167,7 +176,7 @@ export function barWidthRoom(input: {
   // slope; the share model has to SOLVE, because its mapping is a hyperbola and a derivative does
   // not come back to where it started (press ←← then →→ and the bar ends up narrower than it
   // began). Assigned by whichever branch below applies.
-  let solveForBarlineDelta = (d: number) => stretch + d / info.noteSpace!
+  let solveForBarlineDelta = stretchAfter
   // The DISCRETE twin, for a key press. Identical to the above except where the picture cannot
   // respond continuously — see the alone-on-its-system block. Never call it from a drag.
   let stepFor: ((d: number) => number) | null = null
@@ -183,7 +192,7 @@ export function barWidthRoom(input: {
   if (viewMode === 'linear') {
     // Nothing is justified: the bar's width IS its minWidth, so a px of stretch space is a px of
     // barline movement, whichever model the bar uses.
-    solveForBarlineDelta = (d: number) => stretch + d / info.noteSpace!
+    solveForBarlineDelta = stretchAfter
   } else {
     const line = [...layout.values()].filter(i => i.lineNumber === info.lineNumber)
 
@@ -223,7 +232,7 @@ export function barWidthRoom(input: {
     barlineSlope = Math.abs(slope) < 1e-9 ? 0 : Math.max(0, slope)
     widthSlope = canPay ? 1 : 0
     if (barlineSlope > 1e-6) {
-      solveForBarlineDelta = (d: number) => stretch + d / barlineSlope / info.noteSpace!
+      solveForBarlineDelta = (d: number) => stretchAfter(d / barlineSlope)
     }
 
     // ⚠️ **A bar ALONE on its system: a KEY PRESS steps to the next casting-off threshold.**
@@ -288,7 +297,7 @@ export function barWidthRoom(input: {
       const clefPremium = lineOpeningClefPremium('treble') * STAFF_SPACE_PX
       const stretchForWidth = (target: number) => stretch + (target - info.minWidth) / info.noteSpace!
       // Smooth, and by the bar's own music rather than by its (immovable) barline.
-      const continuous = (d: number) => stretch + d / info.noteSpace!
+      const continuous = stretchAfter
       stepFor = (d: number) => {
         if (d < 0) {
           // Handing room back always moves the picture, so a shrink steps by pixels like any
@@ -367,7 +376,7 @@ export function barWidthRoom(input: {
     alone,
     stretchForBarlineDelta: solveForBarlineDelta,
     stretchForStep: stepFor ?? solveForBarlineDelta,
-    minStretch: Math.max(BAR_STRETCH_MIN, layoutFloor, stretch - shrinkRoom / info.noteSpace),
+    minStretch: Math.max(BAR_STRETCH_MIN, layoutFloor, Number.isFinite(shrinkRoom) ? stretchAfter(-shrinkRoom) : -Infinity),
     maxStretch,
   }
 }

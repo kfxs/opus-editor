@@ -141,13 +141,14 @@ describe('bar width — justification (§3)', () => {
     }
   })
 
-  it('the stretch is NOT diluted by the stretcher — it arrives whole, the neighbours pay', () => {
+  it('⭐ the stretch is spread with its line — the bar keeps its multiple of the spread room, the neighbours pay', () => {
     const model = scoreWith(4)
     const before = calculateMeasureWidths(model.getScore(), clefs(model.getScore()), { mode: 'wrapped', justifyLastLine: true })
     stretch(model, 2, 2)
     const after = calculateMeasureWidths(model.getScore(), clefs(model.getScore()), { mode: 'wrapped', justifyLastLine: true })
-    // The bar is wider by exactly the stretch: its own justified share is UNTOUCHED, and the whole
-    // bill lands on the neighbours.
+    // The bar is wider by its stretch as THIS LINE spreads it (his decision, 2026-12-30: like Sibelius —
+    // docs/plans/line-break-plan.md §7): its own justified share is UNTOUCHED, and the whole bill lands on the
+    // neighbours.
     //
     // ⚠️ This used to assert `<` — that the stretcher paid a part of its own stretch — and passed on
     // a floating-point accident: the two numbers differed in the 14th digit (205.56745182012844 vs
@@ -156,7 +157,9 @@ describe('bar width — justification (§3)', () => {
     // the real behaviour and the `<` was reading noise. The spacing model changed the arithmetic
     // upstream, the noise landed on zero, and the accident showed itself.
     expect(after.get(2)!.finalWidth).toBeGreaterThan(before.get(2)!.finalWidth)
-    expect(after.get(2)!.finalWidth - after.get(2)!.stretchSpace!).toBeCloseTo(before.get(2)!.finalWidth, 6)
+    const { spread, stretchSpace } = after.get(2)!
+    expect(spread, 'a short line, justified').toBeGreaterThan(1)
+    expect(after.get(2)!.finalWidth - stretchSpace! * spread!).toBeCloseTo(before.get(2)!.finalWidth, 6)
     for (const n of [1, 3, 4]) {
       if (after.get(n)!.lineNumber !== after.get(2)!.lineNumber) continue
       expect(after.get(n)!.finalWidth).toBeLessThan(before.get(n)!.finalWidth)

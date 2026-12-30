@@ -107,7 +107,7 @@ the second icon · keep bars together · a break in the middle of a bar.
 
 ## 7. After this plan: hand-made space that stretches with its line
 
-⭐ **Decided by him, 2026-12-30, ⛔ not built and ⛔ not part of P1–P3**: a bar he widened and a space he added
+⭐ **Decided by him, 2026-12-30** (⛔ not part of P1–P3): a bar he widened and a space he added
 both stretch and shrink with the line, as in Sibelius (*"yes, both like sibelius, but finish the line break
 first"*). His condition: on the line where he made it, it looks as it does today (*"i like space like is now
 without the line break... this should not change"*).
@@ -122,3 +122,13 @@ without the line break... this should not change"*).
 - So his picture does not move, the gestures convert what the hand did into the natural size, and
   `public/examples/syrinx.json` (45 leading spaces, 2 gaps — the only example with any) is converted once.
 - UNKNOWN: whether Sibelius multiplies by the line's factor or shares the leftover evenly.
+
+**Steps**, each checked by him on screen:
+- **S1 — a widened bar. ✅ Built and committed.** `distributeLineWidths` multiplies the growth by the line's
+  own `spread` (`MeasureWidthInfo`); `barWidthRoom` divides by it, so the barline still follows the pointer.
+  ⛔ Who PAYS is unchanged (empty bars first, his earlier rule), so growth is spread only while they have room;
+  past that the bar holds until the line re-wraps. A bar made NARROWER already followed the line.
+- **S2 — added space**: leading spaces and the gap before a barline, the gestures that make them, and
+  `syrinx.json` converted once (exact on a line with room to spare: divide by the line's spread).
+- ⚠️ A score saved with a widened bar opens with it a little wider than before, on a line that is spread. No
+  example has one.

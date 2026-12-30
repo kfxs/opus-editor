@@ -134,3 +134,25 @@ describe('barWidthRoom — the floors and the ceiling', () => {
     expect(room.maxStretch).toBeGreaterThan(1)
   })
 })
+
+describe('barWidthRoom — a line that is spread by justification', () => {
+  const roomAt = (stretch: number) => barWidthRoom({
+    measureNumber: 1,
+    layout: lineOf([
+      bar(1, AVAILABLE / 2, { spread: 1.6, naturalWidth: AVAILABLE / 2 }),
+      bar(2, AVAILABLE / 2, { spread: 1.6, naturalWidth: AVAILABLE / 2, floorWidth: 50 }),
+    ]),
+    stretch, viewMode: 'wrapped', surface: SURFACE, slackPx: 500,
+  })!
+
+  it('⭐ growth is drawn `spread` times its size, so the barline still follows the pointer', () => {
+    // A note space of 100 px drawn at 1.6: 80 px of barline is half a stretch.
+    expect(roomAt(1).stretchForBarlineDelta(80)).toBeCloseTo(1.5, 6)
+  })
+
+  it('there and back lands where it started, across the corner at 1', () => {
+    const out = roomAt(0.8).stretchForBarlineDelta(100)
+    expect(out).toBeCloseTo(1.5, 6)
+    expect(roomAt(out).stretchForBarlineDelta(-100)).toBeCloseTo(0.8, 6)
+  })
+})

@@ -655,9 +655,25 @@ function distributeLineWidths(
 
   // ── 2. The transfer: hand out the growth, then take it back from the others ───────────────────
   const growthOf = (m: MeasureWidthInfo) => (m.minWidth - (m.userSpace ?? 0)) - naturalOf(m)
+  /**
+   * ⭐⭐ **THE GROWTH IS STRETCHED WITH ITS LINE** — his decision, 2026-12-30, Sibelius's behaviour
+   * (docs/plans/line-break-plan.md §7). A stored stretch says *"this bar's music gets 1.5× its room"*, so on a line
+   * whose music is spread `k` times it is 1.5× of the SPREAD room: the bar keeps its ratio to its neighbours whether
+   * the line is full or was cut short by a break. ⛔ Who PAYS for it is unchanged: empty bars first, below.
+   *
+   * ⚠️ `k` is the BASELINE's, taken before any growth, so it stands still while a barline is dragged.
+   * ⚠️ The spreading is free only while the payers have slack: past it the bar holds at what they can give (never
+   * less than its unspread growth, which the casting-off already found room for) until the line re-wraps.
+   */
+  const k = surplus > 0 && totalStretch > 0 ? 1 + surplus / totalStretch : room / totalNatural
+  const asked = measureInfos.reduce((sum, m) => sum + growthOf(m), 0)
+  const slack = measureInfos.filter(m => growthOf(m) <= 1e-9)
+    .reduce((sum, m) => sum + Math.max(0, widths.get(m)! - (m.floorWidth ?? 0)), 0)
+  const spread = asked > 1e-9 && k > 1 ? Math.min(k, Math.max(1, slack / asked)) : k
   let debt = 0
   for (const info of measureInfos) {
-    const growth = growthOf(info)
+    info.spread = k
+    const growth = growthOf(info) * spread
     if (growth === 0) continue
     widths.set(info, widths.get(info)! + growth)
     debt += growth
