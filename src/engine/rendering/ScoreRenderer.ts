@@ -86,6 +86,7 @@ import { placeTechniquesOnLine } from './marks/technique/techniqueLinePass'
 import { crossingInk } from './crossingInk'
 import { drawLyrics } from './marks/lyrics/lyricLayout'
 import { placeLyricsOnRow } from './marks/lyrics/lyricRowPass'
+import { measureWordRooms } from './marks/lyrics/lyricStaffRoom'
 import { measureWord } from './marks/lyrics/lyricRuler'
 import {
   createStaveNotesFromSlots,
@@ -122,6 +123,7 @@ import { LAYOUT_CONFIG, ledgerLineStyle, type MeasureWidthInfo, type StaffSpacin
 import { resolveSurface, SKETCH_CANVAS, type Surface, type SurfaceMetrics } from '@/engine/layout/surface'
 import { pageCastOff, opensPage } from '@/engine/layout/pageCastOff'
 import { inScaledStaffGroup } from './staff/staffScaleGroup'
+import type { WordRoom } from '@/engine/layout/wordRoom'
 import { staveHeightPx, systemStaffTops, spacingAbovePx } from '@/engine/layout/staffStride'
 import { drawPages, pageOriginPx, surfaceSizePx } from './PagePass'
 import { drawSketchHeader, sketchHeaderRoomPx } from './ScoreHeaderPass'
@@ -397,6 +399,8 @@ export class ScoreRenderer {
   /** `pageOfLine` from the LAST render's casting-off — which sheet each system landed on. Kept for
    *  the same reason as {@link lastPageCount}, and read by exactly one caller: {@link systemOpensPage}. */
   private lastPageOfLine: readonly number[] = []
+  /** The last render's room for the words under the staves, by system: the note ghost lays out against it too. */
+  private wordRooms: ReadonlyMap<number, WordRoom> = new Map()
 
   /**
    * **The casting-off of the last render, kept so a scroll doesn't recompute it.**
@@ -1388,6 +1392,7 @@ export class ScoreRenderer {
           cautionaryEndTimeSig: widthInfo.cautionaryEndTimeSig,
           ghostClefBeat,
           systemHeight: spacing.lineHeightPx[currentLine],
+          staffTops: spacing.staffTopPx[currentLine],
           // How big this staff is drawn ON THIS SYSTEM — the one answer, from the same place that
           // decided where it sits.
           scale: spacing.staffSize[currentLine]?.[staffIndex] ?? 1,
@@ -1681,7 +1686,7 @@ export class ScoreRenderer {
     // — the uniform fallback under-covers once a staff is spaced far down
     // (docs/plans/staff-spacing-plan.md §3). Written by staff 0, which owns measureBounds.
     const bounds = this.measureBounds.get(p.measureNumber)
-    if (bounds) bounds.systemHeight = p.systemHeight
+    if (bounds) Object.assign(bounds, { systemHeight: p.systemHeight, staffTops: p.staffTops })
 
     return stave
   }
@@ -3300,6 +3305,7 @@ export class ScoreRenderer {
       const openId = this.viewMode === 'linear' ? undefined : openingMeasureId.get(line)
       const abovePx: number[] = []
       const sizes: number[] = []
+      const words = this.wordRooms.get(line)
       for (const staff of staffList) {
         // Resolved per LINE, with this system's opener: today every line answers the same (the
         // opener is accepted and ignored), and per-system size arrives without moving this loop.
@@ -3312,15 +3318,17 @@ export class ScoreRenderer {
           : undefined
         const above = knob ?? (staff.id ? resolveStaffSpacingAbove(score, staff.id, openId) : 0)
         // In THIS staff's spaces — a staff-space on a small staff is a small space.
-        abovePx.push(spacingAbovePx(above, size))
+        // …on top of what the words over it need (`layout/wordRoom`).
+        abovePx.push(spacingAbovePx(above, size) + (words?.above[abovePx.length] ?? 0))
         sizes.push(size)
       }
       // Summed, not multiplied — a small staff gets a small slot (docs/plans/staff-size-plan.md §5).
       const system = systemStaffTops(sizes, abovePx)
       staffTopPx.push(system.topPx)
       staffSize.push(sizes)
-      lineHeightPx.push(system.heightPx)
-      contentHeightPx += system.heightPx
+      const heightPx = system.heightPx + (words?.below ?? 0)
+      lineHeightPx.push(heightPx)
+      contentHeightPx += heightPx
     }
 
     // ---- Where each system SITS, which is the vertical casting-off. ----
@@ -3461,6 +3469,7 @@ export class ScoreRenderer {
     // Client #7 staff-spacing (per-system): resolve each line's own per-staff push-down and
     // system top from the overrides + this render's line assignment (needs `measureWidths`).
     // It also casts the systems off into PAGES, which is why the SVG's size comes after it.
+    this.wordRooms = measureWordRooms(score, measureWidths)
     const spacing = this.staffSpacingLayout(score, measureWidths)
     this.lastPageCount = spacing.pageCount
     this.lastPageOfLine = spacing.pageOfLine
@@ -4247,6 +4256,7 @@ export class ScoreRenderer {
         // staff-spacing drag changes it while every bar reuses its group — and a stale height would
         // leave pixelToMeasure's vertical band describing the layout as it used to be.
         systemHeight: plan.systemHeight,
+        staffTops: plan.staffTops,
       })
     }
 

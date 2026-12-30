@@ -1,6 +1,6 @@
 # Lyrics — words sung under the notes
 
-**Plan, 2026-12-30. L1 to L4 and L5a done the same day.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
+**Plan, 2026-12-30. L1 to L5 done the same day.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
 Ross, Gerou & Lusk) · `lyrics-engines-research.md` (MuseScore, LilyPond, Verovio) ·
 `lyrics-industry-research.md` (Sibelius, Dorico, Finale, capella, FORTE) · `lyrics-our-code.md` (what our
 code has and lacks). Screenshots: `reference/sibelius/lyrics-screenshots/` (gitignored).
@@ -169,13 +169,14 @@ selectable (`models/heldOps`, `elements/lyricConnector`); not done: dragging the
 Text ▸ Lyrics submenu (lines 1–5). *Two verses under one melody.* ✅ 2026-12-30: stored as `‿` in the text, drawn by
 `rendering/marks/lyrics/lyricInk`, numbers in `engrave/marks/lyricText` LYRIC_ELISION.
 
-**L5b — staves and systems move apart to fit the words.** The second hard part: staff distance is a constant
-today (`staffStride`) and feeds the page breaks, and both are fixed BEFORE slurs and dynamics are placed. So the
-row's height must first be ESTIMATED from the notes (`measureColumns`' ink), without the marks. ⚠️ Until then,
-words under low notes can run into the staff below. *Nothing touches the next staff.*
+**L5b — staves and systems move apart to fit the words.** ✅ 2026-12-30: `layout/wordRoom`, numbers in
+WORD_ROOM. The staff distance feeds the page breaks and is fixed BEFORE slurs and dynamics are placed, so the row's
+height is ESTIMATED from the notes. Clear air under the words: 1.5 sp to the next staff (MuseScore, LilyPond; Ross 1), 3 sp
+to the next system (ours). Only systems with words; the hand's staff spacing adds to it. ⚠️ Not counted: a dynamic, slur
+or pedal between the notes and the words, which push the row lower than the estimate. *Nothing touches the next staff.*
 
-**L6 — the rest of an ordinary mark.** Properties, box selection, copying only the words, select a whole
-line, the right-click menu.
+**L6 — the rest of an ordinary mark.** Properties, box selection and `Ctrl`+click for several syllables (his ask, 2026-12-30:
+`interactions/enclosedMarks` MARK_KINDS, as the other marks), copying only the words, select a whole line, the right-click menu.
 
 **Later, not planned:** `↑` / `↓` to change line while typing (Dorico, Finale, capella) · chorus and
 italic lines · verse numbers as their own thing (until then, typed: `1.` `Ctrl+space` `The`) · above the

@@ -9,7 +9,7 @@ import { bracketedProblems } from './models/bracketedGraceOps'
 import * as clearOps from './models/clearOps'
 import * as graceOps from './models/graceOps'
 import { clefOffsetOverrideOf } from './models/engravingOverrides'
-import { staveHeightPx, systemStaffTops, minSpacingAboveSpaces, spacingAbovePx, MIN_SPACING_ABOVE_AT_PAGE_TOP } from './layout/staffStride'
+import { staveHeightPx, systemStaffTops, minSpacingAboveSpaces, MIN_SPACING_ABOVE_AT_PAGE_TOP } from './layout/staffStride'
 import { ScoreRenderer } from './rendering/ScoreRenderer'
 import type { Scene } from './scene/Scene'
 import type { MarkPreviewKind } from './rendering/marks/markPreviewPass'
@@ -3620,16 +3620,11 @@ export class MusicEngine {
     if (staffList.length === 0) {
       return { x: b.measureX, y: b.measureY, width: b.measureWidth, height: staveHeightPx(1) }
     }
-    // Client #7 staff-spacing pushes the lower staves further down, and a staff drawn small takes
-    // a smaller slot — so this is the render's own vertical arithmetic, asked for one system.
-    // Resolve both PER-SYSTEM against the opening measure of the system this bar sits on (plan
-    // option C for spacing; ignored by size until per-system size exists).
+    // Where the staves of this bar's system stand is the render's own answer, on the bar's bounds.
     const openerNum = this.renderer.getSystemOpeningMeasureNumber(measureNumber)
     const openingMeasureId = openerNum !== undefined ? this.scoreModel.getMeasure(openerNum)?.id : undefined
     const sizes = staffList.map(s => resolveStaffSize(score, s.id, openingMeasureId))
-    const abovePx = staffList.map((s, i) =>
-      spacingAbovePx(resolveStaffSpacingAbove(score, s.id, openingMeasureId), sizes[i]))
-    const { topPx } = systemStaffTops(sizes, abovePx)
+    const topPx = b.staffTops ?? systemStaffTops(sizes, []).topPx
     // Top of staff 0 → bottom of the last staff. `b.measureY` is staff 0's real drawn top (it
     // already reflects staff 0's own space-above), so measure from `topPx[0]` rather than from the
     // system top; and the trailing inter-staff gap is not part of the bar, so the last staff

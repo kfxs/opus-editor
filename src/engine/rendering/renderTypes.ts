@@ -41,6 +41,9 @@ export interface MeasureBounds {
    *  populates it; `pixelToMeasure` falls back to the uniform `staffHeight·numStaves` when
    *  absent, which is wrong once staves are spaced apart — hence this real height. */
   systemHeight?: number
+  /** Each staff's top from its system's, as drawn (`StaffSpacingLayout.staffTopPx`): what spaced them is this
+   *  render's, words included (`layout/wordRoom`), so a reader asks here. */
+  staffTops?: readonly number[]
 }
 
 /**
@@ -171,6 +174,8 @@ export interface MeasurePlacement {
   ghostClefBeat?: Fraction
   /** The real height of the system this measure sits on (staff-spacing aware). */
   systemHeight: number
+  /** See `MeasureBounds.staffTops`. */
+  staffTops?: readonly number[]
   /**
    * **How big this staff is drawn**, as a ratio (1 = full size — docs/plans/staff-size-plan.md).
    *

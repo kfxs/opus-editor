@@ -126,7 +126,7 @@ app('⭐ Alt+L, then type: each box is centred under its own note, and nothing t
   const third = await boxOverHead(page, 2)
   await page.keyboard.type('ce')
   const typed = await boxOverHead(page, 2)
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-a.png` })
   await page.keyboard.press('Escape')
 
   expect([first.text, third.text, typed.text]).toEqual(['dea', '', 'ce'])
@@ -179,7 +179,7 @@ app('⭐ typing runs on past the bottom of the window: the score follows, and th
   await expect.poll(async () => (await boxOverHead(page, 0)).focused).toBe(true)
   const scrolledFrom = await page.evaluate(() => document.querySelector('.score-container')!.scrollTop)
   await page.keyboard.type('la '.repeat(44))
-  if (process.env.SHOT2) await page.screenshot({ path: process.env.SHOT2, fullPage: true })
+  if (process.env.SHOT2) await page.screenshot({ path: `${process.env.SHOT2}-b2.png`, fullPage: true })
   const last = await page.evaluate(() => {
     const el = document.querySelector('.text-edit-overlay') as HTMLElement
     const b = el.getBoundingClientRect()
@@ -212,7 +212,7 @@ app('⭐ a deleted note leaves its word on the rest; Alt+L there opens it, and e
   await page.keyboard.press('Delete')
   expect(await sung(page)).toEqual(['love'])
   const waitingAt = (await word())!
-  if (process.env.SHOT3) await page.screenshot({ path: process.env.SHOT3 })
+  if (process.env.SHOT3) await page.screenshot({ path: `${process.env.SHOT3}-c.png` })
 
   // Nothing is selected after a delete: click the rest, right above its word (the staff's 4th line).
   const rest = await page.evaluate(() => {
@@ -292,7 +292,7 @@ app('⭐⭐ a sinalefa and a second line, typed: one word with a tie under it; l
   const box = (await page.locator('.text-edit-overlay').boundingBox())!
   await page.keyboard.type('glo-ria')
   await page.keyboard.press('Escape')
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: 330, y: 330, width: 400, height: 150 } })
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-a2.png`, clip: { x: 330, y: 330, width: 400, height: 150 } })
   const drawn = await page.evaluate(() => {
     const runs = [...document.querySelectorAll<SVGTextElement>('.score-zoom-layer svg g.lyric text')].map(t => {
       const o = new DOMPoint(t.x.baseVal.getItem(0).value, t.y.baseVal.getItem(0).value).matrixTransform(t.getScreenCTM()!)
@@ -311,4 +311,45 @@ app('⭐⭐ a sinalefa and a second line, typed: one word with a tie under it; l
   expect(glo.y - mio.y).toBeCloseTo(3 * space, 0)
   expect(ria.y).toBeCloseTo(glo.y, 1)
   expect(Math.abs(box.y + box.height - glo.y), 'the box opened on line 2').toBeLessThan(10)
+})
+
+test('⭐ L5b: the staves and the systems move apart, and nothing touches what is below the words', async ({ score }) => {
+  const out = await score.evaluate(async () => {
+    const h = window.__h
+    h.engine.addStaffBelow(0)
+    for (let i = 0; i < 24; i++) h.engine.addMeasure()
+    const put = (octave: number, measure: number, s?: number) =>
+      h.engine.addNoteAtBeat({ step: 'C', octave, duration: 'w', measure, beat: h.frac(0, 1), staff: s })!.id
+    const low = put(3, 1)
+    const under = put(6, 1, 1)
+    const read = () => {
+      const tops = [...new Set(h.staves().map(s => Math.round(s.top)))].sort((a, b) => a - b)
+      const svg = document.querySelector('svg')!.getBoundingClientRect().top
+      const baselines = [...document.querySelectorAll<SVGTextElement>('g.lyric text')].map(t => {
+        const m = t.getCTM()!
+        return m.f + t.y.baseVal.getItem(0).value * m.d
+      })
+      return { tops, svg, baselines, rect: h.engine.getMeasureRect(1)!, pitches: h.noteheads().map(n => n.y) }
+    }
+    await h.render()
+    const plain = read()
+    h.engine.lyric.write(low, 1, 'glo', false)
+    h.engine.lyric.write(low, 2, 'plo', false)
+    await h.render()
+    const staves = read()
+    for (const line of [1, 2, 3] as const) h.engine.lyric.write(under, line, 'glo', false)
+    await h.render()
+    return { plain, staves, systems: read() }
+  })
+  const { plain, staves, systems } = out
+  const opened = (staves.tops[1] - staves.tops[0]) - (plain.tops[1] - plain.tops[0])
+  expect(opened).toBeGreaterThan(30)
+  expect(staves.rect.height - plain.rect.height, 'the bar\'s box grows with it').toBeCloseTo(opened, 0)
+  // The lower staff's C6 (two ledger lines up) keeps clear of the second line's letters.
+  const c6 = Math.min(...staves.pitches.filter(y => y > staves.tops[1] - 40 && y < staves.tops[1]))
+  expect(c6 - Math.max(...staves.baselines)).toBeGreaterThan(15)
+  // Three lines under the last staff: the next system goes down.
+  expect(systems.tops[2] - systems.tops[1]).toBeGreaterThan(staves.tops[2] - staves.tops[1] + 10)
+  expect(systems.tops[2] - Math.max(...systems.baselines)).toBeGreaterThan(30)
+  if (process.env.SHOT) await score.screenshot({ path: `${process.env.SHOT}-room.png`, fullPage: true })
 })
