@@ -327,8 +327,8 @@ export interface Score {
    */
   playback?: ScorePlayback
   /**
-   * What the user decided about how the music is LAID OUT — today, where a line ends. Appearance, not
-   * music. Absent = nothing decided. See {@link ScoreLayout} and docs/plans/line-break-plan.md.
+   * What the user decided about how the music is LAID OUT — where a line ends, whether bar numbers show.
+   * Appearance, not music. Absent = nothing decided. See {@link ScoreLayout}.
    */
   layout?: ScoreLayout
 }
@@ -342,8 +342,23 @@ export interface Score {
  * without settling the question docs/DESIGN-PRINCIPLES.md holds open.
  */
 export interface ScoreLayout {
-  /** The breaks the user made — at most one per bar, in no promised order. */
-  breaks: LineBreak[]
+  /** The breaks the user made — at most one per bar, in no promised order. Absent = none, never `[]`.
+   *  docs/plans/line-break-plan.md. */
+  breaks?: LineBreak[]
+  /** How the printed bar numbers show. Absent = they do not, never `[]`. docs/plans/measure-number-plan.md. */
+  barNumbers?: BarNumberStatement[]
+}
+
+/**
+ * "From here on, bar numbers show like this." Naming no bar, it holds from the BEGINNING — the only kind there
+ * is today. Ops in `engine/models/measureNumberOps`.
+ *
+ * ⭐ A list of these and not one value on the layout, because the display may one day change along the score:
+ * a later statement will name its bar by {@link Measure.id}.
+ */
+export interface BarNumberStatement {
+  /** `systems` = the first bar of each system, except the first system. */
+  show: 'systems'
 }
 
 /** "The line ends after this bar", by the user's hand. Ops in `engine/models/lineBreakOps`. */

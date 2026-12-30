@@ -66,6 +66,15 @@ describe('buildScoreMenu — the grouping signs', () => {
     expect(labels[labels.indexOf('Insert Bracket') + 1]).toBe('---')
   })
 
+  it('Bar Numbers ticks when they show and runs its own toggle', () => {
+    let on = false
+    const { items } = build({ barNumbers: { isOn: () => on, toggle: () => { on = !on } } })
+    const row = rowOf(items, 'Bar Numbers')
+    expect(row.checked?.()).toBe(false)
+    row.onSelect()
+    expect(row.checked?.()).toBe(true)
+  })
+
   it('⛔ no sub-bracket row — his call: console only', () => {
     const { items } = build()
     expect(items.filter(isLeaf).some(r => /sub/i.test(String(r.label ?? '')))).toBe(false)

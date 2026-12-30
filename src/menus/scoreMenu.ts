@@ -53,6 +53,8 @@ export interface ScoreMenuActions {
   /** `PaletteController.pressGroupSymbol('bracket')`. Always enabled, for {@link insertBrace}'s
    *  reason. */
   insertBracket?: MenuCommand
+  /** `engine.measureNumbers.toggle` — the printed bar numbers. Always enabled: it is about the whole score. */
+  barNumbers?: MenuToggle
   /** 🚧 Open the Title dialog. Always enabled — it edits the SCORE, not a selection. */
   addTitle?: MenuCommand
   /** 🚧 Open the Composer dialog. Always enabled, for {@link addTitle}'s reason. */
@@ -124,6 +126,14 @@ export function buildScoreMenu(actions: ScoreMenuActions): MenuBarTitle {
         label: 'Insert Bracket',
         disabled: () => off(actions.insertBracket),
         onSelect: () => actions.insertBracket?.run(),
+      },
+      { separator: true },
+      // The printed bar numbers — his ask, 2026-12-30, here *"until we find a real UI way of doing it"*.
+      {
+        label: 'Bar Numbers',
+        checked: () => actions.barNumbers?.isOn() === true,
+        disabled: () => off(actions.barNumbers),
+        onSelect: () => actions.barNumbers?.toggle(),
       },
       { separator: true },
       // 🚧 **THE SCORE'S OWN TEXT** — its title and its composer, each opening a one-box dialog

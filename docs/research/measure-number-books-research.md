@@ -94,6 +94,19 @@
 | **Stone p. 168** — boxed *25* | 21.5 px | box ≈ 2.6 × 2.5 sp, starting 0.37 sp left of the barline (centre **+0.9 sp** right of it) · gap to the top line **0.4 sp** |
 | **Stone p. 170** — *20*, left and right variants | 21.75 px | left: starts over the bracket and system barline · right: starts just past the clef · baseline **2.0–2.2 sp** above the top line · digit height **1.5 sp** |
 
+### ⚠️ Correction, 2026-12-30: a ratio on a SMALL staff is not a size
+
+His report on the first drawing (digits 1.65 sp): the numbers are too big. Gould p. 490 measured again (600 dpi,
+1 sp = 26.6 px): digits **1.69 sp**, baseline **2.42 sp**, white to the clef **0.53 sp**. The table above holds, but
+the staff on that plate is small: 1 sp = **1.13 mm** at the PDF's page size, against 1.75 mm for MuseScore's default.
+
+- **In absolute size her digits are ≈ 1.9 mm tall**, the figures of a text of roughly 8 pt. On a 1.75 mm space that is
+  **≈ 1.1 sp**. ⚠️ It assumes the PDF page is the book's true size (442 × 663 pt), which is unverified.
+- ⇒ A text that keeps its size while an example's staff is reduced reads too big in spaces. Before a ratio is taken
+  from a plate, note the plate's staff space in mm. Stone's 1.4–1.5 sp above needs the same check: **not done**.
+- 🚨 The plan also compared unlike things: a DIGIT height (Gould) against FONT sizes (the engines'). MuseScore's 8 pt
+  is 1.6 sp of font and about **1.13 sp of digit** (Edwin italic figures stand 0.706 of the em, read from the file).
+
 ## 7. Where the books disagree
 
 1. **Every system vs every 5th bar** — Gould (system; every 5/10 "should be avoided") vs Stone ("customary").

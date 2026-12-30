@@ -46,6 +46,7 @@ export type TextRole =
   | 'technique'
   | 'techniqueSymbol'
   | 'lyric'
+  | 'measureNumber'
 
 export interface TextRoleRow {
   /** Which document-level face sets it: the score's WORDS, or the MUSIC font. */
@@ -162,6 +163,13 @@ export const TEXT_ROLES: Record<TextRole, TextRoleRow> = {
    * own (p. 438: a small letter one space tall ⇒ 2.14 in Academico). docs/plans/lyrics-plan.md §3.
    */
   lyric: { face: 'words', style: 'regular', size: pt(16) },
+  /**
+   * The printed BAR NUMBER — **italic**, *"to differentiate bar numbers from roman-type page numbers"* (Gould p. 484).
+   * **1.61 sp** = MuseScore's 8 pt at its default space, whose figures stand ≈ 1.14 sp. ⚠️ It was 2.34, the RATIO of
+   * Gould's p. 490, and his eye found it too big: that plate's staff is small, and in absolute size her figures are
+   * about these. Provisional while more pages are measured. docs/research/measure-number-books-research.md §6.
+   */
+  measureNumber: { face: 'words', style: 'italic', size: 1.61 },
 }
 
 /** The roles whose size the table states outright — everything but an `'ofItsSign'` row. */

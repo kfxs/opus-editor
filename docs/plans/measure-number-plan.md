@@ -1,6 +1,6 @@
 # Measure numbers — the printed bar number (2026-09-28, revised 2026-12-30)
 
-**Status: a plan, nothing built.** §2, §3, §5 and §6 were rewritten on 2026-12-30 after his decisions: the
+**Status: S1 (the data) and S2 (the drawing and the menu) built and seen by him (2026-12-30); size and height are rows he may still change.** §2, §3, §5 and §6 were rewritten on 2026-12-30 after his decisions: the
 setting is SAVED, in `Score.layout`, and its switch is in the Score menu (it was session-only, in the dev toolbar).
 
 His ask: *"lets think now how to do measure numbers, we dont have it yet, we have it for linear view but this
@@ -93,19 +93,17 @@ entry, naming its bar by `measureId` (⛔ never by number, ⛔ never "system 2":
 |---|---|---|
 | **staff** | the TOP staff only (p. 484) | Stone: also above the strings / piano / accompaniment (Later) |
 | **horizontal** | the number's LEFT ink **flush with the staff's left end** — over the clef (p. 490, measured Δ −1 px) | MuseScore / Sibelius / Dorico: left at the initial barline (the same x here) · Verovio: centred on it · LilyPond: right edge AT the system's left edge, before the clef |
-| **vertical** | baseline **2.4 sp** above the top line (p. 490), and never less than **0.55 sp** of white above the ink below it (the clef's top, measured) | MuseScore 2.0 sp + 0.5 sp min · Stone 2.0–2.2 sp · Verovio 1.35 sp fixed · LilyPond 1.0 sp padding on the skyline |
-| **size** | digit height **1.65 sp** (p. 490), staff-scaled with the top staff | Stone 1.4–1.5 sp · MuseScore 8 pt FIXED ≈ 1.6 sp · LilyPond ≈ 1.75 sp · Verovio 1.8 sp em |
+| **vertical** | ⚠️ **now 1.83 sp**, 0.4 over the clef (2026-12-30, Finale's; MuseScore's 2.0 stood a little far to his eye, and her 2.4 goes with larger figures). Baseline **2.4 sp** above the top line (p. 490), and never less than **0.55 sp** of white above the ink below it (the clef's top, measured) | MuseScore 2.0 sp + 0.5 sp min · Stone 2.0–2.2 sp · Verovio 1.35 sp fixed · LilyPond 1.0 sp padding on the skyline |
+| **size** | ⚠️ **now ≈ 1.14 sp** (a 1.61 sp font, MuseScore's 8 pt): 1.65 was too big to his eye, and is a ratio on a small staff (books §6, correction); provisional until the editions are measured. Digit height **1.65 sp** (p. 490), staff-scaled with the top staff | Stone 1.4–1.5 sp · MuseScore 8 pt FIXED ≈ 1.6 sp · LilyPond ≈ 1.75 sp · Verovio 1.8 sp em |
 | **style** | **italic**, unframed (p. 484: *"italic to differentiate bar numbers from roman-type page numbers"*) | LilyPond upright · frames: Stone prefers a rectangle to a circle |
 | **face** | the WORDS face (`textFamily(style)`), as every text instruction | — |
 
 - ⚠️ A DIGIT height is not a font size: the font size is the one whose figures come to 1.65 sp in the words
   face — read from the face's metrics, ⛔ never guessed. The size in points is stated nowhere (books §3).
-- **Vertical is ink-aware** — `docs/how-it-works/above-staff-ladder.md` §4: ⛔ no third private vertical rule;
-  the number reads the ink band over its own short span (the clef, the system's first notes) the way the trill
-  does, and takes the higher of its baseline and that clearance. ⚠️ **Against a TEMPO mark at the same bar:**
-  Stone p. 169 puts the number ABOVE the tempo; Gould p. 520 reserves the place above tempi for rehearsal marks
-  and endings (an inference). Today tempo is a fixed outermost rung — the two will meet at a system that opens
-  with a tempo mark. ⏭️ His eye decides the order; ⛔ not a blocker.
+- **What it clears is the CLEF** (`rendering/marks/measureNumberMark`): the number stands over the signs that open the
+  line, and the marks above the music begin after them, so it needs no rung on the ladder. A TEMPO mark at the same
+  bar stands BESIDE it, so whether one goes above the other (Stone p. 169 / Gould p. 520) does not arise.
+  ⚠️ A number of four figures would reach over the first notes of a line with only a clef: not handled.
 - **It PRINTS** (engraving, not an affordance) and takes NO horizontal room — nothing is cast off differently.
 - The staff label (`staff-label-plan.md`) stands LEFT of the system; the number stands ABOVE the clef — they
   do not meet.
@@ -120,8 +118,8 @@ It edits the score, so it is undoable: the command goes in its own `engine/comma
 
 | Step | Scope | He sees |
 |---|---|---|
-| **S1** | The data (§2), the two questions (§1) with the pickup rule, save / load, undo. | nothing yet; tests only |
-| **S2** | The drawing at each system start (§4), the PDF, and the menu row (§5). | numbers on and off |
+| ✅ **S1** | The data (§2), the two questions (§1) with the pickup rule, save / load, undo. | nothing yet; tests only |
+| ✅ **S2** | The drawing at each system start (§4), the PDF, and the menu row (§5). | numbers on and off |
 
 ## 7. Later — ⛔ not a queue
 

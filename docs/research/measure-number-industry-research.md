@@ -113,6 +113,26 @@
 - Source defaults: Edwin **8.0 pt italic**, fixed size (`SpatiumDependent=false`); −2 sp above (+2 below),
   left at the barline, no frame. Text numbers like "3a" exist only as text; MEI export drops them.
 
+## 6b. ⭐ Measured on the programs' own pages (2026-12-30)
+
+After his report that our first number was too big. By script, in staff spaces; all above the top staff, unframed.
+Pictures and their URLs: `reference/bar-numbers/` (gitignored; `sources.md`, and `comparison.png` = all at one staff size).
+
+| picture | digit height | baseline above the top line | white to the clef | left ink vs the staff's end | style | default style? |
+|---|---|---|---|---|---|---|
+| **MuseScore 4** (three screenshots) | **1.09–1.18** | 2.0–2.07 | 0.61–0.65 | 0 | italic | matches its source |
+| MuseScore 2.0.2, *Elegy* | 1.10 | 2.44 | 0.72 | −0.4 to −0.7 | upright | UNKNOWN |
+| **Finale 2003** tutorial | **1.11–1.18** | 1.84 | 0.13–0.21 | +2.2 to +2.6, over the clef | upright | UNKNOWN |
+| Finale 2014.5, *Elegy* | 1.40–1.43 | 1.81–1.84 | 0.41 | −0.1 to −0.75 | italic | UNKNOWN |
+| **Dorico 1.1**, *Elegy* | **1.31** | 2.01 | 0.58 | −0.1 to +0.07 | italic | UNKNOWN |
+| **Sibelius 8** manual (two pages) | **1.49–1.54** | 2.5 | 0.56–0.63 | +0.05 to +0.2 | italic | UNKNOWN; Avid's own sample |
+| Sibelius 8.2, *Elegy* | 1.43–1.50 | 2.51 | 0.53 | +1.54 | italic | UNKNOWN |
+
+- *Elegy* is one piece engraved in ten programs (J. Rethorst, *Ten Music Notation Programs*, 2017).
+- **Finale's default file** (fixtures in the local `musxdom` clone): Times New Roman **10 pt italic**, 1.83 sp above the
+  staff. That fills §5's UNKNOWN; the digit it gives, ≈ 1.13 sp, assumes a Times digit of 0.68 em.
+- ⇒ Digits run **1.1 to 1.5 sp**; most stand 2.0–2.5 sp above the staff with ≈ 0.6 sp over the clef, flush left.
+
 ## 7. Staff labels (instrument names) — filling `staff-label-industry-research.md`'s UNKNOWNs
 
 - **MuseScore:** long and short names Edwin **10.0 pt, upright**, right-aligned, **scaled with the staff**

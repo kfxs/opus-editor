@@ -54,6 +54,7 @@ import { trillCommands } from './commands/trillCommands'
 import { tieCommands } from './commands/tieCommands'
 import { beamCommands } from './commands/beamCommands'
 import { breakCommands } from './commands/breakCommands'
+import { measureNumberCommands } from './commands/measureNumberCommands'
 import { glyphMarkCommands } from './commands/glyphMarkCommands'
 import { techniqueCommands } from './commands/techniqueCommands'
 import { lyricCommands } from './commands/lyricCommands'
@@ -2502,6 +2503,8 @@ export class MusicEngine {
   readonly silentBar = silentBarCommands(this.commandContext())
   /** ⭐ Where a line ends by hand — `engine/commands/breakCommands` (docs/plans/line-break-plan.md). */
   readonly breaks = breakCommands(this.commandContext())
+  /** ⭐ Whether the printed bar numbers show — `engine/commands/measureNumberCommands`. */
+  readonly measureNumbers = measureNumberCommands(this.commandContext())
 
   /** All phrasing slurs (live array; empty if none). */
   getSlurs(): Slur[] {

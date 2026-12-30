@@ -78,6 +78,7 @@ import { widthRowGenerations } from '@/engine/layout/widthRowGenerations'
 import { attachDynamicsToSlots, layoutCoLocatedDynamics, applyDynamicOffsets, registerDynamics, applyMixedDynamicRuns } from './marks/dynamics/DynamicsLayout'
 import { placeDynamicsOnLine, markInk } from './marks/dynamics/dynamicsLinePass'
 import { drawTempoMarks } from './marks/tempo/TempoLayout'
+import { renderMeasureNumbers } from './marks/measureNumberMark'
 import { placeTempoMarksOnLine } from './marks/tempo/tempoLinePass'
 import { drawGlyphMarks } from './marks/glyphMarks/glyphMarkLayout'
 import { placeGlyphMarksOnLine } from './marks/glyphMarks/glyphMarkLinePass'
@@ -3925,6 +3926,9 @@ export class ScoreRenderer {
     // technical instructions go furthest from a note), inside the tempo (LilyPond's `TextScript`, 450).
     // ⛔ Move this call and you change the order; there is no table (docs/plans/technique-text-plan.md).
     placeTechniquesOnLine(pass, placements, staffList.map(staff => staff.id))
+
+    // The printed bar numbers stand over the clef, clear of the ladder either side of this line.
+    renderMeasureNumbers(pass, score, placements)
 
     // ⭐⭐ …then the SUSTAIN PEDALS, and this position IS their rung — the LAST of the below-staff
     // families. A pedal line goes below the bottom staff and outside EVERYTHING (Dorico, *Positions

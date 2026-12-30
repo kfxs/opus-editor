@@ -1243,3 +1243,28 @@ everything else from snippets or openly hosted PDFs. ⚠️ The pass was stopped
 - ⭐ Routes that work: sibelius.com's old help forum (developer posts; thread numbers come from a web search) ·
   `forums.steinberg.net/t/<n>.json` (whole threads) · `pdk.finalelua.com` (what Finale stores).
 - ⛔ Dead or blocked: `vi-control.net` (403) · `rpmseattle.com/of_note` (now `ofnote.nycmusicservices.com`).
+
+## ⭐ `scores/` — PRINTED EDITIONS, to measure what engravers did (started 2026-12-30, his idea)
+
+Pages of professional printed scores, one folder per publisher: a contrast to Gould when a house-style number is
+refined. Gitignored like the rest. `scores/sources.md` = URL, publisher, year and plate of each page. ⚠️ Look for the staff
+space in mm before trusting a ratio: figures on a small staff read large.
+
+| on disk | Internet Archive id | asked for |
+|---|---|---|
+| Peters, Schubert Trios, pl. 7127, pp. 6, 8, 85 | `31761034950584` | bar numbers |
+| Breitkopf, Bach Cantata 53 (1933), pp. 1–2 | `31761048760375` | bar numbers |
+| Breitkopf, Bach alto arias, N.B. XXV.2, p. 3 | `ausgewahltearien03bach` | bar numbers |
+| Universal, Berg op. 3 · Schoenberg op. 22 · op. 30 (violin) | `31761052127990` · `vierliederfrge00scho` · `31761115825929` | bar numbers |
+| Eulenburg, Mozart K. 525 · Schubert Octet · Beethoven op. 18/4 | `31761034226761` · `octetop1660000schu` · `31761048759112` | bar numbers |
+| Hawkes, Bartók Quartet 3 (violin) | `31761041671496` | bar numbers: it has none |
+
+- ⭐ Route that works: `https://archive.org/download/<id>/page/n<leaf>.jpg` on unrestricted items.
+- ⛔ IMSLP: robots.txt disallows downloads; he can fetch by hand (Peters 1934 Bach, pl. 11167 and 11063, are the next to
+  check). Boosey's online perusal scores need a login.
+
+## BAR NUMBERS (2026-12-30) — `docs/research/measure-number-{books,engines,industry,editions}-research.md`
+
+| question | where | answer |
+|---|---|---|
+| Size, height and side of the number at a system's start | `bar-numbers/` (program pages, `sources.md`) · `scores/` · **Gould 484, 490** · **Stone 168–170** | Digits: programs 1.1–1.5 sp, unframed editions 1.4–1.8. Height 1.8–2.5 sp, flush left. Italic in Gould and most programs, in no edition measured |

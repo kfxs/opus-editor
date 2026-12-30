@@ -55,6 +55,7 @@ import { wireKeypadAccidentals } from './interactions/controllers/keypadAccident
 import { wireSelectionInspection } from './interactions/controllers/selectionInspectionSync'
 import { wireSoundSync } from './interactions/controllers/soundSync'
 import { wirePlayRepeatsSync } from './interactions/controllers/playRepeatsSync'
+import { measureNumbersShown } from '@/engine/models/measureNumberOps'
 import { isSelectedStaffSmall, toggleSelectedStaffSize } from './interactions/controllers/staffSizeToggle'
 import { exportScoreJson, exportScorePdfFile, importScoreJson, openExampleScore } from './interactions/io/scoreFileIo'
 import { renderCensus, buildSyntheticScore } from './dev/renderCensus' // P0 instrument — temporary
@@ -579,6 +580,10 @@ export function createEditorApp(host: HTMLElement): EditorApp {
     isOn: () => isSelectedStaffSmall(state, getEngine()),
     toggle: () => { if (toggleSelectedStaffSize(state, getEngine())) renderer.renderScore() },
     enabled: singleBox,
+  }
+  menuActions.barNumbers = {
+    isOn: () => { const e = getEngine(); return !!e && measureNumbersShown(e.getScore()) },
+    toggle: withEngine(e => { e.measureNumbers.toggle(); renderer.renderScore() }),
   }
   // 🚧 The SCORE'S OWN TEXT — Add Title / Add Composer, each opening the one-box dialog on what the
   // score currently says (the window is a dumb publisher and may not read it —

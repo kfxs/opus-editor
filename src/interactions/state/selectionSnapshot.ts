@@ -523,7 +523,7 @@ export function selectedElements(state: EditorState, engine: MusicEngine | null)
       break
 
     case 'lineBreak': {
-      const at = score.layout?.breaks.find(b => b.id === element.id)
+      const at = score.layout?.breaks?.find(b => b.id === element.id)
       out.push({
         kind: 'lineBreak',
         data: { afterMeasure: score.measures.find(m => m.id === at?.measureId)?.number },

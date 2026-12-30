@@ -87,7 +87,7 @@ function softened(before: Point, corner: Point, after: Point, by: number): Step[
 
 /** Draw every stored break whose bar is on the page, and register each one's box for the press. */
 export function renderLineBreakMarks(pass: RenderPass, score: Score, audience: RenderAudience): void {
-  if (audience === 'print' || !score.layout) return
+  if (audience === 'print' || !score.layout?.breaks) return
   const registry = pass.elementRegistry
   const barlines = registry.getByType('barline')
   for (const { id, measureId } of score.layout.breaks) {
