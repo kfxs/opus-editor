@@ -47,7 +47,7 @@ interface DrawnMember {
 
 /** The member's drawn position — null when the last render drew it nowhere, or drew it at a scale
  *  nobody measured (⛔ never guessed: `markStaffSpacePx`'s rule). */
-function drawnMember(ctx: KeysCtx, element: SelectedElement): DrawnMember | null {
+function drawnMember(ctx: Pick<KeysCtx, 'engine'>, element: SelectedElement): DrawnMember | null {
   if (!('id' in element)) return null
   const registry = ctx.engine.getElementRegistry()
   const kind = element.kind as ElementType
@@ -58,16 +58,26 @@ function drawnMember(ctx: KeysCtx, element: SelectedElement): DrawnMember | null
   return { key: `${element.kind}:${element.id}`, y: drawn.bbox.y + drawn.bbox.height / 2, spacePx }
 }
 
-/** `Ctrl+Shift+R`: every selected mark onto one line, the average of where they were drawn. */
-export function alignMarkRow(ctx: KeysCtx): boolean {
-  const group = markGroup(ctx)
-  if (!group) return false
+/** The selected marks a row can be made of, by key — or null when there are not two of them. */
+function rowMembers(ctx: Pick<KeysCtx, 'engine' | 'state'>): Map<string, DrawnMember> | null {
+  if (ctx.state.selectedElement) return null
   const drawn = new Map<string, DrawnMember>()
-  for (const item of group) {
+  for (const item of markGroup(ctx) ?? []) {
     const member = drawnMember(ctx, item as SelectedElement)
     if (member) drawn.set(member.key, member)
   }
-  if (drawn.size < 2) return false
+  return drawn.size < 2 ? null : drawn
+}
+
+/** Whether there is anything to align — what the menu's row is lit by (*Edit ▸ Align ▸ Row*). */
+export function canAlignMarkRow(state: KeysCtx['state'], engine: KeysCtx['engine'] | null): boolean {
+  return engine !== null && rowMembers({ state, engine }) !== null
+}
+
+/** `Ctrl+Shift+R`: every selected mark onto one line, the average of where they were drawn. */
+export function alignMarkRow(ctx: KeysCtx): boolean {
+  const drawn = rowMembers(ctx)
+  if (!drawn) return false
   let sum = 0
   for (const member of drawn.values()) sum += member.y
   const row = sum / drawn.size

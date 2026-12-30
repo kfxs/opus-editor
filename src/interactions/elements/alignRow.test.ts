@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { fracCreate as frac } from '@/utils/fraction'
 import { createEditorState, type EditorState } from '../state/EditorState'
 import { itemKey, type SelectionItem } from '../state/selection'
-import { alignMarkRow } from './alignRow'
+import { alignMarkRow, canAlignMarkRow } from './alignRow'
 import { selectedElementKeys } from './selectedKeys'
 import type { KeysCtx } from './keys'
 import { makeEngine } from '@/testing/makeEngine'
@@ -144,6 +144,20 @@ describe('Align in a Row', () => {
     expect(alignMarkRow(ctx)).toBe(false)
     select(...asHairpins([hairpins[0]]))
     expect(alignMarkRow(ctx)).toBe(false)
+  })
+
+  it('says there is a row to make only with two drawn marks and no note', () => {
+    drawn('hairpin', hairpins[0], 1, 200)
+    expect(canAlignMarkRow(state, engine), 'nothing selected').toBe(false)
+    select(...asHairpins([hairpins[0]]))
+    expect(canAlignMarkRow(state, engine), 'one').toBe(false)
+    select(...asHairpins(hairpins))
+    expect(canAlignMarkRow(state, engine), 'one of them not drawn').toBe(false)
+    drawn('hairpin', hairpins[1], 2, 220)
+    expect(canAlignMarkRow(state, engine)).toBe(true)
+    select(...asHairpins(hairpins), { kind: 'note', id: noteIds[0] })
+    expect(canAlignMarkRow(state, engine), 'with a note').toBe(false)
+    expect(canAlignMarkRow(state, null)).toBe(false)
   })
 
   it('⭐ the dispatch: `alignRow` reaches the group only with NO single element selected', () => {

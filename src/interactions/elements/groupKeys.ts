@@ -27,7 +27,7 @@ import type { KeysCtx } from './keys'
 
 /** The group's members that have a row to ask — or null when this selection is not a group of marks.
  *  Shared with `./alignRow`, the third verb over the group. */
-export function markGroup(ctx: KeysCtx): SelectionItem[] | null {
+export function markGroup(ctx: Pick<KeysCtx, 'state'>): SelectionItem[] | null {
   const items = [...ctx.state.selectedItems.values()]
   if (items.length < 2 || items.some(item => item.kind === 'note')) return null
   // `note` is excluded above; every other item kind is a row of the table.

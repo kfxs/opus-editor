@@ -72,6 +72,7 @@ import { graceConsole } from './dev/graceConsole'
 import { cueConsole } from './dev/cueConsole'
 import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
+import { canAlignMarkRow } from './interactions/elements/alignRow'
 import { createInvisibles } from './interactions/controllers/invisiblesMenu'
 import { toggleLineBreakAtSelection } from './interactions/stamps/lineBreakKey'
 import { editSelectedTechnique, techniqueActions } from './interactions/text/techniqueEntry'
@@ -517,6 +518,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   menuActions.copy = () => shortcuts.run('copySelection')
   menuActions.paste = () => shortcuts.run('pasteClipboard')
   menuActions.deleteSelection = () => shortcuts.run('deleteSelected')
+  menuActions.alignInRow = { run: () => shortcuts.run('alignInRow'), enabled: () => canAlignMarkRow(state, getEngine()) }
 
   // The View menu's toggles — the dev shell's `View:` palette, driving the SAME PaletteController
   // calls those buttons drive, so the two surfaces cannot disagree and the shell can go whenever it

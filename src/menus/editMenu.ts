@@ -1,4 +1,5 @@
 import type { MenuBarTitle } from './menuBar'
+import type { MenuCommand } from './menuCommands'
 
 /**
  * The **Edit** menu — the first menu-bar title that is REAL. Every row runs a command the editor
@@ -14,9 +15,8 @@ import type { MenuBarTitle } from './menuBar'
  *     while copying, and no key is bound to it. A row that quietly meant copy-then-delete would be a
  *     new feature wearing a menu row's clothes.
  *   • **Select All** — likewise unbound.
- *   • **Greyed-out rows** — `MenuItem` has no disabled state yet (deliberately; see its doc). Copy
- *     with nothing selected does nothing, exactly as Ctrl+C does. When the menu genuinely wants the
- *     grey, that is when `disabled` earns its place in the union.
+ *   • **Grey on the older rows** — Copy with nothing selected does nothing, exactly as Ctrl+C does. *Align ▸ Row* is grey
+ *     with nothing to align: his rule, 2026-12-30.
  */
 
 /**
@@ -35,13 +35,15 @@ export interface EditMenuActions {
   paste?: () => void
   /** Delete / Backspace — the `deleteSelected` action. */
   deleteSelection?: () => void
+  /** Ctrl+Shift+R — the `alignInRow` action; greyed unless two marks are selected. */
+  alignInRow?: MenuCommand
 }
 
 /**
  * Build the Edit menu.
  *
  * ⚠️ The `shortcut` strings are DISPLAY echoes of `ShortcutConfig` ('Ctrl+z', 'Ctrl+Shift+z',
- * 'Ctrl+c', 'Ctrl+v', 'Delete'); keep them in step, as every other menu that shows a key does.
+ * 'Ctrl+c', 'Ctrl+v', 'Delete', 'Ctrl+Shift+r'); keep them in step, as every other menu that shows a key does.
  */
 export function buildEditMenu(actions: EditMenuActions): MenuBarTitle {
   return {
@@ -54,6 +56,18 @@ export function buildEditMenu(actions: EditMenuActions): MenuBarTitle {
       { label: 'Paste', shortcut: 'Ctrl+V', onSelect: () => actions.paste?.() },
       { separator: true },
       { label: 'Delete', shortcut: 'Del', onSelect: () => actions.deleteSelection?.() },
+      { separator: true },
+      {
+        // Sibelius's *Appearance ▸ Align*, here because it acts on the selection (his yes, 2026-12-30). Its *Column* is
+        // not built (`interactions/elements/alignRow`).
+        label: 'Align',
+        items: [{
+          label: 'Row',
+          shortcut: 'Ctrl+Shift+R',
+          disabled: () => actions.alignInRow?.enabled?.() === false,
+          onSelect: () => actions.alignInRow?.run(),
+        }],
+      },
     ],
   }
 }
