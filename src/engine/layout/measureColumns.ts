@@ -665,6 +665,15 @@ export function clefResolverFor(
   }
 }
 
+/** ⭐ A minimum from one column to a later one, x to x in staff spaces — `to` null = this bar's barline. HARD
+ *  (`Column.spanRods`) unless it `yields`, where a `LineRoom` is soft. */
+export interface SpanRoom {
+  from: Fraction
+  to: Fraction | null
+  length: number
+  yields?: boolean
+}
+
 export function measureColumns(
   measure: Measure,
   clefFor: ClefResolver = () => 'treble',
@@ -672,6 +681,8 @@ export function measureColumns(
   keyFor: KeyResolver = () => C_MAJOR,
   /** ⭐ The SOFT requests of the lines drawn between this bar's noteheads (`./noteLineRoom`). */
   lineRoom: readonly LineRoom[] = [],
+  /** ⭐ The HARD minimums over a span (`./lyricRoom`). */
+  spanRoom: readonly SpanRoom[] = [],
 ): Column[] {
   const capacity = measureCapacityFrac(measure)
   const beats = new Map<string, Fraction>()
@@ -749,6 +760,12 @@ export function measureColumns(
   //   its own time covers, and the solve floors those gaps accordingly.
   const rods = fanSpanRods(measure, positions, sizeFor)
   const softRods = lineSoftRods(lineRoom, positions, inks)
+  const spanRods = positions.map((beat, i) => spanRoom
+    .filter(room => fracCompare(room.from, beat) === 0)
+    .map(({ to, length, yields }) => ({
+      span: (to === null ? positions.length - 1 : positions.findIndex(p => fracCompare(p, to) === 0)) - i, length, ...(yields && { yields }),
+    }))
+    .filter(({ span }) => span > 0))
 
   return positions.map((beat, i) => ({
     beat,
@@ -760,6 +777,7 @@ export function measureColumns(
     authored: 0,
     rod: rods[i] ?? 0,
     ...(softRods[i] && { softRods: softRods[i] }),
+    ...(spanRods[i].length > 0 && { spanRods: spanRods[i] }),
     // ⭐ C8 — a column of nothing but cue notes and rests closes up (Gould p. 569), by the armed row.
     ...(allCue.get(beatKey(beat)) && cueSpacingScale() !== 1 && { springScale: cueSpacingScale() }),
   }))

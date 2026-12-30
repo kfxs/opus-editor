@@ -1,4 +1,5 @@
 import type { Clef, KeySignature, TimeSignature } from '@/types/music'
+import type { SpanRoom } from './measureColumns'
 import { STAFF_SPACE_PX } from '@/engine/models/staffSize'
 import { engravingDefault } from '@/engine/fonts/fontMetrics'
 import { staveLineWidthPx } from '@/engine/engrave/staff/staffLines'
@@ -317,6 +318,9 @@ export interface StaffSpacingLayout {
  */
 export interface MeasureWidthInfo {
   measureNumber: number
+  /** ⭐ What this bar's sung words asked of its columns, on THIS line (`./lyricRoom`). Kept so the drawing spaces
+   *  with the very request the width was computed from. */
+  spanRoom?: readonly SpanRoom[]
   /** Everything the bar needs: the engraver's intrinsic width **plus** `userSpace`. This is what
    *  the break pass casts off on — a bar with 40px of authored space genuinely needs the room and
    *  may legitimately push the line to re-wrap. */

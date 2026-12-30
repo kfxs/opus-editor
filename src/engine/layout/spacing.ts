@@ -329,6 +329,15 @@ export interface Column {
    */
   softRods?: ReadonlyArray<{ span: number; length: number }>
   /**
+   * ⭐ **A HARD MINIMUM OVER A SPAN** — from this column's x to the `span`-th after it, at least `length` staff
+   * spaces, whatever squeezes. For ink that stands clear of the notes but not of its own kind: a sung word and
+   * the next word of its row (`layout/lyricRoom`). It raises the FLOORS it covers ({@link withSpanRods}).
+   * ⭐ One that `yields` is wanted but not needed (`layout/lyricEvenness`): it counts in the natural width, never
+   * in the minimum, and a squeezed bar gives it up before anything else ({@link yielding}).
+   * ⛔ Not {@link rod}: that is one gap's; this is the demand of the whole span, shared by the gaps in it.
+   */
+  spanRods?: ReadonlyArray<{ span: number; length: number; yields?: boolean }>
+  /**
    * ⭐ **A CLOSED-UP cue** (cue-size-plan C8): what the SPRING after this column is multiplied by — the armed
    * `layout/cueSize.cueSpacingScale` when every note and rest starting here is cue, absent (= 1) otherwise.
    * Only the elastic part: the ink floor is already the small ink's, and authored space is never squeezed.
@@ -352,12 +361,41 @@ interface Gap {
   spring: number
   /** What the elastic part may never compress below: the ink either side plus the pair's padding. */
   floor: number
+  /** A floor that YIELDS: kept while there is room for it ({@link yielding}). Absent = none. */
+  wanted?: number
   /** Reserved, never squeezed and never stretched. */
   rigid: number
 }
 
 function gapsBetween(columns: Column[], rule: SpacingRule): Gap[] {
-  return withSoftRods(columns, springGaps(columns, rule))
+  return withSpanRods(columns, withSoftRods(columns, springGaps(columns, rule)))
+}
+
+/**
+ * Raise the floors under each {@link Column.spanRods} request to where the span, solved ALONE at that length,
+ * would put its gaps. ⭐ So the extra room is shared by the notes in it exactly as a stretch would share it, and a
+ * bar already stretched that far is not touched: every gap is past its raised floor.
+ * Shortest spans first, so that a longer one counts the room they have already bought; the ones that yield
+ * last, over the finished hard ones.
+ */
+function withSpanRods(columns: Column[], gaps: Gap[]): Gap[] {
+  columns
+    .flatMap((column, i) => (column.spanRods ?? []).map(rod => ({ i, ...rod })))
+    .sort((a, b) => Number(!!a.yields) - Number(!!b.yields) || a.span - b.span)
+    .forEach(({ i, span, length, yields }) => {
+      const own = gaps.slice(i, i + span)
+      const covered = yields ? own.map(gap => ({ ...gap, floor: wantedFloor(gap) })) : own
+      if (covered.length === 0) return
+      if (covered.reduce((sum, gap) => sum + gap.rigid + gap.floor, 0) >= length) return
+      const lengths = solveGaps(covered, length)
+      const short = Math.max(0, length - lengths.reduce((sum, l) => sum + l, 0)) / covered.length
+      own.forEach((gap, k) => {
+        const floor = lengths[k] + short - gap.rigid
+        if (yields) gap.wanted = Math.max(wantedFloor(gap), floor)
+        else gap.floor = Math.max(gap.floor, floor)
+      })
+    })
+  return gaps
 }
 
 /**
@@ -399,7 +437,31 @@ function springGaps(columns: Column[], rule: SpacingRule): Gap[] {
 }
 
 /** What a gap comes to when nothing is asking it to give: the `max` at the heart of the model. */
-const naturalLength = (gap: Gap): number => gap.rigid + Math.max(gap.spring, gap.floor)
+const wantedFloor = (gap: Gap): number => Math.max(gap.floor, gap.wanted ?? 0)
+
+const naturalLength = (gap: Gap): number => gap.rigid + Math.max(gap.spring, wantedFloor(gap))
+
+/**
+ * The gaps with their WANTED floors turned into real ones, as far as `targetWidth` allows: whole when the bar has
+ * its natural width or more, none when it has less than it would want without them, and in between the largest
+ * share that fits. So a bar being narrowed closes them smoothly, before any note is squeezed.
+ */
+function yielding(gaps: Gap[], targetWidth: number): Gap[] {
+  if (gaps.every(gap => wantedFloor(gap) === gap.floor)) return gaps
+  const at = (share: number): Gap[] =>
+    gaps.map(gap => ({ ...gap, wanted: undefined, floor: gap.floor + share * (wantedFloor(gap) - gap.floor) }))
+  const fits = (share: number): boolean =>
+    at(share).reduce((sum, gap) => sum + naturalLength(gap), 0) <= targetWidth + 1e-9
+  if (fits(1)) return at(1)
+  if (!fits(0)) return at(0)
+  let [low, high] = [0, 1]
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2
+    if (fits(middle)) low = middle
+    else high = middle
+  }
+  return at(low)
+}
 
 /**
  * The width these columns ASK for, in staff spaces — first column to last, unjustified.
@@ -451,7 +513,7 @@ export function spaceColumns(
 ): number[] {
   if (columns.length === 0) return []
   const gaps = gapsBetween(columns, rule)
-  const lengths = solveGaps(gaps, targetWidth)
+  const lengths = solveGaps(yielding(gaps, targetWidth), targetWidth)
 
   const xs = [0]
   for (const length of lengths) xs.push(xs[xs.length - 1] + length)

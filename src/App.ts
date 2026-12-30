@@ -78,6 +78,7 @@ import { keypadSlotConsole } from './dev/keypadSlotConsole'
 import { spacingConsole } from './dev/spacingConsole'
 import { dumpSpacingCensus, spacingBars } from './dev/spacingCensus' // P0 instrument — temporary
 import { dumpBarlineCensus, barlineBoxes } from './dev/barlineCensus' // barline census — temporary
+import { lyricConsole } from './dev/lyricConsole'
 import { doubleBarlineConsole } from './dev/doubleBarlineConsole'
 import { setRenderProbe } from './engine/RenderProbe'
 import { createInkBoxOverlay } from './dev/inkBoxOverlay'
@@ -1023,6 +1024,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
     // split four ways (src/engine/layout/dotGap.ts). Armed row = what his 2026-08 report put on the
     // page, so building the table moved nothing.
     w.__dots = dotGapConsole(() => renderer.renderScore())
+    w.__lyrics = lyricConsole(() => renderer.renderScore())
     // ⚠️ EXPERIMENT, HIS (2026-09-14) — the ACCIDENTAL's gap, and the step that CLOSED the 0.10-vs-
     // 0.30 mismatch between what the model reserved and what the page drew (engine/layout/accidentalGap).
     w.__accidentals = accidentalGapConsole(() => renderer.renderScore())
@@ -1121,6 +1123,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
     dbg("[header] accidental gap: __header.rule('musescore'|'gouldDrawn'|'gould'|'lilypond'|'none') / .dump() / .reset()")
     dbg("[header] CLEF→METER gap: __header.clefMeter('stone'|'books'|'rossCompass'|'lilypond') / .dumpClefMeter() / .resetClefMeter()")
     dbg("[accidentals] accidental→notehead gap: __accidentals.gap('house'|'musescore'|'lilypond'|'ross') / .dump() / .reset()")
+    dbg("[lyrics] room between syllables: __lyrics.gap('gould'|'lilypond'|'musescore'|'verovio') / .even(1.2|1|'off') / .dump() / .reset()")
     dbg("[dots] augmentation-dot gaps: __dots.gap('house'|'gould'|'gouldDrawn'|'ross'|'lilypond'|'musescore'|'verovio'|'vexflow') / .dump() / .reset() — ⚠️ look at a DOUBLE dot · a REST's: __dots.restGap('gould'|'followNotes'|'lilypond'|'musescore'|'verovio'|'vexflow') / .restReset() · past a FLAG: __dots.flag('gould'|'ross'|'gerouLusk'|'lilypond'|'musescore'|'verovio'|'vexflow') / .flagReset() · two VOICES: __dots.voice('gould'|'verovio'|'vexflow') / .voiceReset() · a colliding CHORD: __dots.chord('gould'|'lilypond'|'musescore'|'verovio'|'vexflow') / .chordReset() · SIZE: __dots.size('gould'|'font'|'ross'|'gerouLusk') / .sizeReset() · a TIE: __dots.tie('gould'|'gerouLusk') / .tieReset()")
     dbg("[grace] grace-note size: __grace.size('house'|'dorico'|'gould'|'musescore'|'lilypond'|…|0.62) / .dump() / .reset() · no-flag slash: __grace.slash({ length, angle, crossBelowTip }) / .resetSlash() · beamed slash: __grace.beamSlash('bravura'|'musescore'|'lilypond'|'none') / .beamSlash({ glyphLeft, glyphDown }) / .resetBeamSlash()")
     dbg("[durations] long values: __durations.breveHead('round'|'square') / .longaHead('round'|'square') / .longaStem('right'|'normal') / .barRest('convention'|'whole'|'lilypond') / .reset()")

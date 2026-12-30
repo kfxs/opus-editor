@@ -13,6 +13,7 @@ import { clefMeterGapGeneration } from './clefMeterGap'
 import { barlineMeterGapGeneration } from './barlineMeterGap'
 import { doubleBarlineGapGeneration } from './doubleBarlineGap'
 import { dotGapGeneration } from './dotGap'
+import { lyricGapGeneration } from './lyricGap'
 import { restDotGapGeneration } from './restDotGap'
 import { dotFlagGeneration } from './dotFlag'
 import { dotVoiceGeneration } from './dotVoice'
@@ -84,6 +85,8 @@ export function widthRowGenerations(): number[] {
     // …and a music face's real OUTLINES arriving (`fonts/glyphOutline`, async) — ⚠️ NOT a width: here so the
     // render they ask for is not skipped as unchanged.
     glyphOutlineGeneration(),
+    // The least room between two sung syllables (`layout/lyricGap`): the words widen the bar.
+    lyricGapGeneration(),
     // The chosen MUSIC face — glyphs measured on the canvas are width inputs, and because the SHAPE
     // key embeds the fingerprint, this is also what re-engraves every bar in the new face.
     musicFontGeneration(),

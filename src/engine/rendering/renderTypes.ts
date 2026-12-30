@@ -5,7 +5,7 @@
  * any module the renderer also imports — `systemStart` was one).
  */
 import type { Measure, Clef, ClefChange, KeySignature, Fraction, TimeSignature } from '@/types/music'
-import type { LeadIn } from '@/engine/layout/measureColumns'
+import type { LeadIn, SpanRoom } from '@/engine/layout/measureColumns'
 import type { Column } from '@/engine/layout/spacing'
 import type { EngravedStave } from './engraved/EngravedStave'
 
@@ -100,6 +100,9 @@ export interface MeasurePlacement {
   system: {
     /** The measure's merged columns, barline last (`engine/layout/measureColumns.ts`). */
     columns: Column[]
+    /** What its words asked of those columns (`engine/layout/lyricRoom`) — the redraw key's: it can change with
+     *  the NEXT bar's first word. */
+    spanRoom?: readonly SpanRoom[]
     /** The measure's lead-in: `barline↔first ink` padding, and that ink's own left reach. */
     leadIn: LeadIn
     /**

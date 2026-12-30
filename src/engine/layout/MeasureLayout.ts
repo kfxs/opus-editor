@@ -9,8 +9,9 @@ import { LAYOUT_CONFIG, type MeasureWidthInfo, type ViewMode } from './layoutCon
 import { resolveSurface, SKETCH_CANVAS, type SurfaceMetrics } from '@/engine/layout/surface'
 import type { MeasureWidthCache } from './MeasureWidthCache'
 import { resolveStaffSize, STAFF_SPACE_PX } from '@/engine/models/staffSize'
-import { clefResolverFor, keyResolverFor, measureColumns, measureLeadIn, type StaffSizeResolver } from '@/engine/layout/measureColumns'
+import { clefResolverFor, keyResolverFor, measureColumns, measureLeadIn, type SpanRoom, type StaffSizeResolver } from '@/engine/layout/measureColumns'
 import { noteLineRoom, type LineRoom } from './noteLineRoom'
+import { lyricRoom, type WordRuler } from './lyricRoom'
 import { barlineSignExtent, ownEndSignKind, repeatStartRoom } from '@/engine/layout/barlineSign'
 import { cautionaryExtent, headerExtent, headerToNoteGap, inlineClefExtent } from '@/engine/layout/headerInk'
 import { cautionaryKeyAt, cautionaryKeyRoom } from '@/engine/layout/cautionaryKey'
@@ -81,6 +82,8 @@ function noteSpaceForMeasure(
   sizeFor: StaffSizeResolver,
   /** The SOFT requests of the lines between this bar's noteheads (`./noteLineRoom`). */
   lineRoom: readonly LineRoom[],
+  /** The HARD minimums over a span (`./lyricRoom`). */
+  spanRoom: readonly SpanRoom[],
 ): { natural: number; floor: number } {
   // TEMPORARY probe — the §9 question (see {@link RenderProbe.layoutSub}). ⭐ The bucket is called
   // `columns`, after what it times. It was called `format` while VexFlow's `Formatter` was in this
@@ -93,7 +96,7 @@ function noteSpaceForMeasure(
   //   room reserved is the room the signs take.
   const columns = measureColumns(
     measure, clefResolverFor(measure, clefsByStaff, firstStaffId), sizeFor,
-    keyResolverFor(measure, keysByStaff, firstStaffId), lineRoom,
+    keyResolverFor(measure, keysByStaff, firstStaffId), lineRoom, spanRoom,
   )
   // ⚠️ Staff spaces out, pixels in: the rule is written in the unit Gould's table is, and the
   // casting-off works in px.
@@ -161,6 +164,7 @@ function calculateMinimumMeasureWidth(
   isFirstInLine: boolean,
   clefsByStaff: Map<string | undefined, StaffClefs>,
   keysByStaff: Map<string | undefined, StaffKeys>,
+  spanRoom: readonly SpanRoom[],
 ): { total: number; noteSpace: number; overhead: number; spacingFloor: number } {
   const staffIds = staffIdsOf(score, clefsByStaff)
 
@@ -194,7 +198,7 @@ function calculateMinimumMeasureWidth(
   //   exceed the width it is a floor on and make the bar incompressible. (That is exactly what the
   //   old pair did the other way round — it counted SLOTS in both, so a two-voice bar's floor
   //   matched its slot-built width.)
-  const { natural: noteSpace, floor: spacingFloor } = noteSpaceForMeasure(measure, clefsByStaff, keysByStaff, staffIds[0], sizeFor, noteLineRoom(score, measure))
+  const { natural: noteSpace, floor: spacingFloor } = noteSpaceForMeasure(measure, clefsByStaff, keysByStaff, staffIds[0], sizeFor, noteLineRoom(score, measure), spanRoom)
 
   let widestOverhead = 0
   for (const staffId of staffIds) {
@@ -360,7 +364,7 @@ function isEmptyBar(measure: Measure): boolean {
   if ((measure.clefs ?? []).some(c => !fracIsZero(c.beat))) return false
   const perLane = new Map<string | undefined, number>()
   for (const slot of measure.slots) {
-    if (slot.type === 'chord') return false
+    if (slot.type === 'chord' || slot.lyrics) return false
     const seen = (perLane.get(slot.staffId) ?? 0) + 1
     if (seen > 1) return false // more than the one auto-filled rest: authored rhythm
     perLane.set(slot.staffId, seen)
@@ -401,9 +405,10 @@ function measureWidthParts(
   isFirstInLine: boolean,
   clefsByStaff: Map<string | undefined, StaffClefs>,
   keysByStaff: Map<string | undefined, StaffKeys>,
+  spanRoom: readonly SpanRoom[],
 ): { minWidth: number; userSpace: number; stretchSpace: number; noteSpace: number; overhead: number; stretchScalesShare: boolean; floorWidth: number; naturalWidth: number } {
   const empty = isEmptyBar(measure)
-  const parts = calculateMinimumMeasureWidth(score, measure, isFirstInLine, clefsByStaff, keysByStaff)
+  const parts = calculateMinimumMeasureWidth(score, measure, isFirstInLine, clefsByStaff, keysByStaff, spanRoom)
   const { total: intrinsic, noteSpace, overhead, spacingFloor } = parts
   const userSpace = measureUserSpacePx(score, measure.id)
   const stretch = measureStretch(score, measure.id)
@@ -645,6 +650,7 @@ function distributeLineWidths(
       // The squeeze, unchanged: `natural × room / total` is `n + (room − T)·n/T` written shorter.
       : naturalOf(m) * room / totalNatural,
   ]))
+  if (surplus < 0) liftToFloors(widths, m => Math.min(naturalOf(m), m.floorWidth ?? 0), room)
 
   // ── 2. The transfer: hand out the growth, then take it back from the others ───────────────────
   const growthOf = (m: MeasureWidthInfo) => (m.minWidth - (m.userSpace ?? 0)) - naturalOf(m)
@@ -699,6 +705,32 @@ function distributeLineWidths(
 
   for (const info of measureInfos) {
     info.finalWidth = widths.get(info)! + userOf(info)
+  }
+}
+
+/**
+ * ⭐ A squeezed line, bar by bar, never below its INK while another bar can still give: a bar that landed under
+ * its floor is put on it, and the others share what is left. A line whose floors alone do not fit keeps the
+ * plain squeeze. ⚠️ A bar full of WORDS stands on its floor already (`./lyricRoom`), so squeezing it by the
+ * same factor as its neighbours pushed its last note through the barline.
+ */
+function liftToFloors(
+  widths: Map<MeasureWidthInfo, number>, floorOf: (m: MeasureWidthInfo) => number, room: number,
+): void {
+  const bars = [...widths.keys()]
+  if (bars.reduce((sum, m) => sum + floorOf(m), 0) >= room) return
+  const lifted = new Set<MeasureWidthInfo>()
+  for (;;) {
+    const low = bars.filter(m => !lifted.has(m) && widths.get(m)! < floorOf(m) - 1e-9)
+    if (low.length === 0) return
+    for (const m of low) {
+      lifted.add(m)
+      widths.set(m, floorOf(m))
+    }
+    const free = bars.filter(m => !lifted.has(m))
+    const left = room - [...lifted].reduce((sum, m) => sum + widths.get(m)!, 0)
+    const total = free.reduce((sum, m) => sum + widths.get(m)!, 0)
+    for (const m of free) widths.set(m, widths.get(m)! * left / total)
   }
 }
 
@@ -963,12 +995,15 @@ function lineIsClaimingRoom(line: MeasureWidthInfo[], incoming: SqueezableWidth)
 function calculateLinearMeasureWidths(
   score: Score,
   clefsByStaff: Map<string | undefined, StaffClefs>,
+  ruler: WordRuler | undefined,
 ): Map<number, MeasureWidthInfo> {
   const keysByStaff = resolveKeysByStaff(score, clefsByStaff)
   const results = new Map<number, MeasureWidthInfo>()
+  const wordRoom = wordRoomFor(score, clefsByStaff, keysByStaff, ruler)
 
   score.measures.forEach((measure, index) => {
-    const { minWidth, userSpace, stretchSpace, noteSpace, overhead, stretchScalesShare, floorWidth, naturalWidth } = measureWidthParts(score, measure, index === 0, clefsByStaff, keysByStaff)
+    const spanRoom = wordRoom(measure, score.measures[index + 1])
+    const { minWidth, userSpace, stretchSpace, noteSpace, overhead, stretchScalesShare, floorWidth, naturalWidth } = measureWidthParts(score, measure, index === 0, clefsByStaff, keysByStaff, spanRoom)
 
     results.set(measure.number, {
       measureNumber: measure.number,
@@ -980,12 +1015,42 @@ function calculateLinearMeasureWidths(
       stretchScalesShare,
       floorWidth,
       naturalWidth,
+      ...(spanRoom.length > 0 && { spanRoom }),
       finalWidth: minWidth, // intrinsic width + authored space/stretch — nothing to justify to
       lineNumber: 0,
     })
   })
 
   return results
+}
+
+/**
+ * What a bar's words ask of its spacing (`./lyricRoom`), given the bar that stands beside it on its system —
+ * none when it ends one. Nothing at all without a ruler, or in a bar without words.
+ */
+function wordRoomFor(
+  score: Score,
+  clefsByStaff: Map<string | undefined, StaffClefs>,
+  keysByStaff: Map<string | undefined, StaffKeys>,
+  ruler: WordRuler | undefined,
+): (measure: Measure, beside: Measure | undefined) => SpanRoom[] {
+  if (!ruler) return () => []
+  const firstStaffId = staffIdsOf(score, clefsByStaff)[0]
+  const sizeFor: StaffSizeResolver = staffId => {
+    const id = staffId ?? firstStaffId
+    return id ? resolveStaffSize(score, id) : 1
+  }
+  const room = lyricRoom(score, ruler, sizeFor)
+  return (measure, beside) => {
+    if (!measure.slots.some(slot => slot.lyrics)) return []
+    return room(measure, beside && {
+      measure: beside,
+      lead: calculateMinimumMeasureWidth(score, beside, false, clefsByStaff, keysByStaff, []).overhead / STAFF_SPACE_PX,
+      columns: () => measureColumns(
+        beside, clefResolverFor(beside, clefsByStaff, firstStaffId), sizeFor, keyResolverFor(beside, keysByStaff, firstStaffId),
+      ),
+    })
+  }
 }
 
 /** Everything about the *view* that the casting-off depends on. The score and its clefs are the
@@ -1009,6 +1074,8 @@ interface MeasureWidthOptions {
    * always worked in.
    */
   surface?: SurfaceMetrics
+  /** ⭐ How wide a sung word is drawn — handed in, since `layout/` may not measure text. Absent: words ask nothing. */
+  ruler?: WordRuler
 }
 
 /**
@@ -1025,8 +1092,8 @@ export function calculateMeasureWidths(
   clefsByStaff: Map<string | undefined, StaffClefs>,
   options: MeasureWidthOptions = {},
 ): Map<number, MeasureWidthInfo> {
-  const { mode = 'wrapped', justifyLastLine = false, surface = resolveSurface(SKETCH_CANVAS) } = options
-  if (mode === 'linear') return calculateLinearMeasureWidths(score, clefsByStaff)
+  const { mode = 'wrapped', justifyLastLine = false, surface = resolveSurface(SKETCH_CANVAS), ruler } = options
+  if (mode === 'linear') return calculateLinearMeasureWidths(score, clefsByStaff, ruler)
   const keysByStaff = resolveKeysByStaff(score, clefsByStaff)
 
   const results = new Map<number, MeasureWidthInfo>()
@@ -1038,9 +1105,25 @@ export function calculateMeasureWidths(
   let currentLineNatural = 0
   let currentLineMeasures: MeasureWidthInfo[] = []
 
-  for (const measure of score.measures) {
+  // ⭐ The words' room is asked as if the next bar stood beside this one; when the line closes, its last bar is
+  //   asked again as the one at the margin. ⛔ The line is never re-wrapped for it (the cautionary clef's rule).
+  const wordRoom = wordRoomFor(score, clefsByStaff, keysByStaff, ruler)
+  const endLineAt = (measure: Measure): void => {
+    const last = currentLineMeasures[currentLineMeasures.length - 1]
+    const spanRoom = wordRoom(measure, undefined)
+    if (!last.spanRoom && spanRoom.length === 0) return
+    delete last.spanRoom
+    Object.assign(
+      last, measureWidthParts(score, measure, currentLineMeasures.length === 1, clefsByStaff, keysByStaff, spanRoom),
+      spanRoom.length > 0 && { spanRoom },
+    )
+    last.finalWidth = last.minWidth
+  }
+
+  for (const [index, measure] of score.measures.entries()) {
     const isFirstInLine = currentLineMeasures.length === 0
-    const { minWidth, userSpace, stretchSpace, noteSpace, overhead, stretchScalesShare, floorWidth, naturalWidth } = measureWidthParts(score, measure, isFirstInLine, clefsByStaff, keysByStaff)
+    const spanRoom = wordRoom(measure, score.measures[index + 1])
+    const { minWidth, userSpace, stretchSpace, noteSpace, overhead, stretchScalesShare, floorWidth, naturalWidth } = measureWidthParts(score, measure, isFirstInLine, clefsByStaff, keysByStaff, spanRoom)
 
     const incoming = { minWidth, naturalWidth, floorWidth, userSpace, stretchSpace }
     // **How many bars fit is decided GROWTH-BLIND** — on `naturalWidth`, what each bar would ask
@@ -1059,6 +1142,7 @@ export function calculateMeasureWidths(
     }
     if (!fits && currentLineMeasures.length > 0) {
       // Finalize current line
+      endLineAt(score.measures[index - 1])
       distributeLineWidths(currentLineMeasures, availableWidth)
       for (const info of currentLineMeasures) {
         results.set(info.measureNumber, info)
@@ -1071,7 +1155,7 @@ export function calculateMeasureWidths(
 
       // Recalculate width for new line (first-in-line gets a full clef, so a
       // clef change is absorbed into the line-start clef — no extra width)
-      const newParts = measureWidthParts(score, measure, true, clefsByStaff, keysByStaff)
+      const newParts = measureWidthParts(score, measure, true, clefsByStaff, keysByStaff, spanRoom)
 
       const info: MeasureWidthInfo = {
         measureNumber: measure.number,
@@ -1084,6 +1168,7 @@ export function calculateMeasureWidths(
         floorWidth: newParts.floorWidth,
         naturalWidth: newParts.naturalWidth,
         finalWidth: newParts.minWidth,
+        ...(spanRoom.length > 0 && { spanRoom }),
         lineNumber: currentLine,
       }
       currentLineMeasures.push(info)
@@ -1100,6 +1185,7 @@ export function calculateMeasureWidths(
         floorWidth,
         naturalWidth,
         finalWidth: minWidth,
+        ...(spanRoom.length > 0 && { spanRoom }),
         lineNumber: currentLine,
       }
       currentLineMeasures.push(info)

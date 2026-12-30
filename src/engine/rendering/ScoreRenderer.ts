@@ -85,6 +85,7 @@ import { drawTechniques } from './marks/technique/techniqueLayout'
 import { placeTechniquesOnLine } from './marks/technique/techniqueLinePass'
 import { drawLyrics } from './marks/lyrics/lyricLayout'
 import { placeLyricsOnRow } from './marks/lyrics/lyricRowPass'
+import { measureWord } from './marks/lyrics/lyricRuler'
 import {
   createStaveNotesFromSlots,
   restSupportingLedgerLine,
@@ -1334,7 +1335,8 @@ export class ScoreRenderer {
       const system = {
         // ⭐ Each staff's ink at its OWN size — the spine stays global (docs/plans/staff-size-plan.md §6a).
         //   The width path builds the same resolver, so the room reserved is the room asked for.
-        columns: measureColumns(measure, clefFor, sizeFor, keyFor, noteLineRoom(score, measure)),
+        columns: measureColumns(measure, clefFor, sizeFor, keyFor, noteLineRoom(score, measure), widthInfo.spanRoom),
+        spanRoom: widthInfo.spanRoom,
         leadIn,
         headerExtent: Math.max(0, ...headers.map(h => h.extent)),
         // ⭐ Decision D: the gap before the first note depends on what ENDS the header — 2½ after a
@@ -3438,6 +3440,7 @@ export class ScoreRenderer {
         // ⭐ The MUSIC's, not the page's: `availableWidth` is read twice in there — for the
         //   casting-off AND for the justification — and both are about the room the music has.
         surface: musicSurf,
+        ruler: measureWord,
       })
     if (!this.frozenLayout) this.layoutCache = { key: layoutKey, widths: measureWidths }
     renderProbe().endLayout()

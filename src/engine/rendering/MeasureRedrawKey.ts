@@ -5,6 +5,7 @@ import { crossStaffKey, type CrossStaffNeighbour } from './renderTypes'
 import { GRACE_SIDES, graceGroupOf } from '@/utils/graceNotes'
 import { bracketedListsOf } from '@/utils/bracketedGraces'
 import { noteLineRoom } from '@/engine/layout/noteLineRoom'
+import type { SpanRoom } from '@/engine/layout/measureColumns'
 
 /**
  * **The shape key** (docs/history/render-performance-plan.md §7a) — "does this measure still *look* the
@@ -110,6 +111,9 @@ interface ShapeKeyInputs {
    * what it leaves *inside* this bar's `<g>` does.
    */
   crossBarBeams?: string
+  /** ⚠️ What the sung words ask of this bar's spacing (`layout/lyricRoom`) — decided in part by the NEXT bar's
+   *  first word, and by whether that bar stands beside this one. */
+  system?: { spanRoom?: readonly SpanRoom[] }
 }
 
 /**
@@ -204,6 +208,7 @@ export function measureShapeKey(
     // …and what the lines between its noteheads ASK of its spacing (`layout/noteLineRoom`): stored on the
     //   SCORE, not the bar, so no field of `view` can say it — a glissando added moves this bar's notes.
     noteLineRoom(score, view),
+    input.system?.spanRoom ?? null,
 
     // ⚠️ THE GOVERNING CLEF, and it must be here even though it is NOT in the width key.
     //

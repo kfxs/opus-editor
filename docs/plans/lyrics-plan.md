@@ -1,6 +1,6 @@
 # Lyrics — words sung under the notes
 
-**Plan, 2026-12-30. L1 built the same day (his UI check owed); L2 next.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
+**Plan, 2026-12-30. L1 and L2 done the same day; L3 next.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
 Ross, Gerou & Lusk) · `lyrics-engines-research.md` (MuseScore, LilyPond, Verovio) ·
 `lyrics-industry-research.md` (Sibelius, Dorico, Finale, capella, FORTE) · `lyrics-our-code.md` (what our
 code has and lacks). Screenshots: `reference/sibelius/lyrics-screenshots/` (gitignored).
@@ -78,7 +78,8 @@ Every number is a changeable row, not a law. Gould wins where she speaks; `M` = 
 | One note | centred on the notehead (all four books) | |
 | Held or tied | left edge at the head's left edge (all four books) | 0 `M` |
 | Punctuation at the ends | left out of the centring (Sibelius, MuseScore; the books are silent) | |
-| Gap between words | | 0.5 sp `M`, her tightest |
+| Gap between words · between two syllables of one word, hyphen included | Presets: `layout/lyricGap`, `__lyrics.gap(…)`. Default Gould, his call 2026-12-30 after trying LilyPond's (syllables too close) | 0.5 sp · 1.0 sp `M` (*Watch-ing*, p. 440). ⚠️ L3: the `lilypond` row's 0.1 holds no hyphen |
+| Equal notes beside a pushed one | They open too (`layout/lyricEvenness`; Gould p. 440 "minimise distortion"; Sibelius 6 manual p. 611, by hand). In one voice, up to a rest or the barline; the first thing a tight line gives up. No engine does it | at most 1.2 × `M`; `__lyrics.even(…)` |
 | Hyphen | centred in the gap, half-way up a small letter (Gould p. 448) | 0.8 sp long, one per ≈ 6 sp `M` |
 | Hyphen at a system break | at the line's end AND at the new start ("clearest", Gould p. 448) | ⚠️ Sibelius's default is only the end |
 | Held line | on the baseline, from after the word to the right edge of the last head (Gould p. 447) | staff-line thickness, 0.3 sp after the word `M` |
@@ -143,7 +144,8 @@ The rung is the ORDER of the passes in `ScoreRenderer`: the lyric pass runs afte
 a level row on its rung, centred or left-aligned; an emptied box deletes. Words may still collide. *You can write a melody's text.*
 
 **L2 — the words make room.** §4: between words, across barlines, at the margins. *Long words no longer
-overlap.*
+overlap.* ✅ 2026-12-30. ⏭️ The look is "much better", not final: he fine-tunes it later, with the spacing of the
+house style as a whole (`__lyrics.gap(…)` / `.even(…)`), after the feature is built.
 
 **L3 — hyphens and held lines**, with system breaks. *It looks like a printed song.*
 
@@ -191,7 +193,7 @@ barline, hyphen and line ends, the box over its note while typing.
 ## 8. Open — his calls, one at a time
 
 - ✅ **(a)** The model and its replace/delete rule (§2): agreed 2026-12-30, to be checked by using L1.
-- **(b)** Before L2: may a bar squeezed BY HAND let words overlap, as a glissando's room allows? Default: no.
+- **(b)** May a bar squeezed BY HAND let words overlap, as a glissando's room allows? Built as the default: no.
 - **(c)** Before L3: the hyphen at the start of a new system: Gould's (yes) or Sibelius's (no)? Default: Gould.
 - **(d)** Before L5b: when staves need more room, does it happen by itself? Default: yes, and a hand-set
   distance is added on top.

@@ -163,8 +163,8 @@ or tie stays between notes and text (all plates). The cases where something shar
   apart.
 - **Not directly under a note**, where it looks like a tenuto line (Gould 448; Stone 301).
   ⚠️ Gould's own p. 448 plate (new system, *- - - a*) puts the first hyphen almost exactly under the first note.
-- **Minimum.** No number. Tightest drawn: 1.5 sp between the letters of *win-dow* (gap 0.3 + hyphen 0.8 + gap 0.4,
-  Gould 451); typical tight ≈ 2.1 sp (448).
+- **Minimum.** No number. Tightest drawn: **1.0 sp** between the letters of *Watch-ing* (Gould 440, both her good and
+  her tight plate, re-measured 2026-12-30 at 680 dpi); *win-dow* 1.5 (gap 0.3 + hyphen 0.8 + gap 0.4, Gould 451); typical tight ≈ 2.1 sp (448).
 - **Omitting.** *"It is acceptable to omit a hyphen between a two-syllable word to save space"* if it cannot be misread
   as one syllable; never in longer words (Gould 448). Stone 301 marks unhyphenated *cherry* "poor", *cher-ry*
   "preferred".
@@ -304,6 +304,8 @@ The **same sign has other uses** in Gould: *no breath here*, between two words o
 - **Ross 79**: *"The music is spaced to fit the words instead of the words fitting the music."* Short syllables usually do not matter. When casting off, long
   words take pre-eminence and measure counts are adjusted (60, PDF 72).
 - **G&L 131–**: proportional spacing with no mention of lyrics.
+- **How unequal equal notes may be** (Gould 440's sextuplet, head to head, MEASURED 2026-12-30): recommended plate 5.5–6.5 sp;
+  the one she rejects 4.75–6.6.
 - **Barline**: text may start before it (Gould 439). MEASURED: *strange* begins ≈ 1.3 sp left of the barline.
 - **Gap between words**: silent. MEASURED in Gould: ≈ 0.8–0.9 sp (*strange lands, scorching*, 439); ≈ 0.5–0.7 in the plate she calls too tight, but also
   0.5 once or twice in the one she recommends (440).
