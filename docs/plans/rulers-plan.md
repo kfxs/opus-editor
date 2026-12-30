@@ -1,6 +1,6 @@
 # Rulers — the distances of the page, shown on screen
 
-**Status: decided 2026-12-30, staff rulers BUILT and seen by him.** Pictures and their URLs: `reference/distance-rulers/` (gitignored, `sources.md`).
+**Status: decided 2026-12-30, staff rulers BUILT and seen by him; selection rulers BUILT and seen by him.** Pictures and their URLs: `reference/distance-rulers/` (gitignored, `sources.md`).
 
 His ask: *"some lines with arrows that measure distance, vertical distance between staves and other distances… useful
 for the user to visualize the measure (but is not part of the music or the data)"*.
@@ -24,7 +24,7 @@ for the user to visualize the measure (but is not part of the music or the data)
 | kind | shows | key (Windows) | ours |
 |---|---|---|---|
 | **Staff rulers** | between adjacent staves, and from staves to the page edges | `Ctrl+Alt+Shift+R` | **now** |
-| Selection rulers | the selected objects to their staff, vertically | none listed | later |
+| Selection rulers | the selected objects to their staff, vertically | none listed | **now** |
 | Object rulers | every attached object to its staff, vertically | `Alt+Shift+R` | later |
 
 - Unit: spaces, mm, inches or points, a preference.
@@ -97,11 +97,28 @@ layout marks' blue `#6352D1`, his choice for that family.
 The rulers stand at the LEFT of the system, in the free strip beside the music: 3 sp away, or in the strip's middle when
 it is narrower (the canvas). ⏭️ Sibelius 6 shows them at both sides: his call once he has seen one.
 
+## 4b. Selection rulers — what is measured
+
+- **Every selected MARK**: the clicked one, or all in a passage (`MARK_KINDS`: dynamic, hairpin, slur, trill, ottava, pedal,
+  tempo, symbol, technique, syllable). ⏭️ NOT notes, nor what belongs to a note (articulation, accidental, tie, beam).
+- **At the mark's beginning, from the staff's near line.** A **dynamic to its middle, a hairpin to its CLOSED POINT** (the
+  right end of a `>`): both stand on the dynamics line *Align in a row* uses, so marks on one line show one number. His two
+  reports: a `<` and a `>` in a row read 3.8 and 3.3 when measured to the nearest ink, and an arrow into the middle of an open
+  mouth points at nothing. The other marks to their ink nearest the staff.
+- ⚠️ Sibelius measures a text to its BASELINE; what it does with a hairpin is not seen in any picture.
+- A mark that reaches into the staff there has no distance, and no ruler.
+- Solid once moved up or down by hand, dashed where the layout put it.
+- **The look** is Sibelius's own product page (`sibelius-product-page-all-rulers.png`, 43 px a space): the ruler stands 1.85 sp
+  beside the mark, on its outer side, with gray dashes from the arrow's tip back to the mark; figures 0.95 sp tall, in the line
+  (ours beside it where the distance is too short). It measures *mf* to its BASELINE (4.63). A second ruler (4) belongs to a
+  mark cut off by the picture, 0.6 sp higher: where a hairpin's axis would be, but not seen.
+
 ## 5. How it is built
 
 - `engine/rendering/rulers/`: `staffRulers` MEASURES (pure: staves and sheets in, `Ruler`s out), `drawRuler` draws one,
   its numbers changeable rows (`RULER_STYLE`), and `RulerPass` feeds the first to the second.
-  Selection and object rulers would later supply more `Ruler`s to the same drawing.
+  `markRuler` measures one mark for `interactions/elements/selectionRulers`, which draws with the highlights: no render.
+  Object rulers would later be the same for every mark.
 - **Shown or not** joins the Invisibles' switch (`rendering/invisibles`), so *Hide all* covers it and print never draws it.
 - Not selectable, not hit-tested: a press goes through to the music.
 - ⚠️ Bars out of view are not drawn, but their staff geometry is known. Rulers are per SYSTEM, so they cost little.
@@ -110,10 +127,12 @@ it is narrower (the canvas). ⏭️ Sibelius 6 shows them at both sides: his cal
 
 1. **Off at first**, and remembered by the browser like the Invisibles: his, confirmed.
 2. **Its own menu**, *View ▸ Rulers*, as Sibelius: room for three.
-3. **The key**: Sibelius's `Ctrl+Alt+Shift+R`.
+3. **The key**: `Alt+Shift+R`, his. Sibelius's `Ctrl+Alt+Shift+R` is Linux Mint's screen recorder, which takes the press before the
+   browser. In Sibelius `Alt+Shift+R` is the object rulers': ours will have no key.
 
 ## 7. Steps
 
 1. The measuring, pure, with its tests.
 2. The drawing and the menu row; his check on screen.
-3. Later, each on his word: selection rulers, object rulers, the unit.
+3. Selection rulers (built).
+4. Later, each on his word: object rulers, the unit.

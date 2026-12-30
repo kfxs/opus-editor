@@ -40,6 +40,8 @@ export interface ViewMenuActions {
   hideAllInvisibles?: MenuToggle
   /** The distances between staves (docs/plans/rulers-plan.md). */
   showStaffRulers?: MenuToggle
+  /** …and from each selected mark to its staff. */
+  showSelectionRulers?: MenuToggle
 }
 
 /** Read a toggle that may not be wired yet. */
@@ -52,7 +54,7 @@ const toggleRow = (label: string, of: () => MenuToggle | undefined, shortcut?: s
 /**
  * Build the View menu.
  *
- * ⚠️ `Ctrl+Shift+L`, `Alt+Shift+H` and `Ctrl+Alt+Shift+R` are DISPLAY echoes of `ShortcutConfig`'s keys;
+ * ⚠️ `Ctrl+Shift+L`, `Alt+Shift+H` and `Alt+Shift+R` are DISPLAY echoes of `ShortcutConfig`'s keys;
  * keep them in step. The other rows have no key, and so print none.
  */
 export function buildViewMenu(actions: ViewMenuActions): MenuBarTitle {
@@ -89,7 +91,10 @@ export function buildViewMenu(actions: ViewMenuActions): MenuBarTitle {
       },
       {
         label: 'Rulers',
-        items: [toggleRow('Staff rulers', () => actions.showStaffRulers, 'Ctrl+Alt+Shift+R')],
+        items: [
+          toggleRow('Staff rulers', () => actions.showStaffRulers, 'Alt+Shift+R'),
+          toggleRow('Selection rulers', () => actions.showSelectionRulers),
+        ],
       },
     ],
   }

@@ -1,6 +1,6 @@
 /**
  * **ONE RULER'S INK** — a thin line with a filled arrowhead at each end and its length in the middle, in staff spaces
- * (docs/plans/rulers-plan.md §4). What it measures is the caller's: `./staffRulers` today.
+ * (docs/plans/rulers-plan.md §4). What it measures is the caller's: `./staffRulers`, `./markRuler`.
  *
  * ⛔ Not music: it never prints, takes no room, and no press lands on it.
  */
@@ -22,9 +22,13 @@ export const RULER_STYLE = {
   arrow: { length: 0.65, width: 0.44 },
   /** How far left of the music the rulers stand, where the page has the room. */
   away: 3,
+  /** …and how far from a mark its own stands (1.85 on Sibelius's product page). */
+  awayFromMark: 1.85,
   number: {
     /** The em, and the height of its figures as a share of it. */
     size: 1.6, digits: 0.7,
+    /** The em of a mark's: figures 0.95 tall, off Sibelius's product page. */
+    ofMark: 1.35,
     /** …and never more than this share of the strip it stands in, so a narrow margin gets a smaller number. */
     ofStrip: 0.6,
     /** The most of the strip's width a number may take. */
@@ -57,20 +61,25 @@ export function drawRuler(ctx: DrawContext, ruler: Ruler): void {
   ctx.setStrokeStyle(witness.color)
   ctx.setLineDash([px(witness.dash), px(witness.dash)])
   for (const edge of ruler.witness ?? []) {
-    stroke(ctx, point(edge.at, edge.to - px(witness.gap)), point(edge.at, at - px(arrow.width)))
+    const inward = Math.sign(edge.to - at)
+    stroke(ctx, point(edge.at, edge.to - inward * px(witness.gap)), point(edge.at, at - inward * px(arrow.width)))
   }
 
   const text = rulerLabel(ruler)
   const room = ruler.strip?.width ?? Infinity
   const fontAt = (size: number) => ({ family: textFamily('regular'), sizePt: size * 0.75 })
-  const usual = Math.min(px(number.size), room * number.ofStrip)
+  const usual = Math.min(px(ruler.ofMark ? number.ofMark : number.size), room * number.ofStrip)
   const usualWidth = measureTextRun('Ruler.number', text, fontAt(usual)).width
   // A long number (12.5) in a narrow strip is set smaller still, ⛔ never over the music.
   const fit = usualWidth > 0 ? Math.min(1, room * number.widest / usualWidth) : 1
   const [size, width, font] = [usual * fit, usualWidth * fit, fontAt(usual * fit)]
   const digits = size * number.digits
   const middle = (from + to) / 2
-  const half = (upright ? digits : width) / 2 + px(number.gap)
+  const inLine = (upright ? digits : width) / 2 + px(number.gap)
+  const beside = ruler.ofMark === true && middle - inLine < from + px(arrow.length)
+  const half = beside ? 0 : inLine
+  // Beside, it stands on the side away from the mark.
+  const outward = at > (ruler.witness?.[0]?.to ?? at) ? 1 : -1
 
   ctx.setLineWidth(px(thickness))
   ctx.setStrokeStyle(color)
@@ -94,7 +103,7 @@ export function drawRuler(ctx: DrawContext, ruler: Ruler): void {
     }
   }
 
-  const centre = point(middle, at)
+  const centre = point(middle, beside ? at + outward * (px(arrow.width / 2 + number.gap) + width / 2) : at)
   drawTextRun(ctx, 'Ruler.number', text, centre[0] - width / 2, centre[1] + digits / 2, font)
 
   ctx.restore()

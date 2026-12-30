@@ -5,8 +5,8 @@ import {
   DEFAULT_INVISIBLES, flipHideAll, flipInvisible, readInvisibles, shownInvisibles, writeInvisibles,
 } from './invisibles'
 
-const AT_FIRST = { layoutMarks: true, hiddenObjects: true, attachmentLines: true, staffRulers: false }
-const NONE = { layoutMarks: false, hiddenObjects: false, attachmentLines: false, staffRulers: false }
+const AT_FIRST = { layoutMarks: true, hiddenObjects: true, attachmentLines: true, staffRulers: false, selectionRulers: false }
+const NONE = { layoutMarks: false, hiddenObjects: false, attachmentLines: false, staffRulers: false, selectionRulers: false }
 
 describe('the choice', () => {
   it('Hide all hides everything, and again brings back the rows as they were', () => {

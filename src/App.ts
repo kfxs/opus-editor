@@ -538,6 +538,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   menuActions.showAttachmentLines = invisibles.row('attachmentLines')
   menuActions.hideAllInvisibles = invisibles.hideAll
   menuActions.showStaffRulers = invisibles.row('staffRulers')
+  menuActions.showSelectionRulers = invisibles.row('selectionRulers')
   shortcuts.register({ toggleStaffRulers: invisibles.row('staffRulers').toggle })
   menuActions.useLayout = {
     isOn: () => state.useLayout,

@@ -19,6 +19,8 @@ export interface Ruler {
   witness?: { at: number; to: number }[]
   /** The free strip an upright ruler stands in, from the sheet's edge to the music: its number must live there. */
   strip?: { width: number }
+  /** A mark's own: a smaller number, which stands beside the line where the distance is too short to hold it. */
+  ofMark?: boolean
 }
 
 /** The first bar's staff of one system, as drawn. */

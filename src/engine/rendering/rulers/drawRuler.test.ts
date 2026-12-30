@@ -28,4 +28,7 @@ describe('drawRuler', () => {
     expect(kinds(ruler({ to: 125 })).length).toBe(3)
     expect(kinds(ruler({ to: 108 }))).toEqual(['text'])
   })
+  it('keeps its line and heads in a short distance when the number stands beside it', () => {
+    expect(kinds(ruler({ to: 120, ofMark: true })).length).toBe(5)
+  })
 })

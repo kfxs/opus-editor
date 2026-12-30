@@ -36,7 +36,7 @@ export function scoreRendererStub() {
     ScoreRenderer: class {
       initialize = vi.fn(); renderScore = vi.fn(); getElementRegistry = vi.fn(() => registry)
       getMeasureBounds = vi.fn(() => undefined); setSuppressedTextId = vi.fn()
-      getInvisibles = vi.fn(() => ({ layoutMarks: true, hiddenObjects: true, attachmentLines: true, staffRulers: false }))
+      getInvisibles = vi.fn(() => ({ layoutMarks: true, hiddenObjects: true, attachmentLines: true, staffRulers: false, selectionRulers: false }))
     },
   }
 }

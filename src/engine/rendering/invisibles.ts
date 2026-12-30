@@ -20,11 +20,15 @@ export type InvisibleKind =
   | 'attachmentLines'
   /** The distances between staves (`./rulers`). Its row is in *View ▸ Rulers*, but it is one of these. */
   | 'staffRulers'
+  /** The distance from each selected mark to its staff — the HIGHLIGHT layer's too (`interactions/elements/selectionRulers`). */
+  | 'selectionRulers'
 
 export type Invisibles = Readonly<Record<InvisibleKind, boolean>>
 
 /** The default: everything shows, except the rulers — a tool to take up, ⛔ not something of the score's he would miss. */
-export const INVISIBLES_AT_FIRST: Invisibles = { layoutMarks: true, hiddenObjects: true, attachmentLines: true, staffRulers: false }
+export const INVISIBLES_AT_FIRST: Invisibles = {
+  layoutMarks: true, hiddenObjects: true, attachmentLines: true, staffRulers: false, selectionRulers: false,
+}
 
 export const INVISIBLE_KINDS = Object.keys(INVISIBLES_AT_FIRST) as InvisibleKind[]
 
