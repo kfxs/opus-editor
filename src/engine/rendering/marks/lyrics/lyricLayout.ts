@@ -25,6 +25,13 @@ export const LYRIC_ORIGIN_LINE = 4
 /** On a syllable's group: the move right, in px, that centres its letters on the head. */
 export const CENTRE_ATTR = 'data-lyric-centre'
 
+/** From a head's left edge to where a syllable's text begins when its letters are centred on that head, px. */
+export function centreShift(glyphWidth: number, text: string): number {
+  const { before, core } = sungCore(text)
+  const width = (part: string): number => measureTextRun('lyricLayout.text', keepSpaces(part), lyricFont()).width
+  return glyphWidth / 2 - width(before) - width(core) / 2
+}
+
 /** Draw every syllable of this lane, each in a group carrying its id. The one being typed in is left out. */
 export function drawLyrics(
   pass: RenderPass, stave: EngravedStave, slots: readonly ChordRest[], notes: readonly EngravedNote[],
@@ -37,9 +44,7 @@ export function drawLyrics(
     for (const lyric of (slot as Chord).lyrics!) {
       if (!isSyllable(lyric) || lyric.id === pass.suppressedTextId) continue
       const font = lyricFont()
-      const { before, core } = sungCore(lyric.text)
-      const width = (text: string): number => measureTextRun('lyricLayout.text', keepSpaces(text), font).width
-      const centre = ruler.glyphWidth / 2 - width(before) - width(core) / 2
+      const centre = centreShift(ruler.glyphWidth, lyric.text)
       const group = ctx.openGroup('lyric', lyric.id) as SVGGElement | undefined
       try {
         group?.setAttribute?.(CENTRE_ATTR, String(centre))

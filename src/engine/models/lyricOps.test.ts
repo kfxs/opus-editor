@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { ScoreModel } from './ScoreModel'
-import { lyricHost, mergeLyrics, nextSungNote, removeLyric, setHeld, setSyllable, sustainedSyllables } from './lyricOps'
+import { lyricHost, mergeLyrics, nextSungNote, removeLyric, setHeld, setSyllable } from './lyricOps'
 import { fracCreate as frac } from '@/utils/fraction'
 import type { Chord, Lyric, PitchStep } from '@/types/music'
 
@@ -91,24 +91,18 @@ it('mergeLyrics — mine stay, theirs fill the lines I have nothing on', () => {
   expect(mergeLyrics(undefined, undefined)).toBeUndefined()
 })
 
-describe('sustainedSyllables — which stand LEFT-aligned', () => {
-  const ids = (s: ReturnType<typeof bar>) => [...sustainedSyllables(s.score)]
-  const idAt = (s: ReturnType<typeof bar>, i: number) => (at(s, i)![0] as { id: string }).id
-
-  it('⭐ one held on, across a rest too; ⛔ not one sung on its own note', () => {
-    const s = bar(['C', null, 'E', 'F'])
-    setSyllable(s.score, s.ids[0], 1, 'ah', false)
-    setHeld(s.score, s.ids[2], 1)
-    setSyllable(s.score, s.ids[3], 1, 'men', false)
-    expect(ids(s)).toEqual([idAt(s, 0)])
-  })
-
-  it('⭐ one whose note is TIED on — unless the tied note has a syllable of its own', () => {
-    const s = bar(['C', 'C'])
-    ;(lyricHost(s.score, s.ids[1]) as Chord).notes[0].tiedFrom = s.ids[0]
-    setSyllable(s.score, s.ids[0], 1, 'ah', false)
-    expect(ids(s)).toEqual([idAt(s, 0)])
-    setSyllable(s.score, s.ids[1], 1, 'oh', false)
-    expect(ids(s)).toEqual([])
+describe('setHeld — the key says what the held word is', () => {
+  it('⭐ `space` after `que-` makes it a whole word, `-` makes it go on again; ⛔ not the word before it', () => {
+    const s = bar(['C', 'D', 'E', 'F'])
+    setSyllable(s.score, s.ids[0], 1, 'a', true)
+    setSyllable(s.score, s.ids[1], 1, 'que', true)
+    const goesOn = (i: number) => !!(at(s, i)![0] as { continues?: true }).continues
+    expect(setHeld(s.score, s.ids[2], 1, false)).toBe(true)
+    expect([goesOn(0), goesOn(1)]).toEqual([true, false])
+    expect(setHeld(s.score, s.ids[3], 1, true), 'over the marks between').toBe(true)
+    expect(goesOn(1)).toBe(true)
+    expect(setHeld(s.score, s.ids[2], 1, false), 'on a note already held').toBe(true)
+    expect(goesOn(1)).toBe(false)
+    expect(setHeld(s.score, s.ids[2], 1, false), 'nothing left to say').toBe(false)
   })
 })

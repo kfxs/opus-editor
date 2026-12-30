@@ -80,7 +80,7 @@
 | verse pitch (baseline to baseline) | **≈ 3 sp** (2.5–3.3) | Gould 434 = 2.5, 451 = 3.0, 450 = 3.3 MEASURED; Ross budgets 2 sp per line |
 | melisma syllable | left edge = left edge of the notehead (not of its accidental), offset 0 | all four; Gould 439, 447 MEASURED 0.0 |
 | extender | on the baseline, staff-line thickness, from ≈ 0.25–0.35 sp after the word to the last head's right edge | Gould 447 READ + MEASURED |
-| hyphen | ≈ 0.8 sp long, ≈ 0.10 sp thick, mid x-height | Gould 448 READ (height) + MEASURED |
+| hyphen | ≈ 0.7 sp long (§3, 33 measured), ≥ 0.2 of air each side, ≈ 0.10 sp thick, mid x-height | Gould 448 READ (height) + MEASURED |
 | hyphen repeat interval | ≈ 5–6 sp; one hyphen up to a gap of ≈ 8.5 sp, two at ≈ 12.3 | Gould 439, 448, 449 MEASURED |
 | elision sign | small tie under the baseline, ≈ 1.5 sp wide, ≈ 0.55 deep | Gould 446 MEASURED |
 | gap between words, tightest drawn | ≈ 0.5 sp; comfortable ≈ 0.8–0.9 | Gould 440, 439 MEASURED |
@@ -157,11 +157,18 @@ or tie stays between notes and text (all plates). The cases where something shar
 - **What and where.** *"a short line centred between two syllables"*, at mid height of a lower-case letter, not at the
   baseline (Gould 448). *"Center the hyphen (not a dash or extender line)"* (G&L 87).
   MEASURED (Gould 439, 448, 449, 468): 0.8 sp × 0.10 sp; 0.6 in the tightest plate (440).
+  ⭐ **Re-measured 2026-12-30, 33 hyphens on printed 435–451 (480 dpi, automatic, each looked at):** length 0.61–0.79,
+  mostly **0.7**. AIR between hyphen and letter: least 0.14–0.23, usual 0.25–0.75. Whole gap, letter to letter: tightest
+  1.07–1.26 (*Watch-ing*, *mi-stress*, *in-de-scrib-a-ble*), then 1.4–1.8 (*Glo-ri*, *me-lan-cho-ly*, *Chan-tez*), 2–3 with room.
 - **How many.** Regular intervals between widely spaced syllables (Gould 448). Stone 301: sparingly, well spaced.
   G&L 87: more than one only if extremely long.
   MEASURED (Gould): gap 6.8 and 8.5 sp → 1 hyphen; ≈ 12.3–12.5 → 2, 5.0 apart; *Be-hold-ing* → 4 and 6 hyphens, 5.3–6.3
   apart.
+- ⭐ **The count follows the distance, not the notes** (Gould 449, READ + MEASURED at 480 dpi, 2026-12-30): *Be-* 4 notes, 4
+  hyphens; *hold-* 7 notes, 6; *re-* 4 notes, 2.
 - **Not directly under a note**, where it looks like a tenuto line (Gould 448; Stone 301).
+  MEASURED (Gould 449, ink to ink from the nearest head): 0.1 sp at the least, then 0.6, mostly 1.4–2.7; the intervals of
+  one row vary with it, 5.3–6.1.
   ⚠️ Gould's own p. 448 plate (new system, *- - - a*) puts the first hyphen almost exactly under the first note.
 - **Minimum.** No number. Tightest drawn: **1.0 sp** between the letters of *Watch-ing* (Gould 440, both her good and
   her tight plate, re-measured 2026-12-30 at 680 dpi); *win-dow* 1.5 (gap 0.3 + hyphen 0.8 + gap 0.4, Gould 451); typical tight ≈ 2.1 sp (448).

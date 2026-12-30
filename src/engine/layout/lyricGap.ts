@@ -25,7 +25,9 @@ export interface LyricGapRule {
 }
 
 export const LYRIC_GAP_RULES = {
-  gould: { word: 0.5, hyphen: 1.0, even: 1.2, source: 'Gould p. 440, her plates MEASURED at 680 dpi: "Watch-ing" 1.0; tightest words ≈ 0.5; six equal notes 1.19 apart at most' },
+  /** `hyphen`: 33 of her hyphens MEASURED — 1.1 at the tightest, mostly 1.2–1.8. 1.4 = the hyphen with half its length
+   *  clear either side, about where HE set *com-ba* by hand (2026-12-30: "so there is air"). */
+  gould: { word: 0.5, hyphen: 1.4, even: 1.2, source: 'Gould pp. 435–451, her plates MEASURED: inside a word 1.1 at the tightest, mostly 1.2–1.8; tightest words ≈ 0.5; six equal notes 1.19 apart at most (p. 440)' },
   /** ⚠️ 0.1 cannot hold a hyphen: LilyPond drops the hyphen where the notes leave no more than that. */
   lilypond: { word: 0.45, hyphen: 0.1, even: null, source: 'LilyPond define-grobs.scm — LyricSpace / LyricHyphen minimum-distance' },
   musescore: { word: 0.25, hyphen: 0.5, even: null, source: 'MuseScore lyricsMinDistance; lyricsDashMinLength 0.4 + 2 × lyricsDashPad 0.05' },

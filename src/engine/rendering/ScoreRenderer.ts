@@ -83,6 +83,7 @@ import { drawGlyphMarks } from './marks/glyphMarks/glyphMarkLayout'
 import { placeGlyphMarksOnLine } from './marks/glyphMarks/glyphMarkLinePass'
 import { drawTechniques } from './marks/technique/techniqueLayout'
 import { placeTechniquesOnLine } from './marks/technique/techniqueLinePass'
+import { crossingInk } from './crossingInk'
 import { drawLyrics } from './marks/lyrics/lyricLayout'
 import { placeLyricsOnRow } from './marks/lyrics/lyricRowPass'
 import { measureWord } from './marks/lyrics/lyricRuler'
@@ -1611,6 +1612,11 @@ export class ScoreRenderer {
           ],
         })
       }
+    }
+
+    // …and what only needs both its bars DRAWN: it carries its own x's, so nothing is pinned.
+    for (const { lo, hi, needs, staffIndex } of crossingInk(score)) {
+      list.push({ lo, hi, groups: [measureGroupKey(needs[0], staffIndex), measureGroupKey(needs[1], staffIndex)] })
     }
 
     return { measures, list }

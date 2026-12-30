@@ -25,3 +25,7 @@ export const lyricFontPx = (): number => drawnFontPx(textRoleSizePt('lyric'))
 export function lyricInk(): MarkInk {
   return { above: (lyricFontPx() * 0.72) / STAFF_SPACE_PX, below: (lyricFontPx() * 0.22) / STAFF_SPACE_PX }
 }
+
+/** How tall a small letter is, staff spaces — 1.0 at the default size, Gould's (p. 438). As fractions of the em, like
+ *  {@link lyricInk}. */
+export const lyricXHeightSpaces = (): number => (lyricFontPx() * 0.47) / STAFF_SPACE_PX

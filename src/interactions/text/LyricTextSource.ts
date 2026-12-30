@@ -12,7 +12,8 @@
  */
 import type { MusicEngine } from '../../engine/MusicEngine'
 import type { LyricLine } from '../../types/music'
-import { isSyllable, lyricHost, sustainedSyllables } from '../../engine/models/lyricOps'
+import { isSyllable, lyricHost } from '../../engine/models/lyricOps'
+import { sustainedSyllables } from '../../engine/models/lyricSpans'
 import { lyricLineDrop } from '../../engine/layout/lyricRow'
 import { STAFF_SPACE_PX } from '../../engine/models/staffSize'
 import { lyricFont, lyricFontPx } from '../../engine/rendering/marks/lyrics/lyricStyle'
@@ -101,7 +102,7 @@ export class LyricTextSource implements EditableTextSource {
   private goOn(typed: string, continues: boolean): void {
     const text = asSung(typed)
     if (text) this.deps.engine.lyric.write(this.noteId, this.line, text, continues)
-    else this.deps.engine.lyric.hold(this.noteId, this.line)
+    else this.deps.engine.lyric.hold(this.noteId, this.line, continues)
     this.deps.render()
     this.deps.onward(this.noteId, this.line)
   }

@@ -20,26 +20,25 @@ import { bandOver, markBand, measureStartOffsets } from '@/engine/layout/outside
 import { curveObstacleBand } from '@/engine/layout/curveObstacleBand'
 import { lyricLineDrop, lyricRowBaseline } from '@/engine/layout/lyricRow'
 import { staffLineY } from '@/engine/engrave/staff/staffFrame'
-import { isSyllable, sustainedSyllables } from '@/engine/models/lyricOps'
+import { isSyllable } from '@/engine/models/lyricOps'
+import { sustainedSyllables } from '@/engine/models/lyricSpans'
 import { matchesStaff } from '@/engine/models/staffContent'
 import { fracAdd } from '@/utils/fraction'
 import { measureCapacityFrac } from '@/utils/measureCapacity'
-import type { EngravedStave } from '../../engraved/EngravedStave'
 import type { RenderPass } from '../../RenderPass'
-import { staveFrame } from '../../staff/staveFrame'
+import { placedStaffFrame, type PlacedBar } from '../../staff/staveFrame'
 import { staffSpacesToPixels } from '../../staff/staffSpace'
+import { drawLyricConnectors, rowKey } from './lyricConnectorPass'
 import { CENTRE_ATTR, LYRIC_ORIGIN_LINE } from './lyricLayout'
 import { lyricInk } from './lyricStyle'
 
 /** What the pass needs of a `MeasurePlacement`. */
-interface LyricPlacement {
+interface LyricPlacement extends PlacedBar {
   measureNumber: number
-  scale: number
   staffIndex: number
   /** Which system it is on: with the staff, the scope of one row. */
   line: number
   system: { columns: Column[] }
-  stave: EngravedStave
 }
 
 export function placeLyricsOnRow(
@@ -53,8 +52,9 @@ export function placeLyricsOnRow(
   const ink = lyricInk()
 
   const rows = new Map<string, LyricPlacement[]>()
+  const baselines = new Map<string, number>()
   for (const p of placements) {
-    const key = `${p.line}|${p.staffIndex}`
+    const key = rowKey(p)
     const row = rows.get(key)
     if (row) row.push(p)
     else rows.set(key, [p])
@@ -69,7 +69,8 @@ export function placeLyricsOnRow(
     if (!lastBar || !from || !lastStart) continue
     const to = fracAdd(lastStart, measureCapacityFrac(lastBar))
     const staffId = staffIds[first.staffIndex]
-    const frame = staveFrame(first.stave)
+    // ⭐ Where the staff is THIS render: the curves were drawn there, and a reused bar's stave says where it was.
+    const frame = placedStaffFrame(first)
 
     const music = staffInkBand(bars.flatMap(b => b.system.columns), staffId, staffIds[0])
     const marks = bandOver(pass.occupiedBands, first.line, staffId, 'below', from, to, staffIds[0])
@@ -77,9 +78,11 @@ export function placeLyricsOnRow(
       pass.drawnCurves, { staff: first.staffIndex, line: first.line, fromX: -Infinity, toX: Infinity }, frame)
     const baseline = lyricRowBaseline(mergeInkBands(mergeInkBands(music, marks), curves), ink)
 
+    baselines.set(rowKey(first), staffLineY(frame, 0) + staffSpacesToPixels(baseline, frame))
+
     let lowest = 0
     for (const bar of bars) {
-      const y = staffLineY(staveFrame(bar.stave), 0) + staffSpacesToPixels(baseline, frame)
+      const y = staffLineY(placedStaffFrame(bar), 0) + staffSpacesToPixels(baseline, frame)
       pass.elementRegistry.setLyricRowY(bar.measureNumber, bar.staffIndex, y * bar.scale)
       for (const slot of byNumber.get(bar.measureNumber)?.slots ?? []) {
         if (!slot.lyrics || !matchesStaff(slot.staffId, staffId, pass.score)) continue
@@ -100,4 +103,5 @@ export function placeLyricsOnRow(
       pass.occupiedBands.push({ line: first.line, staffId, side: 'below', from, to, band: { top: top.top, bottom: bottom.bottom } })
     }
   }
+  drawLyricConnectors(pass, placements, baselines)
 }

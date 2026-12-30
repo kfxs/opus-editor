@@ -101,6 +101,11 @@ export function placedBarFrame(placement: PlacedBar): BarFrame {
   }
 }
 
+/** ⭐ A drawn note's `x` (a `noteRuler` answer) where its bar is THIS render — for ink drawn outside the bar's group. */
+export function placedNoteX(placement: PlacedBar, x: number): number {
+  return x + carriedBy(placement).dx
+}
+
 /**
  * How far this render carried the bar from where its stave was built — zero for every bar tier 1
  * rebuilt (it built the stave at the placement's own `x/scale, y/scale`), non-zero for exactly the

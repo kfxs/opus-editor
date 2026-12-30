@@ -24,8 +24,8 @@ export function lyricCommands(ctx: CommandContext) {
       return recorded(setSyllable(score(), noteId, line, text, continues), 'Write lyric')
     },
     /** *Still singing the previous syllable* on this note. */
-    hold(noteId: string, line: LyricLine): boolean {
-      return recorded(setHeld(score(), noteId, line), 'Hold lyric')
+    hold(noteId: string, line: LyricLine, continues?: boolean): boolean {
+      return recorded(setHeld(score(), noteId, line, continues), 'Hold lyric')
     },
     remove(noteId: string, line: LyricLine): boolean {
       const host = lyricHost(score(), noteId)

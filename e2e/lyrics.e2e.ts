@@ -66,31 +66,33 @@ test('⭐ outside everything else below the staff: a dynamic and a pedal', async
 
 // ── Typing, in the REAL app ─────────────────────────────────────────────────────────────────────
 
+/** Click the first note of the score. */
+async function selectFirst(page: Page): Promise<void> {
+  // The first BY PLACE: a redrawn bar's group goes to the end, so the page's order is not the music's.
+  const at = await page.evaluate(() => {
+    // …and by the glyph's own ORIGIN: its text box is the whole font em, whose middle is not the head.
+    const at = [...document.querySelectorAll<SVGTextElement>('.score-zoom-layer svg g.notehead text')].map(t => {
+      const o = new DOMPoint(t.x.baseVal.getItem(0).value, t.y.baseVal.getItem(0).value).matrixTransform(t.getScreenCTM()!)
+      return { x: o.x + t.getBoundingClientRect().width / 2, y: o.y }
+    })
+    const top = Math.min(...at.map(p => p.y))
+    return at.filter(p => p.y < top + 45).sort((a, b) => a.x - b.x)[0]
+  })
+  await page.mouse.click(at.x, at.y)
+}
+
 /** `count` notes typed one after another (a bar each: the entry opens on a whole rest), the FIRST one selected. */
 async function melody(page: Page, count: number): Promise<void> {
   await page.goto('/opus-editor/index.html')
   await page.waitForSelector('.score-zoom-layer svg g.measure')
   await page.evaluate(() => document.fonts.ready)
-  const click = async () => {
-    // The first BY PLACE: a redrawn bar's group goes to the end, so the page's order is not the music's.
-    const at = await page.evaluate(() => {
-      // …and by the glyph's own ORIGIN: its text box is the whole font em, whose middle is not the head.
-      const at = [...document.querySelectorAll<SVGTextElement>('.score-zoom-layer svg g.notehead text')].map(t => {
-        const o = new DOMPoint(t.x.baseVal.getItem(0).value, t.y.baseVal.getItem(0).value).matrixTransform(t.getScreenCTM()!)
-        return { x: o.x + t.getBoundingClientRect().width / 2, y: o.y }
-      })
-      const top = Math.min(...at.map(p => p.y))
-      return at.filter(p => p.y < top + 45).sort((a, b) => a.x - b.x)[0]
-    })
-    await page.mouse.click(at.x, at.y)
-  }
   const opening = await page.evaluate(() => document.querySelector('.score-container')!.scrollTop)
-  await click()
+  await selectFirst(page)
   for (let i = 0; i < count; i++) await page.keyboard.press('cd'[i % 2])
   await page.keyboard.press('Escape')
   await page.evaluate(top => { document.querySelector('.score-container')!.scrollTop = top }, opening)
   await page.waitForTimeout(200) // the scroll is reported, and answered, on later frames
-  await click()
+  await selectFirst(page)
 }
 
 /** The open box against the n-th notehead from the left (one system). */
@@ -231,4 +233,45 @@ app('⭐ a deleted note leaves its word on the rest; Alt+L there opens it, and e
   await page.keyboard.press('Backspace')
   await page.keyboard.press('Escape')
   expect(await sung(page)).toEqual([])
+})
+
+app('⭐⭐ a word held on: `space` draws a LINE, `-` draws hyphens — and `Alt+L`, `space` on the word mends it', async ({ page }) => {
+  await melody(page, 4)
+  const marks = () => page.evaluate(() =>
+    [...document.querySelectorAll('.score-zoom-layer svg g.lyric-connector rect')].map(r => Math.round(Number(r.getAttribute('width')))))
+  await page.keyboard.press('Alt+l')
+  await page.waitForSelector('.text-edit-overlay')
+  await page.keyboard.type('que---')
+  await page.keyboard.press('Escape')
+  const unfinished = await marks()
+  expect(unfinished, 'nothing to go on to: a line, whatever the key').toHaveLength(1)
+  expect(unfinished[0]).toBeGreaterThan(20)
+  // …which the other half of the word turns into hyphens.
+  await selectFirst(page)
+  await page.keyboard.press('Alt+l')
+  await page.waitForSelector('.text-edit-overlay')
+  await page.keyboard.type('---la')
+  await page.keyboard.press('Escape')
+  const hyphens = await marks()
+  expect(hyphens.length).toBeGreaterThan(0)
+  expect(Math.max(...hyphens)).toBeLessThan(10)
+
+  // Back on the word, its box says it is finished.
+  await selectFirst(page)
+  await page.keyboard.press('Alt+l')
+  await page.waitForSelector('.text-edit-overlay')
+  await page.keyboard.type(' ')
+  await page.keyboard.press('Escape')
+  const mended = await marks()
+  expect(mended).toHaveLength(1)
+  expect(mended[0]).toBeGreaterThan(20)
+  expect(await sung(page)).toEqual(['que', 'la'])
+
+  // …and typed with the wrong key first, the next key puts it right.
+  await selectFirst(page)
+  await page.keyboard.press('Alt+l')
+  await page.waitForSelector('.text-edit-overlay')
+  await page.keyboard.type('- ')
+  await page.keyboard.press('Escape')
+  expect(await marks()).toEqual(mended)
 })

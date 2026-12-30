@@ -16,7 +16,8 @@
  */
 import type { ChordRest, Fraction, LyricLine, Measure, Score } from '@/types/music'
 import { glyphBox, noteheadInk, restGlyph } from '@/engine/fonts/fontMetrics'
-import { isSyllable, sustainedSyllables } from '@/engine/models/lyricOps'
+import { isSyllable } from '@/engine/models/lyricOps'
+import { sustainedSyllables } from '@/engine/models/lyricSpans'
 import { staffIndexOfId } from '@/engine/models/staffContent'
 import { fracCompare, fracEq } from '@/utils/fraction'
 import type { SpanRoom, StaffSizeResolver } from './measureColumns'
@@ -97,7 +98,8 @@ export function lyricRoom(
       })
       const last = row[row.length - 1]
       if (!next) {
-        ask(last.beat, null, last.right)
+        // …and the hyphen that ends the system, if its word goes on (`rendering/marks/lyrics/lyricConnectorPass`).
+        ask(last.beat, null, last.right + (last.continues ? armedLyricGap().hyphen : 0))
         continue
       }
       const first = rowsOf(next.measure).get(key)?.[0]

@@ -17,7 +17,7 @@ import { dbg } from '@/utils/debug'
 import { fracCompare, fracEq } from '@/utils/fraction'
 import { voiceOf } from '@/utils/lanes'
 import { findSlot } from './slotLookup'
-import { firstStaffId, matchesStaff, staffIdAtIndex } from './staffContent'
+import { matchesStaff, staffIdAtIndex } from './staffContent'
 
 /** Whether this entry is a syllable (as opposed to a `held` mark). */
 export function isSyllable(lyric: Lyric | undefined): lyric is Syllable {
@@ -63,6 +63,12 @@ export function nextSungNote(score: Score, noteId: string): string | null {
   return lane.slice(lane.indexOf(chord) + 1).find((c): c is Chord => c.type === 'chord' && !isTiedContinuation(c))?.notes[0]?.id ?? null
 }
 
+/** The chord whose syllable is still being sung on `line` just before this one, over any `held` marks. */
+function singerBefore(score: Score, chord: ChordRest, line: LyricLine): ChordRest | undefined {
+  const lane = laneOf(score, chord)
+  return lane.slice(0, lane.indexOf(chord)).reverse().find(c => isSyllable(lyricOn(c, line)))
+}
+
 /** Whether a `held` on this chord would continue something: the note sung just before it carries this line.
  *  ⛔ A stray `space` must not stretch a word across bars that have none. */
 function continuesARun(score: Score, chord: ChordRest, line: LyricLine): boolean {
@@ -100,16 +106,29 @@ export function setSyllable(score: Score, noteId: string, line: LyricLine, text:
 
 /**
  * Write `held` — *still singing the previous one* — replacing a syllable that was emptied. Writes nothing when no
- * word reaches this note. @returns whether anything changed.
+ * word reaches this note.
+ *
+ * ⭐ `continues`: what the KEY said of the word being held — `space`, it is finished (a line); `-`, it goes on
+ * (hyphens). The last key wins over the one its syllable was left with, as in MuseScore: hyphens stand only inside a
+ * word and a line only after one (all four books), so *que* held on is a line however it was typed.
+ * @returns whether anything changed.
  */
-export function setHeld(score: Score, noteId: string, line: LyricLine): boolean {
+export function setHeld(score: Score, noteId: string, line: LyricLine, continues?: boolean): boolean {
   const chord = lyricHost(score, noteId)
   if (!chord) return false
   const was = lyricOn(chord, line)
-  if (was && !isSyllable(was)) return false
-  if (chord.type === 'rest' || !continuesARun(score, chord, line)) return was ? removeLyric(score, noteId, line) : false
-  replaceLine(chord, line, { line, held: true })
-  dbg(`[lyrics] line ${line} held @ m${chord.measure}`)
+  const held = was !== undefined && !isSyllable(was)
+  if (!held) {
+    if (chord.type === 'rest' || !continuesARun(score, chord, line)) return was ? removeLyric(score, noteId, line) : false
+    replaceLine(chord, line, { line, held: true })
+    dbg(`[lyrics] line ${line} held @ m${chord.measure}`)
+  }
+  const singer = continues === undefined ? undefined : singerBefore(score, chord, line)
+  const syllable = singer && lyricOn(singer, line)
+  if (!singer || !isSyllable(syllable) || !!syllable.continues === continues) return !held
+  const { id, text } = syllable
+  replaceLine(singer, line, { id, line, text, ...(continues && { continues: true as const }) })
+  dbg(`[lyrics] line ${line} "${text}" ${continues ? 'goes on' : 'is a whole word'}`)
   return true
 }
 
@@ -119,34 +138,6 @@ export function removeLyric(score: Score, noteId: string, line: LyricLine): bool
   if (!chord || !lyricOn(chord, line)) return false
   replaceLine(chord, line, undefined)
   return true
-}
-
-/**
- * ⭐ The syllables sung over MORE than their own note — held on by a mark, or by a tie. They stand with their left
- * edge at the head's; every other one is centred (all four books).
- */
-export function sustainedSyllables(score: Score): Set<string> {
-  const out = new Set<string>()
-  /** Per lane: what each line is singing, and the chord just before. */
-  const lanes = new Map<string, { singing: Map<LyricLine, string>; before?: Chord }>()
-  for (const measure of [...score.measures].sort((a, b) => a.number - b.number)) {
-    for (const slot of [...measure.slots].sort((a, b) => fracCompare(a.beat, b.beat))) {
-      if (slot.type === 'rest' && !slot.lyrics) continue
-      const key = `${slot.staffId ?? firstStaffId(score)}|${voiceOf(slot)}`
-      const lane = lanes.get(key) ?? { singing: new Map<LyricLine, string>() }
-      lanes.set(key, lane)
-      if (slot.type === 'chord' && isTiedContinuation(slot)) {
-        for (const l of lane.before?.lyrics ?? []) if (isSyllable(l) && !lyricOn(slot, l.line)) out.add(l.id)
-      }
-      for (const l of slot.lyrics ?? []) {
-        const now = lane.singing.get(l.line)
-        if (isSyllable(l)) lane.singing.set(l.line, l.id)
-        else if (now && slot.type === 'chord') out.add(now) // a silence sustains nothing
-      }
-      if (slot.type === 'chord') lane.before = slot
-    }
-  }
-  return out
 }
 
 // ── What travels ────────────────────────────────────────────────────────────────────────────────
