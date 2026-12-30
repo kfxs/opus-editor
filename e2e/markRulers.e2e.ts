@@ -31,7 +31,7 @@ test('each selected mark shows its distance to its staff, and a nudge changes it
     const { HighlightController } = await at('interactions/controllers/HighlightController.ts')
     const { createEditorState } = await at('interactions/state/EditorState.ts')
     const { flipInvisible } = await at('interactions/state/invisibles.ts')
-    const { paintSelectionRulers } = await at('interactions/elements/selectionRulers.ts')
+    const { paintMarkRulers } = await at('interactions/elements/markRulers.ts')
 
     const notes = [0, 1, 2, 3].map(b => h.engine.addNoteAtBeat({ step: 'A', octave: 4, duration: 'q', measure: 1, beat: h.frac(b, 1) })!)
     const tempo = h.engine.tempo.addTempoMark(1, { beat: h.frac(0, 1), text: 'Allegro', bpm: 120 })!
@@ -44,7 +44,7 @@ test('each selected mark shows its distance to its staff, and a nudge changes it
     state.selectedItems = new Map([['t', { kind: 'tempo', id: tempo.id }], ['d', { kind: 'dynamic', id: dynamic.id }]])
     const layer = new HighlightController(() => h.engine, () => canvas, state)
     const read = () => {
-      paintSelectionRulers(layer.context()!)
+      paintMarkRulers(layer.context()!)
       const out = [...canvas.querySelectorAll('g.ruler')].map(g => ({
         spaces: Number(g.querySelector('text')!.textContent),
         dashed: [...g.querySelectorAll('path')].some(p => p.getAttribute('stroke') !== '#B1B1B1' && /\d/.test(p.getAttribute('stroke-dasharray') ?? '')),
@@ -67,4 +67,52 @@ test('each selected mark shows its distance to its staff, and a nudge changes it
   expect(dynamicAfter.spaces - dynamicBefore.spaces, 'two spaces further out').toBeCloseTo(2, 1)
   expect(dynamicAfter.dashed, 'solid once moved by hand').toBe(false)
   expect(tempoAfter).toEqual(tempoBefore)
+})
+
+test('every KIND of mark gets its ruler — a new one in MARK_KINDS needs a case here', async ({ score }) => {
+  const seen = await score.evaluate(async () => {
+    const h = window.__h
+    const e = h.engine
+    const at = (path: string) => import(/* @vite-ignore */ `/opus-editor/src/${path}`)
+    const { HighlightController } = await at('interactions/controllers/HighlightController.ts')
+    const { createEditorState } = await at('interactions/state/EditorState.ts')
+    const { flipInvisible } = await at('interactions/state/invisibles.ts')
+    const { paintMarkRulers } = await at('interactions/elements/markRulers.ts')
+    const { MARK_KINDS } = await at('interactions/clipboard/enclosedMarks.ts')
+    while (e.getScore().measures.length < 3) e.addMeasure()
+    const notes = [1, 2, 3].flatMap(measure => [0, 1, 2, 3].map(b =>
+      e.addNoteAtBeat({ step: 'A', octave: 5, duration: 'q', measure, beat: h.frac(b, 1) })!))
+    const start = h.frac(0, 1)
+    const whole = h.frac(4, 1)
+    const make: Record<string, () => unknown> = {
+      dynamic: () => e.dynamic.addDynamic(1, { beat: start, text: '\uE522' }),
+      slur: () => e.slur.createSlur([notes[1].id, notes[3].id]),
+      hairpin: () => e.hairpin.addHairpin(1, { type: 'cresc', beat: h.frac(1, 1), length: h.frac(3, 1) }),
+      trill: () => e.trill.addTrill({ startNoteId: notes[4].id }),
+      ottava: () => e.ottava.addOttava(3, { beat: start, length: whole, shift: 1 }),
+      pedal: () => e.pedal.addPedal(2, { beat: start, length: whole }),
+      tempo: () => e.tempo.addTempoMark(1, { beat: start, text: 'Allegro', bpm: 120 }),
+      glyphMark: () => e.glyphMark.add(notes[6].id, 'stringsDownBow'),
+      techniqueText: () => e.technique.add(notes[7].id, 'pizz.'),
+      lyricSyllable: () => e.lyric.write(notes[8].id, 1, 'la', false),
+    }
+    const canvas = document.querySelector('svg')!.parentElement!
+    const state = createEditorState()
+    state.invisibles = flipInvisible(state.invisibles, 'objectRulers')
+    const layer = new HighlightController(() => e, () => canvas, state)
+    const added: Record<string, number> = {}
+    let before = 0
+    for (const kind of MARK_KINDS as Set<string>) {
+      make[kind]?.()
+      await h.render()
+      paintMarkRulers(layer.context()!)
+      const now = canvas.querySelectorAll('g.ruler').length
+      layer.clearHighlights()
+      added[kind] = now - before
+      before = now
+    }
+    return added
+  })
+  for (const [kind, count] of Object.entries(seen)) expect(count, kind).toBe(1)
+  expect(Object.keys(seen).length).toBeGreaterThan(0)
 })

@@ -42,6 +42,8 @@ export interface ViewMenuActions {
   showStaffRulers?: MenuToggle
   /** …and from each selected mark to its staff. */
   showSelectionRulers?: MenuToggle
+  /** …and from every mark. No key: Sibelius's is our staff rulers'. */
+  showObjectRulers?: MenuToggle
 }
 
 /** Read a toggle that may not be wired yet. */
@@ -94,6 +96,7 @@ export function buildViewMenu(actions: ViewMenuActions): MenuBarTitle {
         items: [
           toggleRow('Staff rulers', () => actions.showStaffRulers, 'Alt+Shift+R'),
           toggleRow('Selection rulers', () => actions.showSelectionRulers),
+          toggleRow('Object rulers', () => actions.showObjectRulers),
         ],
       },
     ],

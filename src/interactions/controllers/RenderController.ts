@@ -4,7 +4,7 @@ import { activeVoiceToModel, pendingArticulations } from '../state/EditorState'
 import { toolGhost, GHOST_CAUSE } from '../state/toolGhost'
 import { ELEMENT_SPECS } from '../elements/chain'
 import { paintSelectedMarkInk } from '../elements/selectedInk'
-import { paintSelectionRulers } from '../elements/selectionRulers'
+import { paintMarkRulers } from '../elements/markRulers'
 import { paintSelectedNotes } from '../elements/notePaint'
 import { paintSelectedArticulations } from '../elements/articulation'
 import type { HighlightController } from './HighlightController'
@@ -52,7 +52,7 @@ export class RenderController {
       paintSelectedMarkInk(ctx)
     }
     this.applySelectedElementHighlight()
-    if (ctx) paintSelectionRulers(ctx)
+    if (ctx) paintMarkRulers(ctx)
     this.highlight.applyKeyboardCursor()
   }
 

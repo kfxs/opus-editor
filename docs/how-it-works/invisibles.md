@@ -9,7 +9,8 @@ to help you work, that are no part of the printed music:
 | **Hidden objects** | what the user HID, in gray: today a **rest** and a **barline** | `rendering/hiddenElements` |
 | **Attachment lines** | the dotted line from the selected mark to what it hangs off | `interactions/elements/anchorGuideLine` |
 | **Staff rulers** (their row is in *View ▸ Rulers*) | the distances between staves, and to the page's edges. ⭐ The one kind that starts OFF (`docs/plans/rulers-plan.md`) | `rendering/rulers/` |
-| **Selection rulers** (*View ▸ Rulers* too) | from each selected MARK to its staff; starts OFF. Drawn by the highlight layer, no render | `interactions/elements/selectionRulers` |
+| **Selection rulers** (*View ▸ Rulers* too) | from each selected MARK to its staff; starts OFF. Drawn by the highlight layer, no render | `interactions/elements/markRulers` |
+| **Object rulers** (*View ▸ Rulers* too) | the same for EVERY mark drawn; starts OFF | `interactions/elements/markRulers` |
 | **Hide all** | nothing of the above; pressing it again brings the rows back as they were | — |
 
 **Key**: `Alt+Shift+H` for Hidden objects, Sibelius's own (its reference 2022.3, the shortcut list). It has none for

@@ -1,6 +1,6 @@
 # Rulers — the distances of the page, shown on screen
 
-**Status: decided 2026-12-30, staff rulers BUILT and seen by him; selection rulers BUILT and seen by him.** Pictures and their URLs: `reference/distance-rulers/` (gitignored, `sources.md`).
+**Status: decided 2026-12-30, staff rulers BUILT and seen by him; selection rulers BUILT and seen by him; object rulers BUILT and seen by him.** Pictures and their URLs: `reference/distance-rulers/` (gitignored, `sources.md`).
 
 His ask: *"some lines with arrows that measure distance, vertical distance between staves and other distances… useful
 for the user to visualize the measure (but is not part of the music or the data)"*.
@@ -25,7 +25,7 @@ for the user to visualize the measure (but is not part of the music or the data)
 |---|---|---|---|
 | **Staff rulers** | between adjacent staves, and from staves to the page edges | `Ctrl+Alt+Shift+R` | **now** |
 | Selection rulers | the selected objects to their staff, vertically | none listed | **now** |
-| Object rulers | every attached object to its staff, vertically | `Alt+Shift+R` | later |
+| Object rulers | every attached object to its staff, vertically | `Alt+Shift+R` | **now**, no key |
 
 - Unit: spaces, mm, inches or points, a preference.
 - The manual suggests staff rulers *before moving staves*, and warns that staff and object rulers slow the screen.
@@ -117,8 +117,8 @@ it is narrower (the canvas). ⏭️ Sibelius 6 shows them at both sides: his cal
 
 - `engine/rendering/rulers/`: `staffRulers` MEASURES (pure: staves and sheets in, `Ruler`s out), `drawRuler` draws one,
   its numbers changeable rows (`RULER_STYLE`), and `RulerPass` feeds the first to the second.
-  `markRuler` measures one mark for `interactions/elements/selectionRulers`, which draws with the highlights: no render.
-  Object rulers would later be the same for every mark.
+  `markRuler` measures one mark for `interactions/elements/markRulers`, which draws with the highlights: no render,
+  and a drag's ruler follows. A new kind of mark is measured by joining `MARK_KINDS`; ⛔ the rulers keep no list.
 - **Shown or not** joins the Invisibles' switch (`rendering/invisibles`), so *Hide all* covers it and print never draws it.
 - Not selectable, not hit-tested: a press goes through to the music.
 - ⚠️ Bars out of view are not drawn, but their staff geometry is known. Rulers are per SYSTEM, so they cost little.
@@ -135,4 +135,18 @@ it is narrower (the canvas). ⏭️ Sibelius 6 shows them at both sides: his cal
 1. The measuring, pure, with its tests.
 2. The drawing and the menu row; his check on screen.
 3. Selection rulers (built).
-4. Later, each on his word: object rulers, the unit.
+4. Object rulers (built): the selection's, for every mark.
+5. Later, on his word: the unit, rulers at the right side too.
+
+## 8. When the editor grows — what a ruler needs to be told
+
+His question and his reminder, 2026-12-30: *"we will do graphical scores and probably will have different and strange shapes"*.
+
+| what is added | what it costs here |
+|---|---|
+| **A new mark** | Nothing: it joins `MARK_KINDS`, as the box and the group already ask, and is measured from where it was drawn to its staff. `e2e/markRulers` fails until it has a case |
+| **A mark of a strange shape** | Its own rule in `markRuler`, when "the edge nearest the staff, where it begins" points at nothing one sees. A hairpin (its closed point) and a dynamic (its middle) are the two so far. The test of a good rule: marks on one line show one number, and the arrow ends on ink |
+| **What is not a mark** (notes, accidentals, articulations, tuplet numbers, bar numbers) | No ruler today. A choice to make, his |
+| **New staves, margins, page sizes** | Nothing: the staff rulers read what was laid out |
+| ⚠️ **A bent staff** (`bent-staff-plan.md`) | New work. Every ruler here is a straight vertical or horizontal line, and `StaffGeometry` is five heights. On a path, "how far from the staff" is measured ALONG THE NORMAL at the mark's place, and between two staves the distance can change all along them |
+| ⚠️ **A mark with no staff** (free on the page) | Nothing to measure to: `staffOfMark` answers undefined and there is no ruler. To the page's edges, perhaps |
