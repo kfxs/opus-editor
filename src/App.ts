@@ -71,6 +71,7 @@ import { graceConsole } from './dev/graceConsole'
 import { cueConsole } from './dev/cueConsole'
 import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
+import { toggleLineBreakAtSelection } from './interactions/stamps/lineBreakKey'
 import { editSelectedTechnique, techniqueActions } from './interactions/text/techniqueEntry'
 import { editSelectedLyric, insertLyricOnSelection, lyricActions } from './interactions/text/lyricEntry'
 import { lyricRowMenu } from './interactions/text/lyricRowSelect'
@@ -498,7 +499,9 @@ export function createEditorApp(host: HTMLElement): EditorApp {
     ...techniqueActions(techniqueDeps),
     // Alt+L — the sung words (docs/plans/lyrics-plan.md).
     ...lyricActions(lyricDeps, () => shortcuts.run('pressSpace')),
-    editSelectedText: () => editSelectedTechnique(techniqueDeps) || editSelectedLyric(lyricDeps) || mouse.editSelectedDynamic(),
+    editSelectedText: () => editSelectedTechnique(techniqueDeps) || editSelectedLyric(lyricDeps) || mouse.editSelectedDynamic()
+      // …and with a barline or a bar selected, Enter ends the line there (docs/plans/line-break-plan.md).
+      || toggleLineBreakAtSelection({ state, getEngine, render: () => renderer.renderScore() }),
   })
   menuActions.insertTechnique = () => shortcuts.run('insertTechniqueOnSelection')
   menuActions.insertLyrics = line => insertLyricOnSelection(lyricDeps, line)

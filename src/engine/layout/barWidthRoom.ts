@@ -270,7 +270,9 @@ export function barWidthRoom(input: {
     // point, and every press re-stored the stretch it already had.
     if (lineFills && (alone || !canPay)) {
       const available = lineTotal
-      const nextLineFirst = [...layout.values()]
+      // ⛔ No bar comes up past a break the user made, whatever room this one gives back.
+      const endedByHand = [...layout.values()].filter(i => i.lineNumber === info.lineNumber).some(i => i.endsByBreak)
+      const nextLineFirst = endedByHand ? undefined : [...layout.values()]
         .filter(i => i.lineNumber === info.lineNumber + 1)
         .sort((a, b) => a.measureNumber - b.measureNumber)[0]
       const HAIR = 0.5 // px past the threshold, so the comparison lands the intended side

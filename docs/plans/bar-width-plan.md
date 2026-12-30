@@ -558,7 +558,8 @@ Written down at the end of P1 rather than fixed, by decision. Nothing below is a
    already eyeballed, looking different.
 
 2. **An authored `leadingSpace` inside a stretched bar** — does the gap scale with the bar or stay
-   the fixed distance it is? Staying fixed, following Finale/Dorico, and it falls out of §2 with no
+   the fixed distance it is? Staying fixed (⚠️ this said "following Finale/Dorico"; the 2026-12-30 research found no
+   source for that, and he has since decided both follow Sibelius — `line-break-plan.md` §7), and it falls out of §2 with no
    extra code (the gap is subtracted before formatting either way).
 3. **The clipboard.** A stretch is a property of the *page*, not of the music, so it does not travel
    with a copied passage — unlike `leadingSpace`, which does. Stated so the asymmetry is a decision

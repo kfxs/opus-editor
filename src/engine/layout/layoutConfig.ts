@@ -412,6 +412,8 @@ export interface MeasureWidthInfo {
   naturalWidth?: number
   finalWidth: number
   lineNumber: number
+  /** The user ended the line after this bar (`models/lineBreakOps`), so no bar below can come up beside it. */
+  endsByBreak?: true
   /**
    * Cautionary clef drawn at this measure's end when the next line opens with a different clef
    * (last measure of a line only) — **per staff**, indexed by staff index.

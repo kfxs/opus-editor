@@ -326,6 +326,33 @@ export interface Score {
    * key at all. See {@link ScorePlayback} and docs/plans/instruments-plan.md.
    */
   playback?: ScorePlayback
+  /**
+   * What the user decided about how the music is LAID OUT — today, where a line ends. Appearance, not
+   * music. Absent = nothing decided. See {@link ScoreLayout} and docs/plans/line-break-plan.md.
+   */
+  layout?: ScoreLayout
+}
+
+/**
+ * The layout compartment, a sub-tree of `Score` so it clones / serializes / undoes with the score value —
+ * `engravingOverrides`' status. ⭐ It points at the music by id and the music never points back, so taking
+ * it out leaves the same music (docs/plans/fragments-and-calligram-model.md §5).
+ *
+ * ⛔ POSITIONAL statements only. A document-wide look (page size, a justified last line) does not join it
+ * without settling the question docs/DESIGN-PRINCIPLES.md holds open.
+ */
+export interface ScoreLayout {
+  /** The breaks the user made — at most one per bar, in no promised order. */
+  breaks: LineBreak[]
+}
+
+/** "The line ends after this bar", by the user's hand. Ops in `engine/models/lineBreakOps`. */
+export interface LineBreak {
+  id: string
+  /** The bar that ENDS the line — {@link Measure.id}, never `Measure.number`. */
+  measureId: string
+  /** ⏭️ A page break would be another kind; there is none yet. */
+  kind: 'line'
 }
 
 /**

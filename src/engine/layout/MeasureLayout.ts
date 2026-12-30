@@ -4,6 +4,7 @@ import { type StaffClefs } from '@/utils/clefUtils'
 import { resolveStaffKeys, type StaffKeys } from '@/utils/keySignature'
 import { headerKeyAt } from '@/engine/layout/keySignatureLayout'
 import { getStaves, staffMeasureView } from '@/engine/models/staffContent'
+import { brokenAfterIds } from '../models/lineBreakOps'
 import { cautionaryAllowedOf, cautionaryClefAllowedOf, keyStaffId, measureUserSpacePx, measureStretch } from '../models/engravingOverrides'
 import { LAYOUT_CONFIG, type MeasureWidthInfo, type ViewMode } from './layoutConfig'
 import { resolveSurface, SKETCH_CANVAS, type SurfaceMetrics } from '@/engine/layout/surface'
@@ -1098,6 +1099,7 @@ export function calculateMeasureWidths(
 
   const results = new Map<number, MeasureWidthInfo>()
   const availableWidth = surface.contentWidthPx
+  const brokenAfter = brokenAfterIds(score)
 
   // Pass 1: Calculate minimum widths and assign to lines
   let currentLine = 0
@@ -1140,7 +1142,11 @@ export function calculateMeasureWidths(
       const squeezedTotal = currentLineMeasures.reduce((sum, m) => sum + squeezedWidth(m), 0)
       fits = squeezedTotal + squeezedWidth(incoming) <= availableWidth
     }
-    if (!fits && currentLineMeasures.length > 0) {
+    // ⭐ A line also ends where the USER ended it (docs/plans/line-break-plan.md): a second reason to close it,
+    //   beside "no more room". It is then justified like any other, however short.
+    const broken = index > 0 && brokenAfter.has(score.measures[index - 1].id)
+    if ((broken || !fits) && currentLineMeasures.length > 0) {
+      if (broken) currentLineMeasures[currentLineMeasures.length - 1].endsByBreak = true
       // Finalize current line
       endLineAt(score.measures[index - 1])
       distributeLineWidths(currentLineMeasures, availableWidth)

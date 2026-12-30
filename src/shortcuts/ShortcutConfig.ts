@@ -387,9 +387,10 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
   // Enter on a selected TEXT mark (a technique, a dynamic) opens its inline editor — the keyboard twin of
   // double-clicking it. Declines (stays a free key) when neither is selected. Registered by App.ts, which asks
   // each kind in turn (`interactions/text/techniqueEntry.editSelectedTechnique`, then the dynamic's).
+  // ⭐ With a BARLINE or a BAR selected it ends the line there (`interactions/stamps/lineBreakKey`).
   'Enter': {
     action: 'editSelectedText',
-    description: 'Edit the selected technique, syllable or dynamic inline',
+    description: 'Edit the selected technique, syllable or dynamic inline; on a barline or a bar, break the line',
   },
 
   // Lines: opens the Lines window — the same action as Insert ▸ Lines. L is Sibelius's own key for

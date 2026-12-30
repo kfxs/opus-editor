@@ -77,6 +77,7 @@ const KNOWN_SCORE_KEYS = Object.keys({
   glissandi: true,
   engravingOverrides: true,
   playback: true,
+  layout: true,
 } satisfies Record<keyof Score, true>)
 
 /**

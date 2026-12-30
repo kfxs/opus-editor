@@ -5,6 +5,7 @@ import type { KeysCtx } from '../elements/keys'
 import type { Fraction } from '@/types/music'
 import type { EditorState } from '../state/EditorState'
 import { assertNeverElement, selectedOf } from '../state/EditorState'
+import { selectedLineMeasure } from '../state/selectedLine'
 import { keySignatureStavesAt } from '../stamps/keySignatureScope'
 import type { SelectionController } from './SelectionController'
 import type { PaletteController } from './PaletteController'
@@ -228,26 +229,8 @@ export function wireShortcuts(
   // render cannot say how far the barline may go — including the barline that ENDS a system, which
   // justification pins to the right margin and no stretch can move. One undo per press.
   // See docs/plans/bar-width-plan.md §4–§6.
-  /**
-   * ⭐⭐ **THE BAR THE SELECTED LINE ENDS** — the one address the four width/gap gestures below share,
-   * resolved from EITHER barline selection.
-   *
-   * A `barline` selection already IS that measure. ⭐ A `repeatStart` selection names the same line
-   * from the other side: the `|:` opening bar *M* stands on the line that ends bar *M−1*. Both
-   * gestures act on the line, not on the sign drawn on it, so both selections must reach them —
-   * otherwise clicking the special barline (which since 2026-08-26 selects the SIGN, `ELEMENT_HIT_ORDER`)
-   * would silently cost you the width nudge you had a moment ago.
-   *
-   * ⛔ Null for the `|:` that opens bar 1: there is no bar 0, so that sign stands on no line — which
-   * is the same "I don't know" the engine answers with for a line no render can measure.
-   */
-  const selectedBoundaryMeasure = (): number | undefined => {
-    const line = selectedOf(state, 'barline')
-    if (line) return line.measure
-    const openRepeat = selectedOf(state, 'repeatStart')
-    if (openRepeat && openRepeat.measure > 1) return openRepeat.measure - 1
-    return undefined
-  }
+  /** The bar the selected line ENDS — `../state/selectedLine`, shared with the line break. */
+  const selectedBoundaryMeasure = (): number | undefined => selectedLineMeasure(state)
 
   const nudgeSelectedBarWidth = (deltaPx: number): boolean => {
     const eng = getEngine()

@@ -51,6 +51,7 @@ import { tempoCommands } from './commands/tempoCommands'
 import { trillCommands } from './commands/trillCommands'
 import { tieCommands } from './commands/tieCommands'
 import { beamCommands } from './commands/beamCommands'
+import { lineBreakCommands } from './commands/lineBreakCommands'
 import { glyphMarkCommands } from './commands/glyphMarkCommands'
 import { techniqueCommands } from './commands/techniqueCommands'
 import { lyricCommands } from './commands/lyricCommands'
@@ -2474,6 +2475,8 @@ export class MusicEngine {
   readonly cue = cueCommands(this.commandContext())
   /** ⭐ The STAMPED full-bar rest's commands — `engine/commands/silentBarCommands` (docs/plans/voice-measure-rest-plan.md). */
   readonly silentBar = silentBarCommands(this.commandContext())
+  /** ⭐ LINE BREAKS' commands — `engine/commands/lineBreakCommands` (docs/plans/line-break-plan.md). */
+  readonly lineBreak = lineBreakCommands(this.commandContext())
 
   /** All phrasing slurs (live array; empty if none). */
   getSlurs(): Slur[] {

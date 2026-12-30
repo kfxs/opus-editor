@@ -1,6 +1,6 @@
 # Line break — end the line here, by hand
 
-**Plan, 2026-12-30. Nothing built.** Research: [books](../research/line-break-books-research.md) ·
+**Plan, 2026-12-30. P1 built and checked by him on screen; P2 and P3 next.** Research: [books](../research/line-break-books-research.md) ·
 [engines](../research/line-break-engines-research.md) · [industry](../research/line-break-industry-research.md).
 Pictures (gitignored): `reference/line-break/`.
 
@@ -53,6 +53,8 @@ the UNIT, and the line's end follows from it. That would be a new musical object
 | a bar added after it | that bar starts the next line | follows from B |
 | its bar is deleted | the break goes with it | MuseScore |
 | a meter change | stays on its bar, by id; the music around it may shift | rebar keeps measure ids |
+| the user's own widths and spaces | still applied on the new lines, today at the size they were given. ⏭️ His decision, 2026-12-30: *"yes, both like sibelius, but finish the line break first"* — see §7 | Sibelius keeps them too |
+| a staff distance set for ONE system | ⚠️ keyed by the bar that OPENS the system, so where a break makes another bar open it, that distance waits unused and returns if the bar opens a line again | today's rule on any re-wrap |
 | copy / paste of notes | the break is not copied | it is not the music |
 | linear view | the icon shows, the line does not break | Sibelius Panorama |
 | PDF | no icon | all |
@@ -67,8 +69,9 @@ deleting one break can then crush all the following music into one line (industr
 - **One** icon, above the top staff at the end barline. (Sibelius draws a second at the start of the next
   line; not in the first version.)
 - Size, height and colour are changeable rows. Start from the measured Sibelius ones: about 1.4 × 1.3
-  staff spaces, about 3.5 above the staff. Colour: the gray our other non-printing ink uses
-  (`HIDDEN_ELEMENT_COLOR`).
+  staff spaces, about 3.5 above the staff. Colour: ⭐ BLUE, like Sibelius — his choice
+  (2026-12-30: *"i prefer blue like sibelius"*), ⛔ not the gray of our other non-printing ink. ⚠️ Our
+  selection colour is blue too, so a SELECTED icon needs a difference one can see.
 - It takes no room in the spacing and pushes no other mark.
 
 ## 5. Where the code goes
@@ -99,3 +102,18 @@ now easy to make. Gould p. 489 warns against it; ⛔ we do not stop the user.
 
 Later, ⛔ not a queue: page breaks · a break before AND after a selected passage · hiding the icons ·
 the second icon · keep bars together · a break in the middle of a bar.
+
+## 7. After this plan: hand-made space that stretches with its line
+
+⭐ **Decided by him, 2026-12-30, ⛔ not built and ⛔ not part of P1–P3**: a bar he widened and a space he added
+both stretch and shrink with the line, as in Sibelius (*"yes, both like sibelius, but finish the line break
+first"*). His condition: on the line where he made it, it looks as it does today (*"i like space like is now
+without the line break... this should not change"*).
+
+- Today both are a FIXED amount once the line is stretched. Sibelius justifies them with the rest of the line;
+  MuseScore scales the bar's width and keeps the added space fixed. Research:
+  [industry](../research/hand-spacing-reflow-industry-research.md) ·
+  [engines](../research/hand-spacing-reflow-engines-research.md).
+- An idea to test, not a decision: store how stretched the line was when the change was made, so the same
+  line reads back the same and another line translates it.
+- UNKNOWN: whether Sibelius multiplies by the line's factor or shares the leftover evenly.
