@@ -1,6 +1,6 @@
 /**
  * ⭐ **ALT+L — TYPE THE WORDS UNDER A MELODY** (docs/plans/lyrics-plan.md §5): open the box on the selected note,
- * and go from note to note as `-` and `space` are typed. One syllable's box is `./LyricTextSource`; the chain is
+ * and go from note to note as `-` and `space` are typed. A selected syllable: Enter opens it, `Space` moves it (L4). One syllable's box is `./LyricTextSource`; the chain is
  * here, in its own module because the controllers are hubs at their ceilings (`lint:hubs`) — it registers its
  * action through `wireShortcuts(…).register`, as `./techniqueEntry` does.
  *
@@ -21,8 +21,11 @@ export interface LyricEntryDeps {
   ensureVisible: (rect: Rect) => void
 }
 
+/** How a box is opened: `fromElement`, on a SELECTED syllable, so leaving selects the one it was left on. */
+interface Opening { fromElement?: boolean; caret?: 'start' }
+
 /** Open the box for `line` on this note's chord. @returns whether it opened. */
-function openLyric(deps: LyricEntryDeps, noteId: string, line: LyricLine): boolean {
+function openLyric(deps: LyricEntryDeps, noteId: string, line: LyricLine, how: Opening = {}): boolean {
   const engine = deps.editors.getEngine()
   const textEdit = deps.editors.getTextEdit()
   // A grace's or a fan member's words are its chord's.
@@ -31,6 +34,8 @@ function openLyric(deps: LyricEntryDeps, noteId: string, line: LyricLine): boole
   if (host?.type === 'rest' && !isSyllable(lyricOn(host, line))) return false
   const sung = host?.type === 'rest' ? host.id : host?.notes[0]?.id
   if (!engine || !textEdit || !sung) return false
+  // The word selected so far is not the one being typed.
+  if (deps.state.selectedElement?.kind === 'lyricSyllable') deps.state.selectedElement = null
   bringIntoView(deps, sung)
   textEdit.open(new LyricTextSource({
     engine,
@@ -38,8 +43,14 @@ function openLyric(deps: LyricEntryDeps, noteId: string, line: LyricLine): boole
     render: deps.editors.render,
     onward: (from, on) => {
       const next = engine.lyric.next(from)
-      if (next) openLyric(deps, next, on)
+      if (next) openLyric(deps, next, on, { fromElement: how.fromElement })
     },
+    goTo: (to, on, caret) => { openLyric(deps, to, on, { ...how, caret }) },
+    finished: how.fromElement ? (at, on) => {
+      const left = engine.lyric.on(at, on)
+      if (isSyllable(left)) deps.editors.select({ kind: 'lyricSyllable', id: left.id })
+    } : undefined,
+    caret: how.caret,
   }, sung, line))
   return true
 }
@@ -70,14 +81,44 @@ function bringIntoView(deps: LyricEntryDeps, noteId: string): void {
 }
 
 export function insertLyricOnSelection(deps: LyricEntryDeps, line: LyricLine = 1): boolean {
-  const noteId = deps.state.selectedNoteId
+  const noteId = deps.state.selectedNoteId ?? selectedSyllable(deps)?.noteId
   if (!noteId || deps.state.editingText) return false
   const opened = openLyric(deps, noteId, line)
   if (opened) dbg(`✓ Lyrics: line ${line} from note ${noteId}`)
   return opened
 }
 
-/** The action `ShortcutConfig` names, for `wireShortcuts(…).register`. */
-export function lyricActions(deps: LyricEntryDeps): Record<string, () => void> {
-  return { insertLyricOnSelection: () => { insertLyricOnSelection(deps) } }
+function selectedSyllable(deps: LyricEntryDeps): { id: string; noteId: string; line: LyricLine } | null {
+  const element = deps.state.selectedElement
+  if (element?.kind !== 'lyricSyllable') return null
+  const at = deps.editors.getEngine()?.lyric.whereIs(element.id)
+  return at ? { id: element.id, ...at } : null
+}
+
+/** Enter on a selected syllable, and a double-click on any: open its box. DECLINES when none is selected. */
+export function editSelectedLyric(deps: LyricEntryDeps): boolean {
+  const at = selectedSyllable(deps)
+  return !!at && !deps.state.editingText && openLyric(deps, at.noteId, at.line, { fromElement: true })
+}
+
+/** `Space` / `Shift+Space` on a selected syllable: to the next / previous note. @returns whether one is selected. */
+export function moveSelectedLyric(deps: LyricEntryDeps, direction: 1 | -1): boolean {
+  const at = selectedSyllable(deps)
+  if (!at) return false
+  if (deps.editors.getEngine()?.lyric.move(at.id, direction)) deps.editors.render()
+  // Taken either way: at the end, or against another word, `Space` must not start note entry.
+  return true
+}
+
+/** The actions `ShortcutConfig` names, for `wireShortcuts(…).register`. `pressSpace`: what `Space` does otherwise. */
+export function lyricActions(deps: LyricEntryDeps, pressSpace: () => void): Record<string, () => void> {
+  deps.editors.openLyric = id => {
+    const at = deps.editors.getEngine()?.lyric.whereIs(id)
+    if (at) openLyric(deps, at.noteId, at.line, { fromElement: true })
+  }
+  return {
+    insertLyricOnSelection: () => { insertLyricOnSelection(deps) },
+    moveLyricOrPressSpace: () => { if (!moveSelectedLyric(deps, 1)) pressSpace() },
+    moveLyricBack: () => moveSelectedLyric(deps, -1),
+  }
 }

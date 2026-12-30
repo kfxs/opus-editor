@@ -587,6 +587,16 @@ export interface TechniqueOffsetOverride extends EngravingOverride {
 }
 
 /**
+ * A SYLLABLE's hand offset (docs/plans/lyrics-plan.md L4): staff spaces, `x` +right, `y` +down, keyed by the
+ * syllable's id, measured from its place on the row. It moves that word alone: the row and the spacing do not hear of it.
+ */
+export interface LyricOffsetOverride extends EngravingOverride {
+  kind: 'lyricOffset'
+  x: number
+  y: number
+}
+
+/**
  * Client #13: the same free positional nudge for a **TEMPO MARK** (his ask, 2026-08-19) — the
  * ←→↑↓ / Ctrl+arrow fine-positioning, in **staff-spaces**, anchor-relative, `x` +right and `y`
  * +down (screen). {@link DynamicOffsetOverride}'s twin, element-id-keyed the same way.

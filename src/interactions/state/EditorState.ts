@@ -689,6 +689,8 @@ export type SelectedElement =
   | { kind: 'glyphMark'; id: string }
   // Technique text (`pizz.`) — by its own id: several may stand on one note (docs/plans/technique-text-plan.md T4).
   | { kind: 'techniqueText'; id: string }
+  /** One SYLLABLE of the sung words, by its own id (docs/plans/lyrics-plan.md L4). */
+  | { kind: 'lyricSyllable'; id: string }
   | { kind: 'tuplet'; id: string }
   /**
    * An on-score slur, plus WHICH of its handles (if any) the arrows nudge.

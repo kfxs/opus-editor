@@ -48,6 +48,34 @@ describe('DomTextEdit — action keys', () => {
     expect(onAction).not.toHaveBeenCalled()
   })
 
+  it('⭐ an EDGE key acts only with the caret at that end; inside the text, or with text selected, it is typing', () => {
+    const onAction = mount({ text: 'love', focusNow: true, edgeKeys: [{ key: 'ArrowLeft', at: 'start' }, { key: 'ArrowRight', at: 'end' }] })
+    const select = (from: number, to: number) => getSelection()!.setBaseAndExtent(overlay().firstChild!, from, overlay().firstChild!, to)
+    expect(press('ArrowLeft').defaultPrevented, 'it opens at the end').toBe(false)
+    select(0, 4)
+    expect(press('ArrowLeft').defaultPrevented).toBe(false)
+    select(2, 2)
+    expect(press('ArrowRight').defaultPrevented).toBe(false)
+    expect(onAction).not.toHaveBeenCalled()
+    select(4, 4)
+    expect(press('ArrowRight', { shiftKey: true }).defaultPrevented).toBe(false)
+    expect(press('ArrowRight').defaultPrevented).toBe(true)
+    select(0, 0)
+    press('ArrowLeft')
+    expect(onAction.mock.calls).toEqual([['ArrowRight'], ['ArrowLeft']])
+  })
+
+  it('an empty box is at both ends; `caret: start` opens it there', () => {
+    const edgeKeys = [{ key: 'Backspace', at: 'start' }]
+    let onAction = mount({ focusNow: true, edgeKeys })
+    press('Backspace')
+    expect(onAction).toHaveBeenCalledTimes(1)
+    dom.unmount()
+    onAction = mount({ text: 'love', focusNow: true, caret: 'start', edgeKeys })
+    press('Backspace')
+    expect(onAction).toHaveBeenCalledTimes(1)
+  })
+
   it('⭐ focusNow takes the focus in the same tick; a centred box hangs on its middle', () => {
     mount({ focusNow: true, anchor: 'centre' })
     expect(document.activeElement).toBe(overlay())

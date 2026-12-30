@@ -8,6 +8,7 @@
  * - It opens CENTRED on the head and stays so while you type — left-aligned when the syllable is held or tied.
  * - `-` and `space` ACT ({@link getActions}): they write, and hand on to the next note. The chain itself is
  *   `./lyricEntry`'s; this knows one syllable.
+ * - `←` / `Backspace` at the start go to the syllable before, `→` at the end to the next note (Sibelius's).
  * - A syllable's box left EMPTY deletes it. An empty box on a note without one writes nothing.
  */
 import type { MusicEngine } from '../../engine/MusicEngine'
@@ -28,6 +29,11 @@ export interface LyricSourceDeps {
   render: () => void
   /** Go on to the note sung after this one. */
   onward: (noteId: string, line: LyricLine) => void
+  /** To the note the caret left this box for, and which side it comes in from. */
+  goTo: (noteId: string, line: LyricLine, caret?: 'start') => void
+  /** The box was closed on this note (⛔ not left for another). */
+  finished?: (noteId: string, line: LyricLine) => void
+  caret?: 'start'
 }
 
 interface Place {
@@ -41,6 +47,7 @@ export class LyricTextSource implements EditableTextSource {
   readonly targetId: string
   readonly isNew: boolean
   readonly anchor: 'left' | 'centre'
+  readonly caret: 'start' | undefined
   /** The syllable already on this note, when there is one. */
   private readonly syllableId: string | undefined
   private readonly seed: string
@@ -56,6 +63,7 @@ export class LyricTextSource implements EditableTextSource {
     this.continues = !!syllable?.continues
     this.targetId = syllable?.id ?? noteId
     this.isNew = !syllable
+    this.caret = deps.caret
     const host = lyricHost(score, noteId)
     const sustained = syllable
       ? sustainedSyllables(score).has(syllable.id)
@@ -96,7 +104,19 @@ export class LyricTextSource implements EditableTextSource {
 
   /** `-` ends the syllable, `space` ends the word; with nothing typed either one HOLDS the word before it. */
   getActions(): TextEditAction[] {
-    return [{ key: '-', run: text => this.goOn(text, true) }, { key: ' ', run: text => this.goOn(text, false) }]
+    const { lyric } = this.deps.engine
+    const back = lyric.previousSyllable(this.noteId, this.line)
+    const next = lyric.next(this.noteId)
+    const leaveFor = (noteId: string, caret?: 'start') => (text: string): void => {
+      this.write(text)
+      this.deps.goTo(noteId, this.line, caret)
+    }
+    return [
+      { key: '-', run: text => this.goOn(text, true) }, { key: ' ', run: text => this.goOn(text, false) },
+      // Out of the text sideways: the word is kept as it is and the caret goes into its neighbour.
+      ...(back ? [{ key: 'ArrowLeft', at: 'start' as const, run: leaveFor(back) }, { key: 'Backspace', at: 'start' as const, run: leaveFor(back) }] : []),
+      ...(next ? [{ key: 'ArrowRight', at: 'end' as const, run: leaveFor(next, 'start') }] : []),
+    ]
   }
 
   private goOn(typed: string, continues: boolean): void {
@@ -108,13 +128,21 @@ export class LyricTextSource implements EditableTextSource {
   }
 
   commit(typed: string): void {
+    this.write(typed)
+    this.deps.finished?.(this.noteId, this.line)
+  }
+
+  private write(typed: string): void {
     const text = asSung(typed)
     if (text) this.deps.engine.lyric.write(this.noteId, this.line, text, this.continues)
     else if (this.syllableId) this.deps.engine.lyric.remove(this.noteId, this.line)
     this.deps.render()
   }
 
-  cancel(): void { this.deps.render() }
+  cancel(): void {
+    this.deps.render()
+    this.deps.finished?.(this.noteId, this.line)
+  }
 
   /** ⚠️ Showing it again does not render: every way out of the box ({@link commit}, {@link cancel}, an action) does. */
   hideOriginal(hidden: boolean): void {

@@ -23,9 +23,11 @@ export interface MarkEditorDeps {
   /** Leaving the box selects the MARK, not the note the gesture began on (his report, 2026-09-29) — the
    *  same `pick` a click on the mark runs. */
   select: (element: SelectedElement) => void
+  /** A syllable's box is a chain from note to note: `./lyricEntry` puts its own door here. */
+  openLyric?: (id: string) => void
 }
 
-export type EditableMark = 'dynamic' | 'tempo' | 'technique'
+export type EditableMark = 'dynamic' | 'tempo' | 'technique' | 'lyric'
 
 /**
  * Open the box on mark `id` of kind `mark`. `seedText` opens it with other text than the model holds — `''` for
@@ -35,6 +37,7 @@ export type EditableMark = 'dynamic' | 'tempo' | 'technique'
 export function openMarkEditor(
   deps: MarkEditorDeps, mark: EditableMark, id: string, isNew: boolean, seedText?: string,
 ): void {
+  if (mark === 'lyric') return deps.openLyric?.(id)
   const engine = deps.getEngine()
   const textEdit = deps.getTextEdit()
   if (!engine || !textEdit) return

@@ -3,7 +3,7 @@ import { smuflGlyph } from '@/engine/fonts/smuflGlyphs'
 import type { EditorState } from './EditorState'
 import { assertNeverElement } from './EditorState'
 import type { MusicEngine } from '../../engine/MusicEngine'
-import type { EngravingOverride, Note, Score } from '../../types/music'
+import type { EngravingOverride, Note, Score, Syllable } from '../../types/music'
 import type { InspectedElement } from './inspectedElement'
 import {
   cautionaryClefKey, cautionaryKey, cautionaryKeyGapKey, cautionaryKeyGapOf, restPositionKey,
@@ -155,6 +155,15 @@ export function selectedElements(state: EditorState, engine: MusicEngine | null)
       out.push({
         kind: 'techniqueText',
         data: mark ?? { id: element.id, missing: true },
+        overrides: overridesAt(score, element.id),
+      })
+      break
+    }
+    case 'lyricSyllable': {
+      const words = score.measures.flatMap(m => m.slots.flatMap(s => s.lyrics ?? []))
+      out.push({
+        kind: 'lyricSyllable',
+        data: words.find((l): l is Syllable => 'id' in l && l.id === element.id) ?? { id: element.id, missing: true },
         overrides: overridesAt(score, element.id),
       })
       break

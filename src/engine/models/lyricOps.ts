@@ -44,7 +44,7 @@ export function lyricHost(score: Score, noteId: string): ChordRest | undefined {
 }
 
 /** One lane's chords, and the rests that hold words — same staff, same voice — in order. */
-function laneOf(score: Score, chord: ChordRest): ChordRest[] {
+export function lyricLane(score: Score, chord: ChordRest): ChordRest[] {
   return [...score.measures]
     .sort((a, b) => a.number - b.number)
     .flatMap(m => m.slots
@@ -59,20 +59,20 @@ function laneOf(score: Score, chord: ChordRest): ChordRest[] {
 export function nextSungNote(score: Score, noteId: string): string | null {
   const chord = lyricHost(score, noteId)
   if (!chord) return null
-  const lane = laneOf(score, chord)
+  const lane = lyricLane(score, chord)
   return lane.slice(lane.indexOf(chord) + 1).find((c): c is Chord => c.type === 'chord' && !isTiedContinuation(c))?.notes[0]?.id ?? null
 }
 
 /** The chord whose syllable is still being sung on `line` just before this one, over any `held` marks. */
 function singerBefore(score: Score, chord: ChordRest, line: LyricLine): ChordRest | undefined {
-  const lane = laneOf(score, chord)
+  const lane = lyricLane(score, chord)
   return lane.slice(0, lane.indexOf(chord)).reverse().find(c => isSyllable(lyricOn(c, line)))
 }
 
 /** Whether a `held` on this chord would continue something: the note sung just before it carries this line.
  *  ⛔ A stray `space` must not stretch a word across bars that have none. */
 function continuesARun(score: Score, chord: ChordRest, line: LyricLine): boolean {
-  const lane = laneOf(score, chord)
+  const lane = lyricLane(score, chord)
   for (let i = lane.indexOf(chord) - 1; i >= 0; i--) {
     if (lyricOn(lane[i], line)) return true
     const before = lane[i]
@@ -82,7 +82,7 @@ function continuesARun(score: Score, chord: ChordRest, line: LyricLine): boolean
 }
 
 /** Put `next` on its line, or take the line's entry away. Absent when nothing is left, ⛔ never `[]`. */
-function replaceLine(chord: ChordRest, line: LyricLine, next: Lyric | undefined): void {
+export function replaceLine(chord: ChordRest, line: LyricLine, next: Lyric | undefined): void {
   const rest = (chord.lyrics ?? []).filter(l => l.line !== line)
   const all = next ? [...rest, next].sort((a, b) => a.line - b.line) : rest
   if (all.length) chord.lyrics = all

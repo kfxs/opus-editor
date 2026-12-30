@@ -1,6 +1,6 @@
 # Lyrics — words sung under the notes
 
-**Plan, 2026-12-30. L1, L2 and L3 done the same day.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
+**Plan, 2026-12-30. L1 to L4 done the same day.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
 Ross, Gerou & Lusk) · `lyrics-engines-research.md` (MuseScore, LilyPond, Verovio) ·
 `lyrics-industry-research.md` (Sibelius, Dorico, Finale, capella, FORTE) · `lyrics-our-code.md` (what our
 code has and lacks). Screenshots: `reference/sibelius/lyrics-screenshots/` (gitignored).
@@ -155,7 +155,11 @@ the next note; one HELD on with `-` and nothing to go on to is a finished word, 
 for a held line that begins at the very end of a system (Gould p. 447; too short, it is not drawn).
 
 **L4 — correct it.** Click a syllable, edit, delete, `space` / `Shift+space`, arrows and drag for a hand
-nudge, reset, `←` `→` `Backspace` across syllables. Double-click edits.
+nudge, reset, `←` `→` `Backspace` across syllables. Double-click edits. ✅ 2026-12-30:
+`models/syllableOps` (by the syllable's own id), `interactions/elements/lyricSyllable`, `drags/lyricSyllable`. Our choices:
+a move is REFUSED where another syllable stands (what Sibelius does there is not documented), a `held` mark gives way;
+moving drops the sideways nudge and keeps the lift; a nudge changes neither the row nor the spacing, and hyphens and
+lines follow it. A copy does not take the nudge. ⏭️ L6: the Properties panel and the box selection.
 
 **L5a — sinalefa and the second line.** `_`, `Ctrl+space`, `Ctrl+-`; `Shift+Alt+L`; lines stacked. The Insert ▸
 Text ▸ Lyrics submenu (lines 1–5). *Two verses under one melody.*

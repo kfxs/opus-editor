@@ -22,14 +22,17 @@ import { lyricLineDrop, lyricRowBaseline } from '@/engine/layout/lyricRow'
 import { staffLineY } from '@/engine/engrave/staff/staffFrame'
 import { isSyllable } from '@/engine/models/lyricOps'
 import { sustainedSyllables } from '@/engine/models/lyricSpans'
+import { sungNoteId, syllableOffset } from '@/engine/models/syllableOps'
 import { matchesStaff } from '@/engine/models/staffContent'
 import { fracAdd } from '@/utils/fraction'
 import { measureCapacityFrac } from '@/utils/measureCapacity'
 import type { RenderPass } from '../../RenderPass'
-import { placedStaffFrame, type PlacedBar } from '../../staff/staveFrame'
+import { noteRuler } from '../../engraved/noteRuler'
+import { placedNoteX, placedStaffFrame, type PlacedBar } from '../../staff/staveFrame'
 import { staffSpacesToPixels } from '../../staff/staffSpace'
 import { drawLyricConnectors, rowKey } from './lyricConnectorPass'
 import { CENTRE_ATTR, LYRIC_ORIGIN_LINE } from './lyricLayout'
+import { measureWord } from './lyricRuler'
 import { lyricInk } from './lyricStyle'
 
 /** What the pass needs of a `MeasurePlacement`. */
@@ -91,9 +94,24 @@ export function placeLyricsOnRow(
           lowest = Math.max(lowest, lyric.line)
           const el = svg?.querySelector(`[id="${lyric.id}"]`)
           if (!el) continue
-          const dx = held.has(lyric.id) ? 0 : Number(el.getAttribute(CENTRE_ATTR)) || 0
-          const dy = staffSpacesToPixels(baseline + lyricLineDrop(lyric.line) - LYRIC_ORIGIN_LINE, frame)
+          // The hand offset is this word's alone: the row, its claim and the spacing do not hear of it.
+          const hand = syllableOffset(pass.score, lyric.id)
+          const dx = (held.has(lyric.id) ? 0 : Number(el.getAttribute(CENTRE_ATTR)) || 0) + staffSpacesToPixels(hand.x, frame)
+          const fromTop = baseline + lyricLineDrop(lyric.line) + hand.y
+          const dy = staffSpacesToPixels(fromTop - LYRIC_ORIGIN_LINE, frame)
           el.setAttribute('transform', `translate(${dx}, ${dy})`)
+          const note = pass.staveNoteMap.get(sungNoteId(slot))?.staveNote
+          if (!note) continue
+          // Its box, for the press: in the PAGE's space, like every entry.
+          const px = (spaces: number): number => staffSpacesToPixels(spaces, frame) * bar.scale
+          pass.elementRegistry.add({
+            type: 'lyricSyllable', id: lyric.id, measure: bar.measureNumber, staff: bar.staffIndex,
+            bbox: {
+              x: (placedNoteX(bar, noteRuler(note).originX) + dx) * bar.scale,
+              y: staffLineY(placedStaffFrame(bar), 0) * bar.scale + px(fromTop - ink.above),
+              width: px(measureWord(lyric.text).width), height: px(ink.above + ink.below),
+            },
+          })
         }
       }
     }

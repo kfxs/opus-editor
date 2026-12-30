@@ -4,7 +4,7 @@ import { MusicEngine } from './engine/MusicEngine'
 import { attachedMarksOf } from './interactions/clipboard/attachedMarks'
 import { ScoreModel } from './engine/models/ScoreModel'
 import { VIEWPORT_HEIGHT } from '@/engine/layout/layoutConfig'
-import { DEFAULT_ZOOM } from './engine/ViewportModel'
+import { DEFAULT_ZOOM, type Rect } from './engine/ViewportModel'
 import { createObservableEditorState, pendingArticulations, scoreCursorClass, selectedOf } from './interactions/state/EditorState'
 import { HighlightController } from './interactions/controllers/HighlightController'
 import { RenderController } from './interactions/controllers/RenderController'
@@ -71,7 +71,7 @@ import { cueConsole } from './dev/cueConsole'
 import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
 import { editSelectedTechnique, techniqueActions } from './interactions/text/techniqueEntry'
-import { lyricActions } from './interactions/text/lyricEntry'
+import { editSelectedLyric, lyricActions } from './interactions/text/lyricEntry'
 import { bracketedConsole } from './dev/bracketedConsole'
 import { accidentalGapConsole } from './dev/accidentalGapConsole'
 import { keypadSlotConsole } from './dev/keypadSlotConsole'
@@ -488,11 +488,12 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   // menu's row runs the same registered action. ⭐ ENTER edits the selected TEXT mark — a technique first, else
   // a dynamic (`editSelectedText` in ShortcutConfig): each answer DECLINES (false) when its kind is not selected.
   const techniqueDeps = { state, editors: mouse.markEditors }
+  const lyricDeps = { ...techniqueDeps, ensureVisible: (rect: Rect) => viewport.ensureVisible(rect) }
   shortcuts.register({
     ...techniqueActions(techniqueDeps),
     // Alt+L — the sung words (docs/plans/lyrics-plan.md).
-    ...lyricActions({ state, editors: mouse.markEditors, ensureVisible: rect => viewport.ensureVisible(rect) }),
-    editSelectedText: () => editSelectedTechnique(techniqueDeps) || mouse.editSelectedDynamic(),
+    ...lyricActions(lyricDeps, () => shortcuts.run('pressSpace')),
+    editSelectedText: () => editSelectedTechnique(techniqueDeps) || editSelectedLyric(lyricDeps) || mouse.editSelectedDynamic(),
   })
   menuActions.insertTechnique = () => shortcuts.run('insertTechniqueOnSelection')
 

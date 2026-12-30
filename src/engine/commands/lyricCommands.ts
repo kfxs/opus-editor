@@ -8,6 +8,9 @@
 import { lyricHost, lyricOn, nextSungNote, removeLyric, setHeld, setSyllable } from '../models/lyricOps'
 import type { Lyric, LyricLine } from '@/types/music'
 import { collapseEmptyVoices } from '../models/voiceOps'
+import {
+  findSyllable, moveSyllable, previousSyllableNote, setSyllableOffset, sungNoteId, syllableOffset,
+} from '../models/syllableOps'
 import type { CommandContext } from './commandContext'
 
 export type LyricCommands = ReturnType<typeof lyricCommands>
@@ -17,6 +20,15 @@ export function lyricCommands(ctx: CommandContext) {
   const recorded = (changed: boolean, description: string): boolean => {
     if (changed) ctx.mutate(description)
     return changed
+  }
+  const nudged = (id: string, dx: number, dy: number): boolean => {
+    if (!ctx.limits.nudgeStaysOnPage('lyricSyllable', id, dx, dy)) return false
+    const now = syllableOffset(score(), id)
+    return setSyllableOffset(score(), id, now.x + dx, now.y + dy)
+  }
+  /** The word was all that kept a second voice of rests alive (`models/restWords`). */
+  const leftARest = (host: ReturnType<typeof lyricHost>): void => {
+    if (host?.type === 'rest') collapseEmptyVoices(score(), host.measure)
   }
   return {
     /** Write a syllable on the note's chord; `continues` = the word goes on after it. */
@@ -30,8 +42,7 @@ export function lyricCommands(ctx: CommandContext) {
     remove(noteId: string, line: LyricLine): boolean {
       const host = lyricHost(score(), noteId)
       const removed = removeLyric(score(), noteId, line)
-      // The word was all that kept a second voice of rests alive (`models/restWords`).
-      if (removed && host?.type === 'rest') collapseEmptyVoices(score(), host.measure)
+      if (removed) leftARest(host)
       return recorded(removed, 'Delete lyric')
     },
     /** What the note's chord carries on that line. */
@@ -42,6 +53,51 @@ export function lyricCommands(ctx: CommandContext) {
     /** The next note to sing, or null after the last (`lyricOps.nextSungNote`). */
     next(noteId: string): string | null {
       return nextSungNote(score(), noteId)
+    },
+    /** The nearest note before this one with a syllable on `line`, or null. */
+    previousSyllable(noteId: string, line: LyricLine): string | null {
+      return previousSyllableNote(score(), noteId, line)
+    },
+
+    // ── One syllable already written, by its own id (`models/syllableOps`) ──
+
+    /** The note (or rest) it stands on, and its line. */
+    whereIs(id: string): { noteId: string; line: LyricLine } | null {
+      const found = findSyllable(score(), id)
+      return found ? { noteId: sungNoteId(found.slot), line: found.syllable.line } : null
+    },
+    /** Delete it; the hyphens or the line after it go too (`models/heldRuns`). */
+    removeSyllable(id: string): boolean {
+      const at = this.whereIs(id)
+      return !!at && this.remove(at.noteId, at.line)
+    },
+    /** To the next / previous note. ⛔ Refused where another syllable stands. */
+    move(id: string, direction: 1 | -1): boolean {
+      const from = findSyllable(score(), id)?.slot
+      const moved = moveSyllable(score(), id, direction)
+      if (moved) leftARest(from)
+      return recorded(moved, 'Move lyric')
+    },
+    offsetOf(id: string): { x: number; y: number } {
+      return syllableOffset(score(), id)
+    },
+    /** The arrows: its ink by (`dx`, `dy`) staff spaces, +down. ⛔ Refused at the page's edge. */
+    nudge(id: string, dx: number, dy: number): boolean {
+      return recorded(nudged(id, dx, dy), 'Move lyric')
+    },
+    /** A drag frame: no undo entry — {@link commitDrag} records the drop. */
+    previewNudge(id: string, dx: number, dy: number): boolean {
+      const moved = nudged(id, dx, dy)
+      if (moved) ctx.markDirty()
+      return moved
+    },
+    commitDrag(): void {
+      ctx.commitPreviewed('Move lyric')
+    },
+    /** Back to its place on the row. DECLINES when it was never moved. */
+    reset(id: string): boolean {
+      const { x, y } = syllableOffset(score(), id)
+      return recorded((x !== 0 || y !== 0) && setSyllableOffset(score(), id, 0, 0), 'Reset lyric position')
     },
   }
 }

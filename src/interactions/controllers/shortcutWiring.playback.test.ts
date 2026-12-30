@@ -84,6 +84,6 @@ describe('the p key plays', () => {
   })
 
   it('leaves the SPACE bar to note entry — the two are different gestures', () => {
-    expect(SHORTCUTS[' '].action).toBe('pressSpace')
+    expect(SHORTCUTS[' '].action).toBe('moveLyricOrPressSpace')
   })
 })

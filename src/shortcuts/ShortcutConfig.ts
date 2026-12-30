@@ -42,10 +42,13 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
   // typewriter's space bar — armed or not, so fast note+rest entry needs no tool switch (see
   // KeyboardController.enterRestAtCursor). The two can never both apply — they need opposite modes —
   // so the handler tries the rest first and falls through.
+  // ⭐ A selected SYLLABLE takes it before either (Sibelius; `interactions/text/lyricEntry`).
   ' ': {
-    action: 'pressSpace',
-    description: 'Type a rest of the current duration at the caret (keyboard entry), or start keyboard entry at the selection',
+    action: 'moveLyricOrPressSpace',
+    description: 'Move the selected syllable to the next note; else type a rest of the current duration at the caret (keyboard entry), or start keyboard entry at the selection',
   },
+
+  'Shift+ ': { action: 'moveLyricBack', description: 'Move the selected syllable to the previous note' },
 
   // ⭐ PLAYBACK — `p`, which is Sibelius's own key for it (there it plays FROM the selected note;
   // Space is its play/stop). ⚠️ Space is not available to us: it is note entry's typewriter key
@@ -386,7 +389,7 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
   // each kind in turn (`interactions/text/techniqueEntry.editSelectedTechnique`, then the dynamic's).
   'Enter': {
     action: 'editSelectedText',
-    description: 'Edit the selected technique or dynamic inline',
+    description: 'Edit the selected technique, syllable or dynamic inline',
   },
 
   // Lines: opens the Lines window — the same action as Insert ▸ Lines. L is Sibelius's own key for

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { makeEngine } from '@/testing/makeEngine'
 import { createEditorState } from '../state/EditorState'
 import { TextEditController, type TextEditDom, type TextEditMountOptions } from './TextEditController'
-import { insertLyricOnSelection, lyricActions, type LyricEntryDeps } from './lyricEntry'
+import { editSelectedLyric, insertLyricOnSelection, lyricActions, type LyricEntryDeps } from './lyricEntry'
 import { SHORTCUTS } from '../../shortcuts/ShortcutConfig'
 import { fracCreate as frac } from '@/utils/fraction'
 import type { Lyric } from '@/types/music'
@@ -128,7 +128,7 @@ describe('a syllable already there', () => {
 describe('Alt+L', () => {
   it('is bound to the action registered here', () => {
     expect(SHORTCUTS['Alt+l'].action).toBe('insertLyricOnSelection')
-    expect(Object.keys(lyricActions(deps))).toEqual(['insertLyricOnSelection'])
+    expect(Object.keys(lyricActions(deps, vi.fn()))).toEqual(['insertLyricOnSelection', 'moveLyricOrPressSpace', 'moveLyricBack'])
   })
 
   it('does nothing on a rest, or with nothing selected', () => {
@@ -137,5 +137,56 @@ describe('Alt+L', () => {
       deps.state.selectedNoteId = id
       expect(insertLyricOnSelection(deps)).toBe(false)
     }
+  })
+})
+
+describe('a selected syllable', () => {
+  const idOn = (i: number) => (engine.lyric.on(notes[i], 1) as { id: string }).id
+  const select = (i: number) => { deps.state.selectedNoteId = null; deps.state.selectedElement = { kind: 'lyricSyllable', id: idOn(i) } }
+  beforeEach(() => {
+    engine.lyric.write(notes[0], 1, 'Glo', true)
+    engine.lyric.write(notes[1], 1, 'ri', true)
+    deps.editors.select = element => { deps.state.selectedElement = element }
+  })
+
+  it('⭐ Enter opens it, `←` and `→` go to its neighbours keeping the hyphens, and leaving selects the one left', () => {
+    select(1)
+    expect(editSelectedLyric(deps)).toBe(true)
+    expect(deps.state.selectedElement).toBeNull()
+    box.opts!.onAction!('ArrowLeft')
+    expect(box.text).toBe('Glo')
+    expect(box.opts!.edgeKeys, 'none before the first').toEqual([{ key: 'ArrowRight', at: 'end' }])
+    box.text = 'Glor'
+    box.opts!.onAction!('ArrowRight')
+    expect([box.text, box.opts!.caret]).toEqual(['ri', 'start'])
+    box.opts!.onAction!('Backspace')
+    box.opts!.onCommit()
+    expect(words()).toBe('Glor- ri- . .')
+    expect(deps.state.selectedElement).toEqual({ kind: 'lyricSyllable', id: idOn(0) })
+  })
+
+  it('`Alt+L` opens it too; a double-click comes through the door it hangs on `openEditor`', () => {
+    select(1)
+    expect(insertLyricOnSelection(deps)).toBe(true)
+    box.opts!.onEscape()
+    lyricActions(deps, vi.fn())
+    deps.editors.openLyric!(idOn(0))
+    expect(box.text).toBe('Glo')
+  })
+
+  it('⭐ `Space` moves it, and is taken even where it cannot go; ⛔ with none selected it is the old `Space`', () => {
+    const pressSpace = vi.fn()
+    const actions = lyricActions(deps, pressSpace)
+    select(1)
+    actions.moveLyricOrPressSpace()
+    expect(words()).toBe('Glo- . ri- .')
+    actions.moveLyricBack()
+    actions.moveLyricBack()
+    expect(words()).toBe('Glo- ri- . .')
+    expect(pressSpace).not.toHaveBeenCalled()
+    deps.state.selectedElement = null
+    actions.moveLyricOrPressSpace()
+    expect(pressSpace).toHaveBeenCalledTimes(1)
+    expect(editSelectedLyric(deps)).toBe(false)
   })
 })

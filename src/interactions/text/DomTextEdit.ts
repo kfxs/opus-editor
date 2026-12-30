@@ -559,6 +559,14 @@ export class DomTextEdit implements TextEditDom {
       return
     }
 
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.isComposing
+      && this.opts?.edgeKeys?.some(k => k.key === e.key && this.caretIsAt(k.at))) {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) this.opts.onAction?.(e.key)
+      return
+    }
+
     const insertion = this.matchInsertion(e)
     if (insertion) {
       // preventDefault BEFORE inserting: these are live browser shortcuts (Ctrl+F is Find),
@@ -723,12 +731,24 @@ export class DomTextEdit implements TextEditDom {
   }
 
   /** Place the caret at the end of the seeded text (collapsed — nothing selected). */
+  /** Is the caret (nothing selected) at that end of the text? Asked of the TEXT on that side, not of nodes. */
+  private caretIsAt(edge: 'start' | 'end'): boolean {
+    const caret = this.currentRangeInBox()
+    if (!this.el || !caret?.collapsed) return false
+    const side = document.createRange()
+    side.selectNodeContents(this.el)
+    if (edge === 'start') side.setEnd(caret.startContainer, caret.startOffset)
+    else side.setStart(caret.endContainer, caret.endOffset)
+    return side.toString() === ''
+  }
+
+  /** …or to the start, when the source asks. */
   private caretToEnd(el: HTMLElement): void {
     const sel = window.getSelection?.()
     if (!sel || typeof document.createRange !== 'function') return
     const range = document.createRange()
     range.selectNodeContents(el)
-    range.collapse(false) // collapse to the end
+    range.collapse(this.opts?.caret === 'start')
     sel.removeAllRanges()
     sel.addRange(range)
   }

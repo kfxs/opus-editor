@@ -27,6 +27,7 @@
  */
 import type { Fraction, Measure, Score } from '../../types/music'
 import type { MusicEngine } from '../../engine/MusicEngine'
+import { findSyllable, sungNoteId } from '@/engine/models/syllableOps'
 import { assertNeverElement, type EditorState, type SelectedElement } from '../state/EditorState'
 import { earliestSelectedPosition } from './clipboard'
 import { selectedNoteIds } from '../state/selection'
@@ -132,6 +133,10 @@ export function anchorOfElement(engine: PasteAnchorEngine, element: SelectedElem
       return noteAnchor(engine, score.slurs?.find(s => s.id === element.id)?.startNoteId)
     case 'trill':
       return noteAnchor(engine, score.trills?.find(t => t.id === element.id)?.startNoteId)
+    case 'lyricSyllable': {
+      const at = findSyllable(score, element.id)
+      return noteAnchor(engine, at && sungNoteId(at.slot))
+    }
     case 'tie':
       return noteAnchor(engine, element.fromNoteId)
     // A glissando resolves through the note it hangs off, like the tie.

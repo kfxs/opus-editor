@@ -9,11 +9,12 @@
  * At a break (Gould pp. 447–448): both stop before the closing barline and whatever warns there. A line resumes just
  * before the first note, where a slur would; a hyphen is repeated before the next syllable.
  */
-import type { ChordRest } from '@/types/music'
+import type { Syllable } from '@/types/music'
 import { LYRIC_HELD_LINE, LYRIC_HYPHEN, heldLineIn, hyphensIn } from '@/engine/engrave/marks/lyricConnectors'
 import { staveLineWidthPx } from '@/engine/engrave/staff/staffLines'
 import { lyricLineDrop } from '@/engine/layout/lyricRow'
 import { goesOn, lyricSpans, type SungAt } from '@/engine/models/lyricSpans'
+import { sungNoteId, syllableOffset } from '@/engine/models/syllableOps'
 import { staffIndexOfId } from '@/engine/models/staffContent'
 import { STAFF_SPACE_PX } from '@/engine/models/staffSize'
 import { noteRuler } from '../../engraved/noteRuler'
@@ -56,7 +57,7 @@ export function drawLyricConnectors(
 
   const edgesOf = (at: SungAt | undefined, staffIndex: number): NoteEdges | undefined => {
     const bar = at && bars.get(`${at.measure}|${staffIndex}`)
-    const note = at && pass.staveNoteMap.get(noteIdOf(at.slot))?.staveNote
+    const note = at && pass.staveNoteMap.get(sungNoteId(at.slot))?.staveNote
     if (!bar || !note) return undefined // its bar was not drawn
     const ruler = noteRuler(note)
     return {
@@ -64,9 +65,9 @@ export function drawLyricConnectors(
       left: placedNoteX(bar, ruler.headLeftX), right: placedNoteX(bar, ruler.headRightX), origin: placedNoteX(bar, ruler.originX),
     }
   }
-  /** Where a syllable's text begins — `lyricRowPass`'s own placing. */
-  const wordLeft = (at: NoteEdges, text: string, sustained: boolean): number =>
-    at.origin + (sustained ? 0 : centreShift(at.glyphWidth, text))
+  /** Where a syllable's text begins — `lyricRowPass`'s own placing, its hand offset included. */
+  const wordLeft = (at: NoteEdges, { id, text }: Syllable): number =>
+    at.origin + (held.has(id) ? 0 : centreShift(at.glyphWidth, text)) + syllableOffset(pass.score, id).x * STAFF_SPACE_PX
 
   for (const span of spans) {
     const { syllable, from, heldTo, next, nextNote } = span
@@ -76,9 +77,9 @@ export function drawLyricConnectors(
     const staffIndex = staffIndexOfId(pass.score, from.slot.staffId)
     const start = edgesOf(from, staffIndex)
     if (!start) continue
-    const wordEnd = wordLeft(start, syllable.text, !!heldTo) + measureWord(syllable.text).width * STAFF_SPACE_PX
+    const wordEnd = wordLeft(start, syllable) + measureWord(syllable.text).width * STAFF_SPACE_PX
     const following = edgesOf(next, staffIndex)
-    const followingLeft = following && wordLeft(following, next!.syllable.text, held.has(next!.syllable.id))
+    const followingLeft = following && wordLeft(following, next!.syllable)
 
     let end: { line: number; x: number } | undefined
     if (hyphens) {
@@ -143,9 +144,4 @@ function pieceOn(
     : resumesAt === undefined ? undefined : resumesAt / scale
   const right = end ?? (systemEnd === undefined ? undefined : systemEnd / scale)
   return left === undefined || right === undefined ? undefined : { left, right }
-}
-
-/** `staveNoteMap` is keyed by the PITCH id for a chord and by the slot id for a rest. */
-function noteIdOf(slot: ChordRest): string {
-  return slot.type === 'chord' ? slot.notes[0]?.id ?? slot.id : slot.id
 }

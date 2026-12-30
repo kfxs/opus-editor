@@ -31,6 +31,8 @@ export interface EditableTextSource {
   /** Which point of the box {@link getScreenRect}'s `x` is: its left edge (absent), or its CENTRE — the text then
    *  grows both ways as it is typed. */
   readonly anchor?: 'left' | 'centre'
+  /** Where the caret begins: the end (absent), or the start. */
+  readonly caret?: 'start'
   /**
    * Items for the editor's WORD MENU (Sibelius's term). Absent ⇒ the gesture is left to the browser.
    * The insert API is handed in by the DOM layer, which owns the caret: the source says WHAT the
@@ -105,6 +107,8 @@ export interface TextEditInsertion {
  */
 export interface TextEditAction {
   key: string
+  /** Only with the caret there and nothing selected: an arrow or `Backspace` that would otherwise do nothing. */
+  at?: 'start' | 'end'
   run(text: string): void
 }
 
@@ -136,6 +140,10 @@ export interface TextEditMountOptions {
   insertions?: TextEditInsertion[]
   /** Keys that act instead of typing (see {@link TextEditAction}); a match is reported through {@link onAction}. */
   actionKeys?: string[]
+  /** The same, for keys that act only at an edge of the text ({@link TextEditAction.at}). */
+  edgeKeys?: { key: string; at: 'start' | 'end' }[]
+  /** See {@link EditableTextSource.caret}. */
+  caret?: 'start'
   onAction?: (key: string) => void
   /** See {@link EditableTextSource.anchor}. */
   anchor?: 'left' | 'centre'
@@ -215,13 +223,16 @@ export class TextEditController {
     this.state.editingText = { targetId: source.targetId, kind: source.kind, isNew: source.isNew }
     source.hideOriginal(true)
 
+    const actions = source.getActions?.()
     this.dom.mount({
       text: source.getText(),
       html: source.getSeedHtml?.(),
       rect: source.getScreenRect(),
       baselineY: source.getBaselineY?.(),
       insertions: source.getInsertions?.(),
-      actionKeys: source.getActions?.().map(a => a.key),
+      actionKeys: actions?.filter(a => !a.at).map(a => a.key),
+      edgeKeys: actions?.flatMap(({ key, at }) => (at ? [{ key, at }] : [])),
+      caret: source.caret,
       onAction: source.getActions ? (key) => this.act(key) : undefined,
       anchor: source.anchor,
       focusNow: this.acting,

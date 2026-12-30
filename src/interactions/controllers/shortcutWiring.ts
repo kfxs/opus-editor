@@ -683,6 +683,11 @@ export function wireShortcuts(
             state.selectedElement = null
             renderer.renderScore()
             return
+          case 'lyricSyllable':
+            eng.lyric.removeSyllable(element.id)
+            state.selectedElement = null
+            renderer.renderScore()
+            return
           case 'barline':
             // ⭐⭐ **BACK TO A PLAIN LINE** — his, 2026-08-26: *"delete key should remove special
             // barline and turn it into a normal barline"*. `barlineOps.clearBarline` drops the SIGN
