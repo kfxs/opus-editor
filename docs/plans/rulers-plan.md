@@ -1,13 +1,13 @@
 # Rulers — the distances of the page, shown on screen
 
-**Status: decided 2026-12-30, staff rulers BUILT and seen by him; selection rulers BUILT and seen by him; object rulers BUILT and seen by him.** Pictures and their URLs: `reference/distance-rulers/` (gitignored, `sources.md`).
+**Status: all three kinds BUILT and seen by him, 2026-12-30. Paused at his word: *"for the moment we keep the things as it is… maybe in the future we add more"*.** Pictures and their URLs: `reference/distance-rulers/` (gitignored, `sources.md`).
 
 His ask: *"some lines with arrows that measure distance, vertical distance between staves and other distances… useful
 for the user to visualize the measure (but is not part of the music or the data)"*.
 
 ## 1. Decided
 
-- **Staff rulers only, for now.** *"maybe in the future we do all that Sibelius make"* ⇒ the other two kinds (§2) stay
+- **Staff rulers first** (the other two followed the same day). *"maybe in the future we do all that Sibelius make"* ⇒ the other two kinds (§2) stay
   possible, and nothing here is written so that only a staff can have a ruler.
 - **Shown or hidden by the user.** A page full of numbers is therefore not a problem (his answer, about object rulers).
 - **Not music, not data.** Never in the JSON, never printed, never in the spacing. View state, like the Invisibles
@@ -136,7 +136,7 @@ it is narrower (the canvas). ⏭️ Sibelius 6 shows them at both sides: his cal
 2. The drawing and the menu row; his check on screen.
 3. Selection rulers (built).
 4. Object rulers (built): the selection's, for every mark.
-5. Later, on his word: the unit, rulers at the right side too.
+5. Later, on his word: the unit (mm, inches), rulers at the right side too, a ruler for selected NOTES (he tried it twice).
 
 ## 8. When the editor grows — what a ruler needs to be told
 
