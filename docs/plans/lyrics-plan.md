@@ -5,6 +5,9 @@ Ross, Gerou & Lusk) · `lyrics-engines-research.md` (MuseScore, LilyPond, Verovi
 `lyrics-industry-research.md` (Sibelius, Dorico, Finale, capella, FORTE) · `lyrics-our-code.md` (what our
 code has and lacks). Screenshots: `reference/sibelius/lyrics-screenshots/` (gitignored).
 
+**Amended the same day**, after reading the plan against the code (nothing was run): §2 orphan `held`
+marks and the replace cases, §3 the row's rung, §4 keys and the barline, §5 the next box, L5 split in two.
+
 ⭐ **His priority: basic lyrics working first, so he can test; details little by little.** Each phase
 below ends with something to see, then stops for his check.
 
@@ -44,7 +47,22 @@ type LyricLine = number                                              // 1, 2, 3 
 | note split by a barline | the syllable on the first piece |
 | chord moved to another voice | go with the chord's LAST head (the graces' rule) |
 | syllable deleted | its `held` marks go too (Sibelius p. 224) |
+| a longer note swallows later ones | the swallowed notes' words go |
+| paste over notes | the pasted music's words win; the covered ones go |
+| chord merged into one that has words | the destination's stay, line by line |
+| tied note with a syllable of its own | re-bar must NOT merge it into the chain (`collapseTies`), or it is lost |
+| several notes collapsed into a fan | the first note's words stay, the others' go |
 | copy, paste, re-bar | carried: `SLOT_FIELD_TRAVEL` will not compile until this is stated |
+
+- 🚨 **No orphan `held`.** However a syllable is lost (its note deleted, silenced, swallowed, moved, pasted
+  over), its `held` run goes with it: in `A held · B held`, losing B must not make B's mark extend A. A paste
+  that starts inside a melisma drops the marks before its first syllable. One clean-up in `lyricOps`, called
+  by every such path. A `space` or `-` with no earlier syllable on the line writes nothing.
+- ⚠️ **"Replaced keeps its words" is work, not a given:** entry DELETES the old chord and builds a new one
+  (`entryOverwriteOps`, keyboard and mouse paths), so the words must be carried across on purpose.
+- A tuplet is copied whole (`materializeAtomicPiece`): its syllables need fresh ids there too.
+- 👁 To watch in L1: a note turned into a rest loses its words, while its graces wait on the rest for the next
+  note (his rule, `restGraceOps`). He may want the same for words.
 
 ## 3. How it is drawn
 
@@ -54,6 +72,7 @@ Every number is a changeable row, not a law. Gould wins where she speaks; `M` = 
 |---|---|---|
 | Face | roman (`lyric` row in `textRoles`) | 16 pt |
 | Height | ONE level row per system, staff and line; the lowest ink pushes the WHOLE row (Gould p. 439) | 3.6 sp under the bottom line `M` |
+| Rung below the staff | the words stand outside EVERYTHING else there, dynamics and pedal included (all three engines). Default, his to change; Gould puts dynamics above in vocal music (later) | |
 | Clear air above the words | | 1 sp (MuseScore, Verovio; Ross p. 64) |
 | Line to line | | 3 sp `M` |
 | One note | centred on the notehead (all four books) | |
@@ -65,6 +84,9 @@ Every number is a changeable row, not a law. Gould wins where she speaks; `M` = 
 | Held line | on the baseline, from after the word to the right edge of the last head (Gould p. 447) | staff-line thickness, 0.3 sp after the word `M` |
 | Sinalefa | SMuFL `lyricsElision`, under the baseline, inside one syllable (Gould p. 446) | the font's glyph |
 
+The rung is the ORDER of the passes in `ScoreRenderer`: the lyric pass runs after the pedals, reads
+`pass.occupiedBands` over the whole system and files its own claim. ⛔ No priority table.
+
 ## 4. Room between the notes — the hard part
 
 - ⭐ **A word pushes only the next word of its own row.** Not notes, not the other verses, not the
@@ -73,10 +95,16 @@ Every number is a changeable row, not a law. Gould wins where she speaks; `M` = 
   floor compares neighbours only, so this is new (`Column.softRods` and `fanSpanRods` are its relatives).
 - With a hyphen between, the gap must also hold the hyphen.
 - **Barlines:** words may pass under one. If the last word of a bar meets the first of the next, the
-  EARLIER bar widens (Verovio). ⚠️ That bar's width then depends on its neighbour, so its width-cache
-  key must too. At the two edges of a system, words stay inside the margins.
-- **Measuring words:** `layout/` may not import `rendering/`, so the ruler is handed in. ⚠️ Widths
-  measured before the text font has loaded must be thrown away. jsdom measures 0: unit specs use a fake
+  EARLIER bar widens (Verovio). At the two edges of a system, words stay inside the margins.
+- 🚨 **The REDRAW key, not the width cache** (`MeasureWidthCache` is no longer consulted). A bar whose spacing
+  depends on the next bar's first word must say so in `measureShapeKey`, as `noteLineRoom` does.
+- ⚠️ **The barline rule is circular:** a bar's demand depends on whether the next bar shares its system, and
+  that is decided from the widths. Start: break the lines as if every bar had a neighbour on its system, then
+  correct each system's last bar (margin instead of neighbour) and re-justify that line only, never re-wrapping,
+  as `applyCautionaryClefs` does. If the margin needs MORE than the neighbour did, the line is squeezed.
+- **Measuring words:** `layout/` may not import `rendering/`, so the ruler is handed in. The first
+  render already waits for the default text font (`musicFontReady`), and a font switch already forces new
+  widths (`widthRowGenerations`). jsdom measures 0: unit specs use a fake
   ruler, and the proof is e2e.
 
 ## 5. Typing
@@ -99,13 +127,20 @@ Every number is a changeable row, not a law. Gould wins where she speaks; `M` = 
 - One undo entry per syllable (default, easy to change).
 - ⚠️ A growing bar moves the music while typing: the box must follow its note, also to another system.
 - ⚠️ `Ctrl+-` zooms out elsewhere in the app; the box must take it first. Test in his browser.
+- **The next note may not be drawn** (off-screen bars are culled): scroll to it first
+  (`getScrollRectForNote`), render, then open the box.
+- **The box's place is computed** from the note and the row. ⛔ Not technique text's hidden placeholder word: from
+  L2 it would widen the bar.
+- 🚨 **Accents:** `space`, `-` and `_` must be ignored while a dead key is composing (`isComposing`); nothing
+  handles that today.
+- An existing syllable's box left EMPTY deletes the syllable: L1's only way to delete one. `Enter` finishes, as `Esc`.
 - `TextEditController` edits one mark and closes. It gains one general thing, a key that ACTS; the
   chain from note to note is `lyricEntry`'s.
 
 ## 6. Phases
 
 **L1 — type and see.** Model, ops and travel (§2), `Alt+L`, `-`, `space`, `Esc`, click away; words drawn in
-a level row, centred or left-aligned. Words may still collide. *You can write a melody's text.*
+a level row on its rung, centred or left-aligned; an emptied box deletes. Words may still collide. *You can write a melody's text.*
 
 **L2 — the words make room.** §4: between words, across barlines, at the margins. *Long words no longer
 overlap.*
@@ -115,9 +150,13 @@ overlap.*
 **L4 — correct it.** Click a syllable, edit, delete, `space` / `Shift+space`, arrows and drag for a hand
 nudge, reset, `←` `→` `Backspace` across syllables. Double-click edits.
 
-**L5 — sinalefa and the second line.** `_`, `Ctrl+space`, `Ctrl+-`; `Shift+Alt+L`; lines stacked; staves and
-systems move apart to fit them. The Insert ▸ Text ▸ Lyrics submenu (lines 1–5). ⚠️ Staff distance is a constant
-today (`staffStride`) and feeds the page breaks: this is the second hard part.
+**L5a — sinalefa and the second line.** `_`, `Ctrl+space`, `Ctrl+-`; `Shift+Alt+L`; lines stacked. The Insert ▸
+Text ▸ Lyrics submenu (lines 1–5). *Two verses under one melody.*
+
+**L5b — staves and systems move apart to fit the words.** The second hard part: staff distance is a constant
+today (`staffStride`) and feeds the page breaks, and both are fixed BEFORE slurs and dynamics are placed. So the
+row's height must first be ESTIMATED from the notes (`measureColumns`' ink), without the marks. ⚠️ Until then,
+words under low notes can run into the staff below. *Nothing touches the next staff.*
 
 **L6 — the rest of an ordinary mark.** Properties, box selection, copying only the words, select a whole
 line, the right-click menu.
@@ -143,7 +182,7 @@ New modules only; the hubs gain a row or one delegating line.
 | typing | `interactions/text/LyricTextSource.ts`, `lyricEntry.ts` |
 | select, keys, drag | `interactions/elements/lyric.ts`, `lyricKeys.ts`, `drags/lyric.ts` |
 
-**Proof.** Unit: the §2 table case by case, next note, held runs, rods with a fake ruler. Browser (`e2e/lyrics`):
+**Proof.** Unit: the §2 table case by case, no orphan `held`, next note, held runs, rods with a fake ruler. Browser (`e2e/lyrics`):
 level row over a low note, centred and left-aligned, no overlap with quavers on another staff, across a
 barline, hyphen and line ends, the box over its note while typing.
 
@@ -152,5 +191,5 @@ barline, hyphen and line ends, the box over its note while typing.
 - ✅ **(a)** The model and its replace/delete rule (§2): agreed 2026-12-30, to be checked by using L1.
 - **(b)** Before L2: may a bar squeezed BY HAND let words overlap, as a glissando's room allows? Default: no.
 - **(c)** Before L3: the hyphen at the start of a new system: Gould's (yes) or Sibelius's (no)? Default: Gould.
-- **(d)** Before L5: when staves need more room, does it happen by itself? Default: yes, and a hand-set
+- **(d)** Before L5b: when staves need more room, does it happen by itself? Default: yes, and a hand-set
   distance is added on top.
