@@ -32,8 +32,8 @@ which bars are on it is a layout result that changes on every edit and resize.
 ⚠️ It is therefore **session-only**, which is a stopgap and not an answer: LilyPond and MuseScore
 both save this with the document. `DESIGN-PRINCIPLES.md`'s boundary case holds the question open,
 along with the discriminator for sorting it when a document-level engraving object exists —
-*can it vary at a point in the score?* A line break can (it belongs to its measure, like a clef
-change); page size and ragged-last cannot (document-level).
+*can it vary at a point in the score?* A line break can (it points at the measure it comes
+after — `docs/plans/line-break-plan.md`); page size and ragged-last cannot (document-level).
 
 ## 3. ⚠️ Justification is what makes bar width a TRANSFER
 

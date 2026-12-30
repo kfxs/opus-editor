@@ -327,7 +327,7 @@ what an engraver expects.
 Each is a later iteration on the object, not a gap in it: vertical justification of systems on the
 page (pages stay ragged-bottom, LilyPond's default) · a staff-size / scaling control · landscape ·
 odd/even mirrored margins · headers, footers, page numbers · manual page breaks (those
-are the *positional* half of principle 6 — a break belongs to the measure it happens before) ·
+are the *positional* half of principle 6 — a break points at the measure it comes AFTER, `docs/plans/line-break-plan.md`) ·
 persistence of any of it · more than one layout at a time · pages in linear view.
 
 🚧 **The TITLE BLOCK was on that list until 2026-08-27, and what stands there now is a SKETCH** —

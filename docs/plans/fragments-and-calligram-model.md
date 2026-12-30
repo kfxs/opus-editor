@@ -172,9 +172,10 @@ The one new question, asked **before a field joins `Score` / `Measure` / `StaffI
 `engravingOverrides`**: *is it the music, or this appearance?* (§5). The features where the answer is
 NOT obvious, so they stop and ask him:
 
-- **line and page breaks** — ⚠️ `docs/DESIGN-PRINCIPLES.md` files a break under the measure it happens
-  before; `docs/plans/instruments-plan.md` §1 gives breaks to the wrapper (a part breaks elsewhere).
-  Under §5 it is the USE's. Unresolved — and unbuilt.
+- **line and page breaks** — ⚠️ `docs/DESIGN-PRINCIPLES.md` filed a break under the measure it happens
+  before (corrected since); `docs/plans/instruments-plan.md` §1 gives breaks to the wrapper (a part breaks elsewhere).
+  Under §5 it is the USE's. ✅ Decided 2026-12-30 for the LINE break: appearance, in its own compartment,
+  pointing at the bar it comes after (`docs/plans/line-break-plan.md`). Page breaks: not yet. Unbuilt.
 - **the title and every text frame** — the score's, not the fragment's
   (`docs/plans/score-header-sketch.md` §6).
 - **a count that runs across fragments** — `docs/plans/measure-number-plan.md`'s resolver takes one

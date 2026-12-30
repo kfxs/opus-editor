@@ -627,6 +627,8 @@ anything else: her key-signature sharp is **1.00 sp** wide against the font's 0.
 - **`steinberg.help` is a JavaScript reader** — curl and WebFetch get a nav shell, never a topic. The
   working route is **`archive.steinberg.help/dorico/v2|v4|v5/…`** (v4 has full bodies, v5's are stubs,
   v3/v3.5 are 404). Dorico ≥6 topic bodies: unreachable.
+  ⚠️ **2026-12-30: `archive.steinberg.help` now answers 403.** What works: Dorico topic bodies through
+  `steinberg.help/api/khub/maps/<map>/topics` (`docs/research/line-break-industry-research.md` §9).
 - `usermanuals.finalemusic.com/FinaleMac/…` 403s to curl; the **versioned** trees work.
 - ❌ **MPA's *Standard Music Notation Practice* is image-only past p. 3 and has no key-signature
   section**; **MOLA is silent on cancellation** (checked) though it does require the end-of-line

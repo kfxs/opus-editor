@@ -206,8 +206,9 @@ be made *consciously* before more code piles onto it.
   rule was promoted out of this entry (2026-07-27) precisely because it turned out to be doing work
   well beyond engraving; what remains here is how its two branches land on *this* question:
   - **Can it vary at a point in the score?** Then it is positional and belongs to the thing it
-    varies at — a **line break** is a property of the measure it happens before, exactly as a clef
-    change is.
+    varies at — a **line break** points at the measure it comes AFTER. ⚠️ Positional, but not
+    MUSIC as a clef change is: his decision of 2026-12-30 keeps it in its own compartment beside
+    the music (`docs/plans/line-break-plan.md` §2).
   - **Is it true of the whole document?** Then it is engraving-object state — **page size**,
     margins, staff size, ragged-last.
 
