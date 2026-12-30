@@ -133,6 +133,7 @@ export function anchorOfElement(engine: PasteAnchorEngine, element: SelectedElem
       return noteAnchor(engine, score.slurs?.find(s => s.id === element.id)?.startNoteId)
     case 'trill':
       return noteAnchor(engine, score.trills?.find(t => t.id === element.id)?.startNoteId)
+    case 'lyricConnector':
     case 'lyricSyllable': {
       const at = findSyllable(score, element.id)
       return noteAnchor(engine, at && sungNoteId(at.slot))

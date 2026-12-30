@@ -52,6 +52,7 @@ import { KEY_SIGNATURE_ELEMENT } from './keySignature'
 import { TEMPO_ELEMENT } from './tempo'
 import { GLYPH_MARK_ELEMENT } from './glyphMark'
 import { TECHNIQUE_TEXT_ELEMENT } from './techniqueText'
+import { LYRIC_CONNECTOR_ELEMENT } from './lyricConnector'
 import { LYRIC_SYLLABLE_ELEMENT } from './lyricSyllable'
 import { DYNAMIC_ELEMENT } from './dynamic'
 import { TIE_ELEMENT } from './tie'
@@ -258,6 +259,8 @@ export const ELEMENT_HIT_ORDER: ReadonlyArray<ClickableElementSpec> = [
   TECHNIQUE_TEXT_ELEMENT,
   // A SYLLABLE beside them: the outermost ink below the staff, on its own box.
   LYRIC_SYLLABLE_ELEMENT,
+  // …and after the words, whose boxes its padding may reach into.
+  LYRIC_CONNECTOR_ELEMENT,
   DYNAMIC_ELEMENT,
   TIE_ELEMENT,
   // ⭐ The GLISSANDO line with the other lines drawn from one head to another: a thin straight stroke
@@ -358,6 +361,7 @@ export const ELEMENT_SPECS: Record<SelectedElement['kind'], ElementKindSpec> = {
   glyphMark: GLYPH_MARK_ELEMENT,
   techniqueText: TECHNIQUE_TEXT_ELEMENT,
   lyricSyllable: LYRIC_SYLLABLE_ELEMENT,
+  lyricConnector: LYRIC_CONNECTOR_ELEMENT,
   dynamic: DYNAMIC_ELEMENT,
   tie: TIE_ELEMENT,
   glissandoLine: GLISSANDO_ELEMENT,

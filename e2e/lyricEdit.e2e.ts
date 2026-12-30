@@ -45,12 +45,19 @@ async function gloria(page: Page): Promise<void> {
 }
 const click = async (page: Page, i: number) => { const w = (await words(page))[i]; await page.mouse.click(w.x, w.y) }
 
-test('⭐ a click lights that word alone; the arrows and a drag move it alone; reset and undo put it back', async ({ page }) => {
+test('⭐ a click lights that word alone; `←/→` go along the words; `Ctrl` and a drag move it alone; reset and undo put it back', async ({ page }) => {
   await gloria(page)
   await click(page, 1)
   expect(await lit(page)).toEqual(['ri'])
   const before = await words(page)
-  await page.keyboard.press('ArrowRight')
+  // Plain `←/→` read along the words, and stop at the last.
+  await page.keyboard.press('ArrowLeft')
+  expect(await lit(page)).toEqual(['Glo'])
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+  expect(await lit(page)).toEqual(['a'])
+  await page.keyboard.press('ArrowLeft')
+  expect((await words(page)).map(w => w.x)).toEqual(before.map(w => w.x))
+  await page.keyboard.press('Control+ArrowRight')
   await page.keyboard.press('ArrowDown')
   const nudged = await words(page)
   expect(nudged[1].x).toBeGreaterThan(before[1].x + 0.5)
@@ -72,7 +79,7 @@ test('⭐ a click lights that word alone; the arrows and a drag move it alone; r
   expect(dragged[1].x - before[1].x).toBeCloseTo(24, 0)
   expect(dragged[1].y - before[1].y).toBeCloseTo(20, 0)
   expect(dragged[2].x).toBeCloseTo(before[2].x, 1)
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-drag.png` })
   // …and it is found where it now is.
   await page.keyboard.press('Escape')
   await page.waitForTimeout(450)
@@ -129,4 +136,60 @@ test('⭐ a double-click opens it; the arrows walk the words from inside; a clic
   expect(await lit(page), 'the first click only closes, as in every text box').toEqual(['tri'])
   await page.mouse.click(other.x, other.y)
   expect(await lit(page)).toEqual(['a'])
+})
+
+test('⭐ Insert ▸ Text ▸ Lyrics ▸ Line 3 types on the third line of the selected note', async ({ page }) => {
+  await gloria(page)
+  const h = (await heads(page))[0]
+  await page.mouse.click(h.x, h.y)
+  await page.mouse.click(h.x, h.y, { button: 'right' })
+  await page.getByText('Text', { exact: true }).last().hover()
+  await page.getByText('Lyrics', { exact: true }).last().hover()
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-menu.png` })
+  await page.getByText('Line 3', { exact: true }).click()
+  await expect(page.locator('.text-edit-overlay')).toBeFocused()
+  await page.keyboard.type('mio_a')
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-box.png` })
+  await page.keyboard.press('Escape')
+  const all = await page.evaluate(() => [...document.querySelectorAll('.score-zoom-layer svg g.lyric')].map(g => g.textContent))
+  expect(all).toContain('mio\uE550a')
+})
+
+test('⭐ the held LINE: a click lights it, `Shift+Space` shortens it, `Delete` takes it off; hyphens too', async ({ page }) => {
+  await gloria(page)
+  const strokes = () => page.evaluate(() => [...document.querySelectorAll('.score-zoom-layer svg g.lyric-connector')].map(g => {
+    const r = g.querySelector('rect')!.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width, lit: !!g.querySelector('.selected-lyric') }
+  }).sort((a, b) => a.x - b.x))
+  // `ri` held on, through the box: its own word, then two notes.
+  await click(page, 2)
+  await page.keyboard.press('Delete')
+  await page.waitForTimeout(450)
+  await click(page, 1)
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.text-edit-overlay')
+  await page.keyboard.type('   ')
+  await page.keyboard.press('Escape')
+  const long = (await strokes())[1]
+  expect(long.width).toBeGreaterThan(80)
+  await page.mouse.click(long.x, long.y + 2)
+  expect((await strokes()).map(s => s.lit)).toEqual([false, true])
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-line.png` })
+  await page.keyboard.press('Shift+Space')
+  const short = (await strokes())[1]
+  expect(short.width).toBeLessThan(long.width - 40)
+  expect(short.lit, 'still selected').toBe(true)
+  await page.keyboard.press('Space')
+  expect((await strokes())[1].width).toBeCloseTo(long.width, 0)
+  await page.keyboard.press('Delete')
+  expect(await strokes()).toHaveLength(1)
+  expect(await texts(page)).toEqual(['Glo', 'ri'])
+  // The hyphen that is left.
+  const hyphen = (await strokes())[0]
+  await page.mouse.click(hyphen.x, hyphen.y)
+  await page.keyboard.press('Delete')
+  expect(await strokes()).toHaveLength(0)
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  expect(await strokes()).toHaveLength(2)
 })

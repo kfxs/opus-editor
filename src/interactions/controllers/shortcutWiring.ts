@@ -131,9 +131,9 @@ export function wireShortcuts(
 
   // ⭐ The arrows ask the selected element's own row, or the GROUP of marks — `elements/selectedKeys`.
   const keysCtx = (engine: MusicEngine): KeysCtx =>
-    ({ engine, state, render: () => renderer.renderScore(), afterMarkPress })
-  const { nudge: nudgeSelectedElement, reset: resetSelectedElement, reanchor: reanchorSelectedElement, cycle: cycleSelectedElement, alignRow: alignSelectedRow } =
-    selectedElementKeys(getEngine, state, keysCtx)
+    ({ engine, state, render: () => renderer.renderScore(), reveal: id => selection.scrollSelectedNoteIntoView(id), afterMarkPress })
+  const selectedKeys = selectedElementKeys(getEngine, state, keysCtx)
+  const { nudge: nudgeSelectedElement, reset: resetSelectedElement, reanchor: reanchorSelectedElement, cycle: cycleSelectedElement, alignRow: alignSelectedRow } = selectedKeys
 
   /**
    * ⭐⭐ **Shift+↑/↓ opens and closes the MOUTH** of the selected wedge, with its mouth-bearing square
@@ -684,7 +684,9 @@ export function wireShortcuts(
             renderer.renderScore()
             return
           case 'lyricSyllable':
-            eng.lyric.removeSyllable(element.id)
+          case 'lyricConnector':
+            if (element.kind === 'lyricSyllable') eng.lyric.removeSyllable(element.id)
+            else eng.lyric.removeConnector(element.id)
             state.selectedElement = null
             renderer.renderScore()
             return
@@ -821,8 +823,8 @@ export function wireShortcuts(
     nextHandle: () => cycleSelectedElement(1),
     previousHandle: () => cycleSelectedElement(-1),
     selectNextNote: () => {
-      // Whatever ELEMENT is selected answers first (`elements/keys`) — fine nudge right, not navigation.
-      if (nudgeSelectedElement(NUDGE_FINE_SS, 0)) return
+      // Whatever ELEMENT is selected answers first (`elements/keys`) — its neighbour, or a fine nudge right.
+      if (selectedKeys.arrow(1, NUDGE_FINE_SS)) return
       // A selected BARLINE walks to the next one — same dispatch-on-selection as Shift+Alt+←/→.
       if (selection.navigateBarline(1)) return
       if (state.selectedTool === 'entry') {
@@ -835,8 +837,8 @@ export function wireShortcuts(
       }
     },
     selectPreviousNote: () => {
-      // Whatever ELEMENT is selected answers first (`elements/keys`) — fine nudge left, not navigation.
-      if (nudgeSelectedElement(-NUDGE_FINE_SS, 0)) return
+      // Whatever ELEMENT is selected answers first (`elements/keys`) — its neighbour, or a fine nudge left.
+      if (selectedKeys.arrow(-1, NUDGE_FINE_SS)) return
       if (selection.navigateBarline(-1)) return
       if (state.selectedTool === 'entry') {
         dbg(`[Nav] ArrowLeft in entry mode → switching to selection`)

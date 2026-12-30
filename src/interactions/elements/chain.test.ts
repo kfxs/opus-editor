@@ -18,11 +18,11 @@ const ALL_KINDS: SelectedElement['kind'][] = [
   'clef', 'timeSignature', 'keySignature', 'tempo', 'dynamic', 'tie', 'slur', 'hairpin', 'trill',
   'ottava', 'pedal', 'accidental', 'articulation', 'dot', 'tremolo', 'stem', 'barline', 'repeatStart',
   'tuplet', 'measureRange', 'scoreText', 'staffGroup', 'headEnclosure', 'glissandoLine', 'noteFlag', 'beamGroup',
-  'glyphMark', 'accidentalEnclosure', 'techniqueText', 'lyricSyllable',
+  'glyphMark', 'accidentalEnclosure', 'techniqueText', 'lyricSyllable', 'lyricConnector',
 ]
 
 describe('ELEMENT_SPECS — total over the union', () => {
-  it('answers for all thirty kinds, and nothing else', () => {
+  it('answers for all thirty-one kinds, and nothing else', () => {
     expect(Object.keys(ELEMENT_SPECS).sort()).toEqual([...ALL_KINDS].sort())
   })
 
@@ -56,8 +56,8 @@ describe('ELEMENT_SPECS — the `keys` column', () => {
     // ⭐ The BEAM joined 2026-09-28 (his ask): ↑/↓ push it; like the tie it has no lane to re-anchor on.
     // ⭐ The user's SYMBOL joined 2026-09-28 (symbol plan P4): the arrows nudge it; ⛔ no reanchor — it belongs to its event.
     // ⭐ TECHNIQUE TEXT joined 2026-12-29 (technique plan T4b): the symbol's row — nudge, reset; ⛔ no reanchor.
-    // ⭐ A SYLLABLE joined 2026-12-30 (lyrics plan L4).
-    expect(answering).toEqual(['beamGroup', 'clef', 'dynamic', 'glyphMark', 'hairpin', 'lyricSyllable', 'ottava', 'pedal', 'slur', 'techniqueText', 'tempo', 'tie', 'trill', 'tuplet'])
+    // ⭐ A SYLLABLE, and the line or hyphens after it, joined 2026-12-30 (lyrics plan L4).
+    expect(answering).toEqual(['beamGroup', 'clef', 'dynamic', 'glyphMark', 'hairpin', 'lyricConnector', 'lyricSyllable', 'ottava', 'pedal', 'slur', 'techniqueText', 'tempo', 'tie', 'trill', 'tuplet'])
   })
 
   it('⭐ …these MOVE THROUGH THE MUSIC on `Ctrl+Shift+←/→`, and these have handles for `Tab` to walk', () => {
@@ -65,7 +65,7 @@ describe('ELEMENT_SPECS — the `keys` column', () => {
       Object.values(ELEMENT_SPECS).filter(spec => spec.keys?.[verb]).map(spec => spec.kind).sort()
     // Every kind that answers the arrows re-anchors too: two chords, two categories, one selection.
     // ⭐ TECHNIQUE TEXT joined 2026-12-29 (his call: it moves through the music *"like the expression"*).
-    expect(having('reanchor')).toEqual(['clef', 'dynamic', 'hairpin', 'lyricSyllable', 'ottava', 'pedal', 'slur', 'techniqueText', 'tempo', 'trill'])
+    expect(having('reanchor')).toEqual(['clef', 'dynamic', 'hairpin', 'lyricConnector', 'lyricSyllable', 'ottava', 'pedal', 'slur', 'techniqueText', 'tempo', 'trill'])
     // ⛔ A point mark has no handles: only the spans and the slur do.
     // ⭐ The BEAM joined 2026-09-28 (his ask): Tab walks its two end squares.
     expect(having('cycle')).toEqual(['beamGroup', 'hairpin', 'ottava', 'pedal', 'slur', 'trill'])
@@ -99,7 +99,7 @@ describe('ELEMENT_HIT_ORDER — the priority chain', () => {
       // Then the marks above and below the staff, each guarded against stealing a note press.
       // ⭐ …the user's SYMBOL right after the tempo: both outside the staff, on boxes the ladder keeps apart.
       // ⭐ …TECHNIQUE TEXT beside the symbol: its own box outside the staff, kept clear of both by the ladder.
-      'tempo', 'glyphMark', 'techniqueText', 'lyricSyllable', 'dynamic',
+      'tempo', 'glyphMark', 'techniqueText', 'lyricSyllable', 'lyricConnector', 'dynamic',
       // Then the curves, then the sub-elements hanging off a notehead.
       // The hairpin sits with the slur: both are spanners hit by proximity to their own ink, and
       // where they overlap the thinner, closer-to-the-notes ARC wins.

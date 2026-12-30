@@ -44,6 +44,17 @@ export function previousSyllableNote(score: Score, noteId: string, line: LyricLi
   return before ? sungNoteId(before) : null
 }
 
+/** The syllable after / before this one on its own line, or null at the end of the words. */
+export function neighbourSyllable(score: Score, id: string, direction: 1 | -1): SyllableAt | null {
+  const at = findSyllable(score, id)
+  if (!at) return null
+  const row = lyricLane(score, at.slot).flatMap((slot): SyllableAt[] => {
+    const syllable = lyricOn(slot, at.syllable.line)
+    return isSyllable(syllable) ? [{ slot, syllable }] : []
+  })
+  return row[row.findIndex(s => s.syllable.id === id) + direction] ?? null
+}
+
 /**
  * ⭐ Move a syllable to the next / previous note to sing (Sibelius's `Space` / `Shift+Space` on a selected one). A
  * `held` mark standing there gives way. ⛔ REFUSED where another syllable stands: a word is never lost by moving one.

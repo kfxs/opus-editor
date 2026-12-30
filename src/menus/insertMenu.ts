@@ -34,6 +34,8 @@ export interface InsertMenuActions {
   insertExpression?: () => void
   /** Insert ▸ Text ▸ Technique — the same action as the Alt+T shortcut. */
   insertTechnique?: () => void
+  /** Insert ▸ Text ▸ Lyrics ▸ Line n — lines 1 and 2 are the Alt+L and Shift+Alt+L shortcuts. */
+  insertLyrics?: (line: number) => void
   /** Insert ▸ Text ▸ Tempo — the same action as the Alt+Shift+T shortcut. */
   insertTempo?: () => void
   /**
@@ -130,6 +132,12 @@ function buildInsertItems(actions: InsertMenuActions, windows: WindowLayer): Men
         // step. Sibelius's order: Expression, Technique, … Tempo.
         { label: 'Expression', shortcut: 'Ctrl+E', onSelect: () => actions.insertExpression?.() },
         { label: 'Technique', shortcut: 'Alt+T', onSelect: () => actions.insertTechnique?.() },
+        {
+          label: 'Lyrics',
+          items: [1, 2, 3, 4, 5].map(line => ({
+            label: `Line ${line}`, shortcut: ['Alt+L', 'Alt+Shift+L'][line - 1], onSelect: () => actions.insertLyrics?.(line),
+          })),
+        },
         { label: 'Tempo', shortcut: 'Alt+Shift+T', onSelect: () => actions.insertTempo?.() },
       ],
     },

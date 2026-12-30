@@ -159,10 +159,11 @@ export function selectedElements(state: EditorState, engine: MusicEngine | null)
       })
       break
     }
+    case 'lyricConnector': // …reported as the syllable it follows, which is all there is of it
     case 'lyricSyllable': {
       const words = score.measures.flatMap(m => m.slots.flatMap(s => s.lyrics ?? []))
       out.push({
-        kind: 'lyricSyllable',
+        kind: element.kind,
         data: words.find((l): l is Syllable => 'id' in l && l.id === element.id) ?? { id: element.id, missing: true },
         overrides: overridesAt(score, element.id),
       })

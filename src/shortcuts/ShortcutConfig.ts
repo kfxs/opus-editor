@@ -464,11 +464,12 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
   },
 
   // The sung words: type them from the selected note on — HIS key, 2026-12-30. Registered by
-  // `interactions/text/lyricEntry`. ⏭️ `Shift+Alt+L` is line 2 (docs/plans/lyrics-plan.md L5a).
+  // `interactions/text/lyricEntry`. Lines 3 to 5 are the Insert menu's.
   'Alt+l': {
     action: 'insertLyricOnSelection',
     description: 'Type lyrics from the selected note on (- and space go to the next note)',
   },
+  'Shift+Alt+l': { action: 'insertSecondLyricOnSelection', description: 'Type a second line of lyrics from the selected note on' },
 
   // Zoom (Ctrl+=/Ctrl+- snap the ladder toward the viewport center; Ctrl+0 resets to 100%).
   // Routed through ShortcutManager so its preventDefault suppresses the browser's own page-zoom.

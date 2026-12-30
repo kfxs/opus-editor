@@ -76,6 +76,20 @@ describe('DomTextEdit — action keys', () => {
     expect(onAction).toHaveBeenCalledTimes(1)
   })
 
+  it('⭐ a key that INSERTS: `_` a sinalefa, `Ctrl+Space` and `Ctrl+-` the characters that otherwise act', () => {
+    const insertions = [
+      { key: '_', shift: true, html: '‿' }, { key: ' ', ctrl: true, html: '&nbsp;' }, { key: '-', ctrl: true, html: '-' },
+    ]
+    const onAction = mount({ text: 'mio', focusNow: true, insertions })
+    expect(press('_', { shiftKey: true }).defaultPrevented).toBe(true)
+    press(' ', { ctrlKey: true })
+    expect(press('-', { ctrlKey: true }).defaultPrevented, 'the browser must not zoom').toBe(true)
+    expect(dom.getText().replace(/\u00A0/g, ' ')).toBe('mio‿ -')
+    expect(onAction).not.toHaveBeenCalled()
+    press('Dead')
+    expect(press('_', { shiftKey: true }).defaultPrevented, 'an accent is being typed').toBe(false)
+  })
+
   it('⭐ focusNow takes the focus in the same tick; a centred box hangs on its middle', () => {
     mount({ focusNow: true, anchor: 'centre' })
     expect(document.activeElement).toBe(overlay())

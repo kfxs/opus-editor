@@ -128,7 +128,7 @@ describe('a syllable already there', () => {
 describe('Alt+L', () => {
   it('is bound to the action registered here', () => {
     expect(SHORTCUTS['Alt+l'].action).toBe('insertLyricOnSelection')
-    expect(Object.keys(lyricActions(deps, vi.fn()))).toEqual(['insertLyricOnSelection', 'moveLyricOrPressSpace', 'moveLyricBack'])
+    expect(Object.keys(lyricActions(deps, vi.fn()))).toEqual(['insertLyricOnSelection', 'insertSecondLyricOnSelection', 'moveLyricOrPressSpace', 'moveLyricBack'])
   })
 
   it('does nothing on a rest, or with nothing selected', () => {
@@ -188,5 +188,70 @@ describe('a selected syllable', () => {
     actions.moveLyricOrPressSpace()
     expect(pressSpace).toHaveBeenCalledTimes(1)
     expect(editSelectedLyric(deps)).toBe(false)
+  })
+})
+
+describe('a second line', () => {
+  it('⭐ `Shift+Alt+L` types under the first, note by note, and each line keeps its own words', () => {
+    expect(SHORTCUTS['Shift+Alt+l'].action).toBe('insertSecondLyricOnSelection')
+    insertLyricOnSelection(deps)
+    type('Glo-ri-a ')
+    box.opts!.onEscape()
+    lyricActions(deps, vi.fn()).insertSecondLyricOnSelection()
+    type('lau da')
+    box.opts!.onCommit()
+    expect(words()).toBe('Glo- ri- a .')
+    expect(notes.slice(0, 3).map(id => engine.lyric.on(id, 2))).toEqual([expect.objectContaining({ text: 'lau' }), expect.objectContaining({ text: 'da' }), undefined])
+  })
+
+  it('with a word selected, it opens line 2 on that word\'s note', () => {
+    engine.lyric.write(notes[1], 1, 'ri', false)
+    engine.lyric.write(notes[1], 2, 'da', false)
+    deps.state.selectedNoteId = null
+    deps.state.selectedElement = { kind: 'lyricSyllable', id: (engine.lyric.on(notes[1], 1) as { id: string }).id }
+    insertLyricOnSelection(deps, 2)
+    expect(box.text).toBe('da')
+  })
+})
+
+describe('the line after a held word', () => {
+  beforeEach(() => {
+    insertLyricOnSelection(deps)
+    type('si   ')
+    box.opts!.onEscape()
+    expect(words()).toBe('si _ _ .')
+  })
+  const openHeld = (i: number) => { deps.state.selectedNoteId = notes[i]; insertLyricOnSelection(deps); expect(box.text).toBe('') }
+
+  it('⭐ `Backspace` in a held note\'s empty box eats it from the end, note by note, and arrives at the word', () => {
+    openHeld(2)
+    box.opts!.onAction!('Backspace')
+    expect(words()).toBe('si _ . .')
+    box.opts!.onAction!('Backspace')
+    expect(words()).toBe('si . . .')
+    expect(box.text).toBe('si')
+  })
+
+  it('`Delete` in the middle takes the rest of it off and stays; a letter typed there is a new word', () => {
+    openHeld(1)
+    box.opts!.onAction!('Delete')
+    expect(words()).toBe('si . . .')
+    expect(box.text).toBe('')
+    type('la')
+    box.opts!.onCommit()
+    expect(words()).toBe('si la . .')
+  })
+
+  it('⭐ `Space` / `Shift+Space` on the selected line: a note longer / shorter, taken at the ends too', () => {
+    const pressSpace = vi.fn()
+    const actions = lyricActions(deps, pressSpace)
+    deps.state.selectedNoteId = null
+    deps.state.selectedElement = { kind: 'lyricConnector', id: (engine.lyric.on(notes[0], 1) as { id: string }).id }
+    actions.moveLyricOrPressSpace()
+    actions.moveLyricOrPressSpace()
+    expect(words()).toBe('si _ _ _')
+    for (let i = 0; i < 4; i++) actions.moveLyricBack()
+    expect(words()).toBe('si . . .')
+    expect(pressSpace).not.toHaveBeenCalled()
   })
 })

@@ -84,7 +84,7 @@ export type InspectedElement =
   | Report<'glyphMark', Located<GlyphMark>, { codepoint: string | null }>
   /** ⭐ TECHNIQUE TEXT (`pizz.`) — the mark as the model holds it (docs/plans/technique-text-plan.md T4). */
   | Report<'techniqueText', Located<TechniqueText>>
-  | Report<'lyricSyllable', Located<Syllable>>
+  | Report<'lyricSyllable' | 'lyricConnector', Located<Syllable>>
   | Report<'slur', Located<Slur>, {
     arc: { cps: [{ x: number; y: number }, { x: number; y: number }] | null; segment: string | null; armed: 0 | 1 | null }
   }>

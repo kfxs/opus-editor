@@ -166,6 +166,7 @@ as a menu item; it is always a key.
 | check spelling / splits | plug-in *Check Lyrics Hyphenation* | – | – | text search finds whole words across syllables |
 
 - Deleting a syllable in Sibelius also deletes the line or hyphens to its right.
+- **Deleting only the line**: Finale, click its handle and `Delete` ([manual](https://usermanuals.finalemusic.com/Finale2012Mac/Content/Finale/Lyrics18.htm)); MuseScore, select it and delete (`edit.cpp`, `LYRICSLINE_SEGMENT`: the syllable's length and its place in the word are reset). Sibelius 6 documents only shortening it (p. 224); Dorico, shortening, or retyping the syllable with one `Space` ([forum](https://forums.steinberg.net/t/how-to-delete-extender-lines-from-solfege-entered-as-lyrics/124746)).
 - **Dorico's block editor** shows the current and the target number of syllables, and refuses to close with
   OK until they match. Non-breaking spaces show as a middle dot.
   ([Edit Lyrics](https://www.steinberg.help/r/dorico-pro/6.2/en/dorico/topics/notation_reference/notation_reference_lyrics/notation_reference_lyrics_edit_lyrics_dialog_r.html))

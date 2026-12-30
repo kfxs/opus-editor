@@ -3,7 +3,7 @@ import { ScoreModel } from './ScoreModel'
 import { HeldRuns } from './heldRuns'
 import { isSyllable, lyricOn, lyricHost, removeLyric, setHeld, setSyllable } from './lyricOps'
 import {
-  findSyllable, moveSyllable, previousSungNote, previousSyllableNote, setSyllableOffset, syllableOffset,
+  findSyllable, moveSyllable, neighbourSyllable, previousSungNote, previousSyllableNote, setSyllableOffset, syllableOffset,
 } from './syllableOps'
 import { fracCreate as frac } from '@/utils/fraction'
 
@@ -63,6 +63,17 @@ it('the note before, and the syllable before (over a held one)', () => {
   expect(previousSyllableNote(score, ids[2], 1)).toBe(ids[0])
   expect(previousSungNote(score, ids[0])).toBeNull()
   expect(previousSyllableNote(score, ids[0], 1)).toBeNull()
+})
+
+it('⭐ the neighbour is on the same LINE, over held notes and rests; null at either end', () => {
+  const { score, ids, write } = setup()
+  const [a, b] = [write(0, 'a'), write(2, 'b')]
+  setHeld(score, ids[1], 1)
+  setSyllable(score, ids[1], 2, 'other line', false)
+  expect(neighbourSyllable(score, a, 1)?.syllable.id).toBe(b)
+  expect(neighbourSyllable(score, b, -1)?.syllable.id).toBe(a)
+  expect(neighbourSyllable(score, b, 1)).toBeNull()
+  expect(neighbourSyllable(score, a, -1)).toBeNull()
 })
 
 describe('the hand offset', () => {

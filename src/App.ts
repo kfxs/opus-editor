@@ -71,7 +71,7 @@ import { cueConsole } from './dev/cueConsole'
 import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
 import { editSelectedTechnique, techniqueActions } from './interactions/text/techniqueEntry'
-import { editSelectedLyric, lyricActions } from './interactions/text/lyricEntry'
+import { editSelectedLyric, insertLyricOnSelection, lyricActions } from './interactions/text/lyricEntry'
 import { bracketedConsole } from './dev/bracketedConsole'
 import { accidentalGapConsole } from './dev/accidentalGapConsole'
 import { keypadSlotConsole } from './dev/keypadSlotConsole'
@@ -496,6 +496,7 @@ export function createEditorApp(host: HTMLElement): EditorApp {
     editSelectedText: () => editSelectedTechnique(techniqueDeps) || editSelectedLyric(lyricDeps) || mouse.editSelectedDynamic(),
   })
   menuActions.insertTechnique = () => shortcuts.run('insertTechniqueOnSelection')
+  menuActions.insertLyrics = line => insertLyricOnSelection(lyricDeps, line)
 
   // The Edit menu's commands. ⭐ Each is the REGISTERED ACTION the accelerator runs, invoked by name
   // — not a second call into the controllers. `deleteSelected` alone is a switch over every

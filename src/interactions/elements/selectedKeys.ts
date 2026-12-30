@@ -22,6 +22,13 @@ export function selectedElementKeys(
   keysCtx: (engine: MusicEngine) => KeysCtx,
 ) {
   return {
+    /** Plain `←` / `→`: to the neighbour, for a kind that has one; else a fine nudge. */
+    arrow(direction: 1 | -1, fine: number): boolean {
+      const eng = getEngine()
+      const element = state.selectedElement
+      const step = element && ELEMENT_SPECS[element.kind].keys?.step
+      return eng && step ? step(keysCtx(eng), element, direction) : this.nudge(direction * fine, 0)
+    },
     nudge(dx: number, dy: number): boolean {
       const eng = getEngine()
       if (!eng) return false

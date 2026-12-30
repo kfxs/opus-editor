@@ -1,5 +1,5 @@
 /**
- * ⭐ **ALT+L — TYPE THE WORDS UNDER A MELODY** (docs/plans/lyrics-plan.md §5): open the box on the selected note,
+ * ⭐ **ALT+L — TYPE THE WORDS UNDER A MELODY** (docs/plans/lyrics-plan.md §5), `Shift+Alt+L` a second line, the Insert menu any of five: open the box on the selected note,
  * and go from note to note as `-` and `space` are typed. A selected syllable: Enter opens it, `Space` moves it (L4). One syllable's box is `./LyricTextSource`; the chain is
  * here, in its own module because the controllers are hubs at their ceilings (`lint:hubs`) — it registers its
  * action through `wireShortcuts(…).register`, as `./techniqueEntry` does.
@@ -10,6 +10,7 @@ import type { LyricLine } from '../../types/music'
 import type { Rect } from '../../engine/ViewportModel'
 import type { EditorState } from '../state/EditorState'
 import type { MarkEditorDeps } from './markEditors'
+import { lyricLineDrop } from '../../engine/layout/lyricRow'
 import { isSyllable, lyricHost, lyricOn } from '../../engine/models/lyricOps'
 import { LyricTextSource } from './LyricTextSource'
 import { dbg } from '../../utils/debug'
@@ -34,9 +35,9 @@ function openLyric(deps: LyricEntryDeps, noteId: string, line: LyricLine, how: O
   if (host?.type === 'rest' && !isSyllable(lyricOn(host, line))) return false
   const sung = host?.type === 'rest' ? host.id : host?.notes[0]?.id
   if (!engine || !textEdit || !sung) return false
-  // The word selected so far is not the one being typed.
-  if (deps.state.selectedElement?.kind === 'lyricSyllable') deps.state.selectedElement = null
-  bringIntoView(deps, sung)
+  // What was selected is not the word being typed.
+  if (deps.state.selectedElement?.kind === 'lyricSyllable' || deps.state.selectedElement?.kind === 'lyricConnector') deps.state.selectedElement = null
+  bringIntoView(deps, sung, line)
   textEdit.open(new LyricTextSource({
     engine,
     getCanvas: deps.editors.getCanvas,
@@ -44,6 +45,10 @@ function openLyric(deps: LyricEntryDeps, noteId: string, line: LyricLine, how: O
     onward: (from, on) => {
       const next = engine.lyric.next(from)
       if (next) openLyric(deps, next, on, { fromElement: how.fromElement })
+    },
+    backFrom: (from, on) => {
+      const before = engine.lyric.previous(from)
+      if (before) openLyric(deps, before, on, { fromElement: how.fromElement })
     },
     goTo: (to, on, caret) => { openLyric(deps, to, on, { ...how, caret }) },
     finished: how.fromElement ? (at, on) => {
@@ -59,14 +64,14 @@ function openLyric(deps: LyricEntryDeps, noteId: string, line: LyricLine, how: O
  * The box is placed from the DRAWN note, and a note off the screen may not be drawn at all (bars outside the
  * window are culled): scroll there first, then render. The words' row counts as part of what must be seen.
  */
-function bringIntoView(deps: LyricEntryDeps, noteId: string): void {
+function bringIntoView(deps: LyricEntryDeps, noteId: string, line: LyricLine): void {
   const engine = deps.editors.getEngine()
   const scroll = (): void => {
     const rect = engine?.getScrollRectForNote(noteId)
     if (!engine || !rect) return
     const note = engine.getElementById(noteId)
     const staff = note?.measure !== undefined && engine.getElementRegistry().getStaffGeometry(note.measure, note.staff ?? 0)
-    const row = staff && staff.lyricRowY !== undefined ? staff.lyricRowY + staff.lineSpacing : 0
+    const row = staff && staff.lyricRowY !== undefined ? staff.lyricRowY + (lyricLineDrop(line) + 1) * staff.lineSpacing : 0
     const bottom = Math.max(rect.y + rect.height, row)
     deps.ensureVisible({ ...rect, height: bottom - rect.y })
   }
@@ -101,11 +106,13 @@ export function editSelectedLyric(deps: LyricEntryDeps): boolean {
   return !!at && !deps.state.editingText && openLyric(deps, at.noteId, at.line, { fromElement: true })
 }
 
-/** `Space` / `Shift+Space` on a selected syllable: to the next / previous note. @returns whether one is selected. */
+/** `Space` / `Shift+Space`: a selected syllable to the next / previous note; the line or hyphens after one, a note
+ *  longer / shorter. @returns whether one is selected. */
 export function moveSelectedLyric(deps: LyricEntryDeps, direction: 1 | -1): boolean {
-  const at = selectedSyllable(deps)
-  if (!at) return false
-  if (deps.editors.getEngine()?.lyric.move(at.id, direction)) deps.editors.render()
+  const element = deps.state.selectedElement
+  if (element?.kind !== 'lyricSyllable' && element?.kind !== 'lyricConnector') return false
+  const lyric = deps.editors.getEngine()?.lyric
+  if (element.kind === 'lyricSyllable' ? lyric?.move(element.id, direction) : lyric?.moveHoldEnd(element.id, direction)) deps.editors.render()
   // Taken either way: at the end, or against another word, `Space` must not start note entry.
   return true
 }
@@ -118,6 +125,7 @@ export function lyricActions(deps: LyricEntryDeps, pressSpace: () => void): Reco
   }
   return {
     insertLyricOnSelection: () => { insertLyricOnSelection(deps) },
+    insertSecondLyricOnSelection: () => { insertLyricOnSelection(deps, 2) },
     moveLyricOrPressSpace: () => { if (!moveSelectedLyric(deps, 1)) pressSpace() },
     moveLyricBack: () => moveSelectedLyric(deps, -1),
   }

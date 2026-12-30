@@ -275,3 +275,40 @@ app('⭐⭐ a word held on: `space` draws a LINE, `-` draws hyphens — and `Alt
   await page.keyboard.press('Escape')
   expect(await marks()).toEqual(mended)
 })
+
+app('⭐⭐ a sinalefa and a second line, typed: one word with a tie under it; line 2 three spaces under line 1', async ({ page }) => {
+  await melody(page, 3)
+  await page.keyboard.press('Alt+l')
+  await page.waitForSelector('.text-edit-overlay')
+  await page.keyboard.type('mio_a')
+  await page.keyboard.press('Control+Space')
+  await page.keyboard.type('x-la')
+  await page.keyboard.press('Control+-')
+  await page.keyboard.type('la')
+  await page.keyboard.press('Escape')
+  await selectFirst(page)
+  await page.keyboard.press('Shift+Alt+l')
+  await page.waitForSelector('.text-edit-overlay')
+  const box = (await page.locator('.text-edit-overlay').boundingBox())!
+  await page.keyboard.type('glo-ria')
+  await page.keyboard.press('Escape')
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: 330, y: 330, width: 400, height: 150 } })
+  const drawn = await page.evaluate(() => {
+    const runs = [...document.querySelectorAll<SVGTextElement>('.score-zoom-layer svg g.lyric text')].map(t => {
+      const o = new DOMPoint(t.x.baseVal.getItem(0).value, t.y.baseVal.getItem(0).value).matrixTransform(t.getScreenCTM()!)
+      return { text: t.textContent!.replace(/\u00A0/g, ' '), x: o.x, y: o.y, right: t.getBoundingClientRect().right }
+    })
+    const find = (text: string) => runs.find(r => r.text === text)!
+    const line = document.querySelector('.score-zoom-layer svg g.lyric text')!.getScreenCTM()!.a * 10
+    return { mio: find('mio'), a: find('a x'), tie: find('\uE550'), la: find('la-la'), glo: find('glo'), ria: find('ria'), space: line }
+  })
+  const { mio, a, tie, la, glo, ria, space } = drawn
+  expect(a.x - mio.right).toBeCloseTo(1.25 * space, -0.3)
+  expect(tie.y, 'under the text').toBeGreaterThan(mio.y + 0.2 * space)
+  expect(tie.x).toBeGreaterThan(mio.x)
+  expect(tie.x).toBeLessThan(a.x)
+  expect(la, 'a typed hyphen stays in the word').toBeTruthy()
+  expect(glo.y - mio.y).toBeCloseTo(3 * space, 0)
+  expect(ria.y).toBeCloseTo(glo.y, 1)
+  expect(Math.abs(box.y + box.height - glo.y), 'the box opened on line 2').toBeLessThan(10)
+})

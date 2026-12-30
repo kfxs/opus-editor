@@ -9,8 +9,9 @@ import { lyricHost, lyricOn, nextSungNote, removeLyric, setHeld, setSyllable } f
 import type { Lyric, LyricLine } from '@/types/music'
 import { collapseEmptyVoices } from '../models/voiceOps'
 import {
-  findSyllable, moveSyllable, previousSyllableNote, setSyllableOffset, sungNoteId, syllableOffset,
+  findSyllable, moveSyllable, neighbourSyllable, previousSungNote, previousSyllableNote, setSyllableOffset, sungNoteId, syllableOffset,
 } from '../models/syllableOps'
+import { moveHoldEnd, removeConnector, stopHolding } from '../models/heldOps'
 import type { CommandContext } from './commandContext'
 
 export type LyricCommands = ReturnType<typeof lyricCommands>
@@ -54,6 +55,10 @@ export function lyricCommands(ctx: CommandContext) {
     next(noteId: string): string | null {
       return nextSungNote(score(), noteId)
     },
+    /** The note sung just before this one, or null. */
+    previous(noteId: string): string | null {
+      return previousSungNote(score(), noteId)
+    },
     /** The nearest note before this one with a syllable on `line`, or null. */
     previousSyllable(noteId: string, line: LyricLine): string | null {
       return previousSyllableNote(score(), noteId, line)
@@ -66,6 +71,11 @@ export function lyricCommands(ctx: CommandContext) {
       const found = findSyllable(score(), id)
       return found ? { noteId: sungNoteId(found.slot), line: found.syllable.line } : null
     },
+    /** The syllable after / before it on its line, and the note it is on; null at the end. */
+    neighbour(id: string, direction: 1 | -1): { id: string; noteId: string } | null {
+      const to = neighbourSyllable(score(), id, direction)
+      return to && { id: to.syllable.id, noteId: sungNoteId(to.slot) }
+    },
     /** Delete it; the hyphens or the line after it go too (`models/heldRuns`). */
     removeSyllable(id: string): boolean {
       const at = this.whereIs(id)
@@ -77,6 +87,19 @@ export function lyricCommands(ctx: CommandContext) {
       const moved = moveSyllable(score(), id, direction)
       if (moved) leftARest(from)
       return recorded(moved, 'Move lyric')
+    },
+    // ── The line or the hyphens after it (`models/heldOps`) ──
+
+    /** From this note on, the word is no longer held. */
+    stopHolding(noteId: string, line: LyricLine): boolean {
+      return recorded(stopHolding(score(), noteId, line), 'Shorten lyric line')
+    },
+    /** Its end one note on / back. ⛔ Refused onto another syllable. */
+    moveHoldEnd(id: string, direction: 1 | -1): boolean {
+      return recorded(moveHoldEnd(score(), id, direction), direction === 1 ? 'Lengthen lyric line' : 'Shorten lyric line')
+    },
+    removeConnector(id: string): boolean {
+      return recorded(removeConnector(score(), id), 'Delete lyric line')
     },
     offsetOf(id: string): { x: number; y: number } {
       return syllableOffset(score(), id)

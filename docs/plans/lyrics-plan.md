@@ -1,6 +1,6 @@
 # Lyrics — words sung under the notes
 
-**Plan, 2026-12-30. L1 to L4 done the same day.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
+**Plan, 2026-12-30. L1 to L4 and L5a done the same day.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
 Ross, Gerou & Lusk) · `lyrics-engines-research.md` (MuseScore, LilyPond, Verovio) ·
 `lyrics-industry-research.md` (Sibelius, Dorico, Finale, capella, FORTE) · `lyrics-our-code.md` (what our
 code has and lacks). Screenshots: `reference/sibelius/lyrics-screenshots/` (gitignored).
@@ -84,7 +84,7 @@ Every number is a changeable row, not a law. Gould wins where she speaks; `M` = 
 | How many hyphens, and where | Presets: `engrave/marks/lyricHyphenPlaces`, `__lyrics.hyphens(…)`. Default Gould, his call 2026-12-30. The count comes from the DISTANCE, ⛔ never from the notes (no book or engine counts them). Gould alone keeps them from under a notehead (p. 448, "may look like a tenuto line"; Stone p. 301): the clear places that leave the distances most equal, or one hyphen fewer | one per ≈ 6 sp `M`, 0.3 sp clear of a head. LilyPond 10 · MuseScore 16 · Verovio 6.7 |
 | Hyphen at a system break | at the line's end AND at the new start ("clearest", Gould p. 448) | ⚠️ Sibelius's default is only the end |
 | Held line | on the baseline, from after the word to the right edge of the last head (Gould p. 447) | staff-line thickness, 0.3 sp after the word `M` |
-| Sinalefa | SMuFL `lyricsElision`, under the baseline, inside one syllable (Gould p. 446) | the font's glyph |
+| Sinalefa | a small tie under the baseline, inside one syllable, the whole centred as one (Gould p. 446) | SMuFL `lyricsElisionNarrow` (1.46 sp; hers 1.5 `M`), texts 1.25 sp apart, 0.35 under the baseline `M` |
 
 The rung is the ORDER of the passes in `ScoreRenderer`: the lyric pass runs after the pedals, reads
 `pass.occupiedBands` over the whole system and files its own claim. ⛔ No priority table.
@@ -122,6 +122,9 @@ The rung is the ORDER of the passes in `ScoreRenderer`: the lyric pass runs afte
 | `←` / `→` / `Backspace` at the box's edge | the neighbouring syllable |
 | `Esc`, click away | finish |
 | syllable selected: `Enter` · `space` / `Shift+space` · `Delete` | edit · move one note on / back · delete |
+| … `←` / `→` · `Ctrl+←/→`, `↑` / `↓` | the syllable before / after · nudge (his rule, 2026-12-30: as for notes) |
+| held line or hyphens selected: `space` / `Shift+space` · `Delete` | a note longer / shorter (Sibelius 6 p. 224) · take it off (Finale, MuseScore) |
+| a held note's empty box: `Backspace` · `Delete` | stop the holding here and step back · and stay |
 
 - **Next note** = same staff and voice, skipping rests and tied continuations; it crosses barlines and
   systems. ⛔ Graces and the inner notes of a fan are not sung in the first version.
@@ -159,10 +162,12 @@ nudge, reset, `←` `→` `Backspace` across syllables. Double-click edits. ✅ 
 `models/syllableOps` (by the syllable's own id), `interactions/elements/lyricSyllable`, `drags/lyricSyllable`. Our choices:
 a move is REFUSED where another syllable stands (what Sibelius does there is not documented), a `held` mark gives way;
 moving drops the sideways nudge and keeps the lift; a nudge changes neither the row nor the spacing, and hyphens and
-lines follow it. A copy does not take the nudge. ⏭️ L6: the Properties panel and the box selection.
+lines follow it. A copy does not take the nudge. ⏭️ L6: the Properties panel (its offset, horizontal AND vertical: his ask, 2026-12-30) and the box selection. After L4: the held line and the hyphens are
+selectable (`models/heldOps`, `elements/lyricConnector`); not done: dragging the line's end (Finale, Dorico).
 
 **L5a — sinalefa and the second line.** `_`, `Ctrl+space`, `Ctrl+-`; `Shift+Alt+L`; lines stacked. The Insert ▸
-Text ▸ Lyrics submenu (lines 1–5). *Two verses under one melody.*
+Text ▸ Lyrics submenu (lines 1–5). *Two verses under one melody.* ✅ 2026-12-30: stored as `‿` in the text, drawn by
+`rendering/marks/lyrics/lyricInk`, numbers in `engrave/marks/lyricText` LYRIC_ELISION.
 
 **L5b — staves and systems move apart to fit the words.** The second hard part: staff distance is a constant
 today (`staffStride`) and feeds the page breaks, and both are fixed BEFORE slurs and dynamics are placed. So the

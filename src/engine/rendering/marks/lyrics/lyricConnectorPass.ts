@@ -24,8 +24,7 @@ import { inStaffSpace } from '../../staff/staffScaleGroup'
 import { placedBarFrame, placedNoteX, type PlacedBar } from '../../staff/staveFrame'
 import { lineHeaderInkX, lineLeftCurveX, lineRightEdgeX } from '../../staff/systemEdges'
 import { armedLyricHyphens } from './lyricHyphenRule'
-import { centreShift } from './lyricLayout'
-import { measureWord } from './lyricRuler'
+import { centreShift, measureWord } from './lyricRuler'
 import { lyricXHeightSpaces } from './lyricStyle'
 
 export interface ConnectorPlacement extends PlacedBar {
@@ -123,6 +122,13 @@ export function drawLyricConnectors(
       }
     }
     if (!rects.length) continue
+    // For the press, in the PAGE's space like every entry: one box per stroke, all naming their syllable.
+    for (const r of rects) {
+      pass.elementRegistry.add({
+        type: 'lyricConnector', syllableId: syllable.id, measure: from.measure, staff: staffIndex,
+        bbox: { x: r.x * scale, y: r.y * scale, width: r.width * scale, height: r.height * scale },
+      })
+    }
     const group = drawGroupOf(pass.context.openGroup('lyric-connector', `lyric-connector-${syllable.id}`))
     try {
       inStaffSpace(pass, staffIndex, group, () => {

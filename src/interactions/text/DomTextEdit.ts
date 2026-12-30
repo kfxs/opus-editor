@@ -567,7 +567,9 @@ export class DomTextEdit implements TextEditDom {
       return
     }
 
-    const insertion = this.matchInsertion(e)
+    // …and the same for a plain key that inserts: `´` then `_` is the keyboard's business.
+    const composing = !e.ctrlKey && !e.metaKey && (e.isComposing || afterDeadKey)
+    const insertion = composing ? undefined : this.matchInsertion(e)
     if (insertion) {
       // preventDefault BEFORE inserting: these are live browser shortcuts (Ctrl+F is Find),
       // and while the overlay is focused the editor's meaning must win.

@@ -832,13 +832,13 @@ export class SelectionController {
    * inline version compared against `scrollLeft/Top`, so behavior is preserved (the ~padding
    * absorbs the content-surface inset).
    */
-  scrollSelectedNoteIntoView(): void {
+  scrollSelectedNoteIntoView(noteId: string | null = this.state.selectedNoteId): void {
     const engine = this.getEngine()
-    if (!engine || !this.state.selectedNoteId) return
+    if (!engine || !noteId) return
 
     // Not `getElementById`. Under P6 the note may not be drawn — that is precisely when scrolling to
     // it matters — so the engine falls back to its measure's (tier-1) box. See getScrollRectForNote.
-    const rect = engine.getScrollRectForNote(this.state.selectedNoteId)
+    const rect = engine.getScrollRectForNote(noteId)
     if (!rect) return
 
     this.ensureVisible(rect)

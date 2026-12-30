@@ -691,6 +691,8 @@ export type SelectedElement =
   | { kind: 'techniqueText'; id: string }
   /** One SYLLABLE of the sung words, by its own id (docs/plans/lyrics-plan.md L4). */
   | { kind: 'lyricSyllable'; id: string }
+  /** The held line or the hyphens after a syllable, by THAT SYLLABLE's id: they are derived from it. */
+  | { kind: 'lyricConnector'; id: string }
   | { kind: 'tuplet'; id: string }
   /**
    * An on-score slur, plus WHICH of its handles (if any) the arrows nudge.

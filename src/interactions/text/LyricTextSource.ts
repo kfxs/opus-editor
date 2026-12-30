@@ -9,6 +9,9 @@
  * - `-` and `space` ACT ({@link getActions}): they write, and hand on to the next note. The chain itself is
  *   `./lyricEntry`'s; this knows one syllable.
  * - `←` / `Backspace` at the start go to the syllable before, `→` at the end to the next note (Sibelius's).
+ * - `_` types a sinalefa, `Ctrl+Space` a space, `Ctrl+-` a hyphen ({@link getInsertions}).
+ * - On a note the word before is HELD on the box is empty: `Backspace` stops the holding there and steps back, so it
+ *   eats the line note by note; `Delete` does the same and stays (his report, 2026-12-30: neither did anything).
  * - A syllable's box left EMPTY deletes it. An empty box on a note without one writes nothing.
  */
 import type { MusicEngine } from '../../engine/MusicEngine'
@@ -18,7 +21,8 @@ import { sustainedSyllables } from '../../engine/models/lyricSpans'
 import { lyricLineDrop } from '../../engine/layout/lyricRow'
 import { STAFF_SPACE_PX } from '../../engine/models/staffSize'
 import { lyricFont, lyricFontPx } from '../../engine/rendering/marks/lyrics/lyricStyle'
-import type { EditableTextSource, TextEditAction } from './TextEditController'
+import { ELISION } from '../../engine/engrave/marks/lyricText'
+import type { EditableTextSource, TextEditAction, TextEditInsertion } from './TextEditController'
 
 /** From a head's centre to its left edge, in staff spaces — a black head's half. Places the BOX only. */
 const HALF_HEAD_SPACES = 0.59
@@ -31,6 +35,8 @@ export interface LyricSourceDeps {
   onward: (noteId: string, line: LyricLine) => void
   /** To the note the caret left this box for, and which side it comes in from. */
   goTo: (noteId: string, line: LyricLine, caret?: 'start') => void
+  /** To the note sung just before this one, word or none. */
+  backFrom: (noteId: string, line: LyricLine) => void
   /** The box was closed on this note (⛔ not left for another). */
   finished?: (noteId: string, line: LyricLine) => void
   caret?: 'start'
@@ -50,6 +56,8 @@ export class LyricTextSource implements EditableTextSource {
   readonly caret: 'start' | undefined
   /** The syllable already on this note, when there is one. */
   private readonly syllableId: string | undefined
+  /** The word before is held on this note: the box is empty, and `Backspace` / `Delete` in it stop that here. */
+  private readonly held: boolean
   private readonly seed: string
   private readonly continues: boolean
   private readonly place: Place
@@ -59,6 +67,7 @@ export class LyricTextSource implements EditableTextSource {
     const was = deps.engine.lyric.on(noteId, line)
     const syllable = isSyllable(was) ? was : undefined
     this.syllableId = syllable?.id
+    this.held = !!was && !syllable
     this.seed = syllable?.text ?? ''
     this.continues = !!syllable?.continues
     this.targetId = syllable?.id ?? noteId
@@ -102,6 +111,15 @@ export class LyricTextSource implements EditableTextSource {
     }
   }
 
+  /** What `-` and `space` cannot type because they act, and `_`: the sinalefa (Sibelius's and Dorico's key). */
+  getInsertions(): TextEditInsertion[] {
+    return [
+      // With and without Shift: where `_` lives depends on the keyboard.
+      { key: '_', html: ELISION }, { key: '_', shift: true, html: ELISION },
+      { key: ' ', ctrl: true, html: '&nbsp;' }, { key: '-', ctrl: true, html: '-' },
+    ]
+  }
+
   /** `-` ends the syllable, `space` ends the word; with nothing typed either one HOLDS the word before it. */
   getActions(): TextEditAction[] {
     const { lyric } = this.deps.engine
@@ -111,7 +129,18 @@ export class LyricTextSource implements EditableTextSource {
       this.write(text)
       this.deps.goTo(noteId, this.line, caret)
     }
+    const stopHolding = (then: () => void) => (text: string): void => {
+      if (text) this.write(text)
+      else this.deps.engine.lyric.stopHolding(this.noteId, this.line)
+      this.deps.render()
+      then()
+    }
+    const unhold: TextEditAction[] = this.held ? [
+      { key: 'Backspace', at: 'start', run: stopHolding(() => this.deps.backFrom(this.noteId, this.line)) },
+      { key: 'Delete', at: 'end', run: stopHolding(() => this.deps.goTo(this.noteId, this.line)) },
+    ] : []
     return [
+      ...unhold,
       { key: '-', run: text => this.goOn(text, true) }, { key: ' ', run: text => this.goOn(text, false) },
       // Out of the text sideways: the word is kept as it is and the caret goes into its neighbour.
       ...(back ? [{ key: 'ArrowLeft', at: 'start' as const, run: leaveFor(back) }, { key: 'Backspace', at: 'start' as const, run: leaveFor(back) }] : []),

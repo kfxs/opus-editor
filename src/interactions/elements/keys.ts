@@ -23,6 +23,8 @@ export interface KeysCtx {
   state: EditorState
   /** A full render. */
   render(): void
+  /** Scroll the view to a note, drawn or not. */
+  reveal?(noteId: string): void
   /**
    * What a mark's nudge owes the screen. A HORIZONTAL press is part of a key RUN (`../keyRun`):
    * the frame previews the one family, and the run's settle commits once and renders for real — so
@@ -39,6 +41,11 @@ export interface ElementKeys<E extends SelectedElement = SelectedElement> {
    * is +y, so "up" arrives as a negative `dy`, whatever the kind's own stored convention is.
    */
   nudge?(ctx: KeysCtx, element: E, dx: number, dy: number): boolean
+  /**
+   * Plain `←` / `→` for a kind that is one of a ROW you read along (a syllable): select its neighbour. Asked before
+   * {@link nudge}, which then hears of `Ctrl+←/→` alone sideways — the notes' own pair (his rule, 2026-12-30).
+   */
+  step?(ctx: KeysCtx, element: E, direction: 1 | -1): boolean
   /** `Ctrl+Backspace`: back to the engraver's own position. DECLINE when nothing was nudged. */
   reset?(ctx: KeysCtx, element: E): boolean
   /**

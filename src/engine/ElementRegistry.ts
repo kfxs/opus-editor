@@ -265,6 +265,7 @@ export type ElementType =
    */
   | 'techniqueText'
   | 'lyricSyllable'
+  | 'lyricConnector'
   /**
    * 🚧 One line of the SKETCHED HEADER at the top of the first page — the title or the composer,
    * its own drawn ink, registered by `rendering/ScoreHeaderPass` (read its ⛔ note first). WHICH of
@@ -497,6 +498,8 @@ export interface ElementInfo {
    * See `docs/plans/dynamic-offset-plan.md`.
    */
   guides?: GuideLine[]
+  /** The syllable a held line or a hyphen follows (`lyricConnector`). */
+  syllableId?: string
   // Tie-specific properties
   /** ID of the note this tie starts from (for ties) */
   fromNoteId?: string
