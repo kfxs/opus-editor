@@ -35,6 +35,7 @@ export function scoreRendererStub() {
   return {
     ScoreRenderer: class {
       initialize = vi.fn(); renderScore = vi.fn(); getElementRegistry = vi.fn(() => registry)
+      getMeasureBounds = vi.fn(() => undefined); setSuppressedTextId = vi.fn()
     },
   }
 }

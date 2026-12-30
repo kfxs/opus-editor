@@ -48,6 +48,7 @@ import { fillGapsWithRests } from './restFillOps'
 import { reanchorSlurs } from './slurOps'
 import { pruneGlissandi } from './glissandoOps'
 import { collapseEmptyVoices } from './voiceOps'
+import { leaveWords, wordsNeedingARest, wordsOn, type PlacedWords } from './restWords'
 
 /**
  * The two operations a range clear needs of the MODEL — both go through note entry (`addNote`, the
@@ -97,6 +98,8 @@ export function clearNoteRange(score: Score, noteIds: readonly string[], deps: C
   //    spliced out of its measure, so nothing here may run after the removals.
   const targets: Target[] = []
   const inPlace: string[] = []
+  /** ⭐ The words under the cleared notes: they stay, on the silence (`./restWords`). */
+  const words: PlacedWords[] = []
 
   for (const id of ids) {
     // ⭐ A BRACKETED grace leaves no hole — it takes no time — so it is deleted IN PLACE, as itself
@@ -117,6 +120,7 @@ export function clearNoteRange(score: Score, noteIds: readonly string[], deps: C
     // …and the same chord reached through its other heads is ONE target, not two.
     if (targets.some(t => t.headIds.includes(id))) continue
 
+    words.push(...wordsOn(slot))
     const staffIndex = staffIndexOfId(score, slot.staffId)
     targets.push({
       slotId: slot.id,
@@ -164,9 +168,11 @@ export function clearNoteRange(score: Score, noteIds: readonly string[], deps: C
   const touched = [...new Set(targets.map(t => t.measure))].sort((a, b) => a - b)
   for (const measureNumber of touched) {
     const measure = score.measures.find(m => m.number === measureNumber)
-    if (measure) fillGapsWithRests(score, measure)
+    if (measure) fillGapsWithRests(score, measure, wordsNeedingARest(words, measureNumber))
     dbg(`[clearRange] m${measureNumber} refilled meter-aware after ${targets.filter(t => t.measure === measureNumber).length} slot(s) cleared`)
   }
+
+  leaveWords(score, words)
 
   // ── Re-anchor onto the silence. A slur or a tie that pointed at a cleared head follows it onto
   //    whichever rest of the fill now covers that beat — and is dropped when the fill put nothing

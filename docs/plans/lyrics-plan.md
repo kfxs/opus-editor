@@ -1,6 +1,6 @@
 # Lyrics — words sung under the notes
 
-**Plan, 2026-12-30. Nothing built.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
+**Plan, 2026-12-30. L1 built the same day (his UI check owed); L2 next.** Research: `docs/research/lyrics-books-research.md` (Gould, Stone,
 Ross, Gerou & Lusk) · `lyrics-engines-research.md` (MuseScore, LilyPond, Verovio) ·
 `lyrics-industry-research.md` (Sibelius, Dorico, Finale, capella, FORTE) · `lyrics-our-code.md` (what our
 code has and lacks). Screenshots: `reference/sibelius/lyrics-screenshots/` (gitignored).
@@ -25,7 +25,7 @@ below ends with something to see, then stops for his check.
 **The words belong to the CHORD.** Each chord says what is sung on it, once per line:
 
 ```ts
-// Chord.lyrics?: Lyric[]      at most one per line
+// Chord.lyrics?: Lyric[]      at most one per line (Rest.lyrics: waiting for a note, `restWords`)
 type Lyric =
   | { id: string; line: LyricLine; text: string; continues?: true }  // a syllable; `continues`: the word goes on
   | { line: LyricLine; held: true }                                  // still singing the previous one
@@ -42,7 +42,9 @@ type LyricLine = number                                              // 1, 2, 3 
 | when | the words |
 |---|---|
 | note REPLACED at the same beat (pitch, length) | stay |
-| note deleted, or turned into a rest | go with it; undo brings them back |
+| note deleted, or turned into a rest | ⭐ WAIT on the rest, and the next note there takes them (his call, 2026-12-30: Dorico's, so nothing is lost by accident). Taken off by hand: `Alt+L` on the rest, empty the box. ⛔ None is begun on a rest |
+| a passage deleted | the same: the refill starts a rest at each syllable (`restWords`) |
+| a whole bar wiped (its box + Delete) | go: everything in the box does |
 | one pitch of a chord deleted | stay with the chord |
 | note split by a barline | the syllable on the first piece |
 | chord moved to another voice | go with the chord's LAST head (the graces' rule) |
@@ -50,19 +52,17 @@ type LyricLine = number                                              // 1, 2, 3 
 | a longer note swallows later ones | the swallowed notes' words go |
 | paste over notes | the pasted music's words win; the covered ones go |
 | chord merged into one that has words | the destination's stay, line by line |
-| tied note with a syllable of its own | re-bar must NOT merge it into the chain (`collapseTies`), or it is lost |
+| tied note with a syllable of its own | re-bar must NOT merge it into the chain (`collapseTies`), or it is lost; the two stay TIED (`RebarEvent.tiedOn`) |
 | several notes collapsed into a fan | the first note's words stay, the others' go |
 | copy, paste, re-bar | carried: `SLOT_FIELD_TRAVEL` will not compile until this is stated |
 
-- 🚨 **No orphan `held`.** However a syllable is lost (its note deleted, silenced, swallowed, moved, pasted
+- 🚨 **No orphan `held`.** However a syllable is lost (deleted, swallowed, moved, pasted
   over), its `held` run goes with it: in `A held · B held`, losing B must not make B's mark extend A. A paste
-  that starts inside a melisma drops the marks before its first syllable. One clean-up in `lyricOps`, called
-  by every such path. A `space` or `-` with no earlier syllable on the line writes nothing.
+  that starts inside a melisma drops the marks before its first syllable. One clean-up, `models/heldRuns`, at
+  the one place every edit passes (`MusicEngine.markModelDirty`). A `space` or `-` with no earlier syllable on the line writes nothing.
 - ⚠️ **"Replaced keeps its words" is work, not a given:** entry DELETES the old chord and builds a new one
   (`entryOverwriteOps`, keyboard and mouse paths), so the words must be carried across on purpose.
 - A tuplet is copied whole (`materializeAtomicPiece`): its syllables need fresh ids there too.
-- 👁 To watch in L1: a note turned into a rest loses its words, while its graces wait on the rest for the next
-  note (his rule, `restGraceOps`). He may want the same for words.
 
 ## 3. How it is drawn
 
@@ -174,7 +174,9 @@ New modules only; the hubs gain a row or one delegating line.
 | what | module |
 |---|---|
 | type | `types/notes.ts` |
-| write, delete, next note to sing, held runs | `engine/models/lyricOps.ts` |
+| write, delete, next note to sing, what travels | `engine/models/lyricOps.ts` |
+| no orphan `held` | `engine/models/heldRuns.ts` |
+| words waiting on a rest | `engine/models/restWords.ts` |
 | edits + undo (`engine.lyric`) | `engine/commands/lyricCommands.ts` |
 | what travels | rows in `utils/slotFieldTravel`; carried by `utils/rebar`, `models/rebarOps` |
 | room / row height | `engine/layout/lyricRoom.ts` / `lyricRow.ts` |

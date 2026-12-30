@@ -115,6 +115,7 @@ export function bracketedToNote(score: Score, pitchId: string): string | null {
       ...(rest.actualDuration !== undefined && { actualDuration: rest.actualDuration }),
       ...(rest.staffId !== undefined && { staffId: rest.staffId }),
       ...(rest.graceBefore && { graceBefore: rest.graceBefore }),
+      ...(rest.lyrics && { lyrics: rest.lyrics }), // the words waited for a note (`./restWords`)
       ...(rest.bracketedBefore && { bracketedBefore: rest.bracketedBefore }),
       ...((at.note.cue || rest.cue) && { cue: true as const }), // its own, or the cue silence it lands in
     }

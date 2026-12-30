@@ -114,6 +114,9 @@ export const SLOT_FIELD_TRAVEL = {
   /** ⭐ Drawn at CUE size (cue-size-plan C1) — a statement about the chord or rest, on EVERY piece of a
    *  split, for `enclosureSpan`'s reason: each piece is still the same small note. */
   cue: 'carried',
+  /** ⭐ The sung words (docs/plans/lyrics-plan.md §2), onto the FIRST piece of a split: the rest is a tied
+   *  continuation, held without a mark. Ids KEPT by a re-bar, fresh only for a clip (`lyricOps.freshClipLyrics`). */
+  lyrics: 'carried',
 
   // --- relations: never on the event -------------------------------------------------------------
   /** ⚠️ A RELATION with the NEXT slot, not a property. The relay hands a split event's marks to every

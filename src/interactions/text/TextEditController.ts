@@ -10,7 +10,7 @@ export interface EditableTextSource {
   /** Stable id of the target (mirrored into `state.editingText.targetId`). */
   readonly targetId: string
   /** Discriminator for the kind of target (mirrored into `state.editingText.kind`). */
-  readonly kind: 'dynamic' | 'tempo' | 'technique'
+  readonly kind: 'dynamic' | 'tempo' | 'technique' | 'lyric'
   /** True when the target was *just placed*; an empty commit deletes it. */
   readonly isNew: boolean
   /** Current text to seed the editor with. */
@@ -26,6 +26,11 @@ export interface EditableTextSource {
   /** Keys this editor turns into caret insertions (see {@link TextEditInsertion}).
    *  Absent ⇒ every key is ordinary typing. */
   getInsertions?(): TextEditInsertion[]
+  /** Keys that ACT instead of typing (see {@link TextEditAction}). Absent ⇒ none do. */
+  getActions?(): TextEditAction[]
+  /** Which point of the box {@link getScreenRect}'s `x` is: its left edge (absent), or its CENTRE — the text then
+   *  grows both ways as it is typed. */
+  readonly anchor?: 'left' | 'centre'
   /**
    * Items for the editor's WORD MENU (Sibelius's term). Absent ⇒ the gesture is left to the browser.
    * The insert API is handed in by the DOM layer, which owns the caret: the source says WHAT the
@@ -91,6 +96,19 @@ export interface TextEditInsertion {
 }
 
 /**
+ * ⭐ A key that ACTS: it ends this edit and does something with what was typed — a syllable's `space` writes it and
+ * goes on to the next note. The box is closed FIRST, so `run` may open another. `run` owns the text: neither
+ * {@link EditableTextSource.commit} nor `cancel` is called.
+ *
+ * Matched on `KeyboardEvent.key` with no Ctrl/Alt/Cmd. ⛔ Never while a dead key is composing: `´` then `space`
+ * is how an accent is typed.
+ */
+export interface TextEditAction {
+  key: string
+  run(text: string): void
+}
+
+/**
  * What a menu row can put into the editor at the caret. Two doors, because the editor holds two
  * kinds of thing: prose you can backspace through a character at a time, and an atomic glyph chip.
  * A source picks per row — which is how one palette offers `dolce` and `sfz` side by side without
@@ -116,6 +134,14 @@ export interface TextEditMountOptions {
   baselineY?: number
   /** Caret-insertion keys this editor accepts (see {@link EditableTextSource.getInsertions}). */
   insertions?: TextEditInsertion[]
+  /** Keys that act instead of typing (see {@link TextEditAction}); a match is reported through {@link onAction}. */
+  actionKeys?: string[]
+  onAction?: (key: string) => void
+  /** See {@link EditableTextSource.anchor}. */
+  anchor?: 'left' | 'centre'
+  /** Take the focus AT ONCE, not on the next frame — a box opened by a KEY, where the next letter may come first
+   *  and must not reach the score as a note. */
+  focusNow?: boolean
   /** Right-click word-menu builder (see {@link EditableTextSource.getContextMenu}). The DOM layer
    *  calls this with its own caret-insert function when the menu is actually opened, so the rows
    *  are built fresh against a live caret rather than captured at mount. */
@@ -168,6 +194,8 @@ function normalizeText(text: string): string {
  */
 export class TextEditController {
   private source: EditableTextSource | null = null
+  /** While an action runs: a box it opens was opened by a key ({@link TextEditMountOptions.focusNow}). */
+  private acting = false
 
   constructor(
     private state: EditorState,
@@ -193,6 +221,10 @@ export class TextEditController {
       rect: source.getScreenRect(),
       baselineY: source.getBaselineY?.(),
       insertions: source.getInsertions?.(),
+      actionKeys: source.getActions?.().map(a => a.key),
+      onAction: source.getActions ? (key) => this.act(key) : undefined,
+      anchor: source.anchor,
+      focusNow: this.acting,
       buildContextMenu: source.getContextMenu ? (insert) => source.getContextMenu!(insert) : undefined,
       font: source.getFontCSS(),
       onCommit: () => this.commit(),
@@ -223,6 +255,21 @@ export class TextEditController {
     const text = this.dom.getText()
     this.close()
     source.commit(text)
+  }
+
+  /** A key that acts ({@link TextEditAction}): close, then hand it what was typed. */
+  private act(key: string): void {
+    const source = this.source
+    const action = source?.getActions?.().find(a => a.key === key)
+    if (!action) return
+    const text = this.dom.getText()
+    this.close()
+    this.acting = true
+    try {
+      action.run(text)
+    } finally {
+      this.acting = false
+    }
   }
 
   /**

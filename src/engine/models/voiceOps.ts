@@ -19,7 +19,7 @@
  * group is atomic, so the note cannot simply leave — a matching tuplet is created in the target
  * voice and the ordinal slots are poured across.
  */
-import type { Score, Measure, Chord, Note, NotePitch, Fraction } from '@/types/music'
+import type { Score, Measure, Chord, Lyric, Note, NotePitch, Fraction } from '@/types/music'
 import { v4 as uuidv4 } from 'uuid'
 import { dbg } from '@/utils/debug'
 import { staffOf, voiceOf } from '@/utils/lanes'
@@ -28,6 +28,8 @@ import { compareByPosition, tupletSpan, tupletSlotDuration } from '@/utils/music
 import { formatPitch } from '@/utils/pitchSpelling'
 import { staffIndexOfId } from './staffContent'
 import { findSlot } from './slotLookup'
+import { mergeLyrics } from './lyricOps'
+import { restHoldsAWord } from './restWords'
 import { fillGapsWithRests } from './restFillOps'
 import { insertPitch } from './slotPlacementOps'
 import * as markOps from './markOps'
@@ -58,7 +60,8 @@ export function collapseEmptyVoices(score: Score, measureNumber: number): void {
   for (const voice of secondaryVoices) {
     // ⭐ A full-bar rest the USER stamped is a statement too — *"this voice is silent here"* — so it
     //   keeps the voice (voice-measure-rest-plan R5). An automatic fill never carries the flag.
-    const kept = measure.slots.some(s => voiceOf(s) === voice && (s.type === 'chord' || s.stamped))
+    //   So does a rest still holding a word (`./restWords`).
+    const kept = measure.slots.some(s => voiceOf(s) === voice && (s.type === 'chord' || s.stamped || restHoldsAWord(s)))
     if (!kept) {
       measure.slots = measure.slots.filter(s => voiceOf(s) !== voice)
     }
@@ -154,6 +157,8 @@ export function moveNoteToVoice(score: Score, pitchId: string, targetVoice: numb
     // …and its BRACKETED graces on the same terms: they belong to the chord, not to one head
     // (docs/plans/bracketed-grace-plan.md B2).
     ...(chord.notes.length <= 1 && { bracketedBefore: chord.bracketedBefore, bracketedAfter: chord.bracketedAfter }),
+    // …and its WORDS: they go with the chord's last head (docs/plans/lyrics-plan.md §2).
+    ...(chord.notes.length <= 1 && chord.lyrics && { lyrics: chord.lyrics }),
     // ⭐ Cue size is the SLOT's, like its articulations: the note keeps its size in its new voice
     // (cue-size-plan P0). A destination chord it merges into keeps its own (`slotPlacementOps`).
     ...(chord.cue && { cue: true as const }),
@@ -335,7 +340,10 @@ function moveTupletNoteToVoice(score: Score, measure: Measure, chord: Chord, pit
     .filter((s): s is Chord => s.type === 'chord' && voiceOf(s) === targetVoice
       && fracGte(s.beat, startBeat) && fracLt(s.beat, spanEnd))
     .sort((a, b) => fracCompare(a.beat, b.beat))
-    .map(c => ({ beat: c.beat, notes: c.notes, cue: c.cue }))
+    .map(c => ({ beat: c.beat, notes: c.notes, cue: c.cue, lyrics: c.lyrics }))
+
+  // The words go with the chord's LAST head, as on the plain path.
+  const movedLyrics = chord.notes.length <= 1 ? chord.lyrics : undefined
 
   // Remove the moved pitch from the source slot.
   let removedSourceSlot = false
@@ -368,22 +376,25 @@ function moveTupletNoteToVoice(score: Score, measure: Measure, chord: Chord, pit
   // 2026-09-24): the moved note's and each re-poured chord's go with their pitches. A collision
   // chord is cue when either was.
   const cueAt: boolean[] = new Array(numNotes).fill(false)
-  const placeAt = (g: number, pitches: NotePitch[], cue?: true) => {
+  const lyricsAt: (Lyric[] | undefined)[] = new Array(numNotes).fill(undefined)
+  const placeAt = (g: number, pitches: NotePitch[], cue?: true, lyrics?: Lyric[]) => {
     assignment[g] = assignment[g] ? [...assignment[g]!, ...pitches] : pitches
     if (cue) cueAt[g] = true
+    // A later arrival is a chord that was already there (the moved note is placed first): its words stay.
+    lyricsAt[g] = mergeLyrics(lyrics, lyricsAt[g])
   }
-  placeAt(idx, [movedPitch], chord.cue)
-  const loose: { notes: NotePitch[]; cue?: true }[] = []
+  placeAt(idx, [movedPitch], chord.cue, movedLyrics)
+  const loose: { notes: NotePitch[]; cue?: true; lyrics?: Lyric[] }[] = []
   for (const e of existing) {
     const g = gridIndexOf(e.beat)
-    if (g >= 0) placeAt(g, e.notes, e.cue) // grid-aligned → keep its own slot
+    if (g >= 0) placeAt(g, e.notes, e.cue, e.lyrics) // grid-aligned → keep its own slot
     else loose.push(e)                     // loose → ordinal pour below
   }
   let k = 0
   for (const e of loose) {
     while (k < numNotes && assignment[k] !== undefined) k++
     if (k >= numNotes) break // overflow — drop the rest
-    placeAt(k, e.notes, e.cue)
+    placeAt(k, e.notes, e.cue, e.lyrics)
     k++
   }
 
@@ -405,6 +416,7 @@ function moveTupletNoteToVoice(score: Score, measure: Measure, chord: Chord, pit
     if (targetVoice) newChord.voice = targetVoice as 0 | 1 | 2 | 3
     if (targetStaffId !== undefined) newChord.staffId = targetStaffId
     if (cueAt[g]) newChord.cue = true
+    if (lyricsAt[g]) newChord.lyrics = lyricsAt[g]
     // The moved note's own beam statement rides along (same reason as the plain path);
     // the target voice's pre-existing notes are re-poured, so theirs is not carried.
     if (g === idx) {

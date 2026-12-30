@@ -368,6 +368,9 @@ export interface StaffGeometry {
   noteStartX: number
   /** X where notes must end (before barline) */
   noteEndX: number
+  /** ⭐ The baseline a FIRST line of sung words stands on here, words or none — written by every render's row pass
+   *  (`rendering/marks/lyrics/lyricRowPass`). What the typing box is placed by. */
+  lyricRowY?: number
   /** Opening clef type for this staff */
   clef: ClefType
   /**
@@ -1011,6 +1014,12 @@ export class ElementRegistry {
     geometry.clefSegments = this.scale === 1
       ? clefSegments
       : clefSegments.map(s => ({ ...s, fromX: s.fromX * this.scale }))
+  }
+
+  /** File where the words' first line stands ({@link StaffGeometry.lyricRowY}), in the PAGE's space. */
+  setLyricRowY(measure: number, staff: number, y: number): void {
+    const geometry = this.staffGeometries.get(this.geomKey(measure, staff))
+    if (geometry) geometry.lyricRowY = y
   }
 
   /**

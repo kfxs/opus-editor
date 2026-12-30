@@ -26,6 +26,8 @@ import { reanchorSlurs } from './slurOps'
 import { pruneGlissandi } from './glissandoOps'
 import { isGraceNote, removeGrace } from './graceOps'
 import { isBracketedGrace, removeBracketed } from './bracketedGraceOps'
+import { findSlot } from './slotLookup'
+import { leaveWords, wordsOn } from './restWords'
 
 /** What the repair needs of the score — `ScoreModel` answers all of it. */
 export interface DeleteNoteModel {
@@ -105,6 +107,10 @@ export function deleteNoteWithRepair(model: DeleteNoteModel, noteId: string): bo
     ? notesAtSameBeat.find(n => n.id !== noteId)?.id
     : undefined
 
+  // ⭐ The slot's words stay, on whatever silence takes its place (`./restWords`).
+  const found = isPartOfChord ? undefined : findSlot(model.getScore(), noteId)
+  const words = wordsOn(found?.type === 'rest' ? found.rest : found?.chord)
+
   if (!model.deleteNote(noteId)) return false
 
   if (isPartOfChord) {
@@ -154,6 +160,8 @@ export function deleteNoteWithRepair(model: DeleteNoteModel, noteId: string): bo
     }
     reanchorSlurs(model.getScore(), noteId, null) // the rest anchor is gone — drop dependent slurs
   }
+
+  leaveWords(model.getScore(), words)
 
   // If that deletion emptied a secondary voice (no notes left, only rests), drop it
   // so the bar reverts to a single voice (Sibelius-style collapse).

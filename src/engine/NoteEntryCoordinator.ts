@@ -1,5 +1,6 @@
 import { dbg } from '@/utils/debug'
 import { setAccidentalEnclosure } from './models/accidentalEnclosureOps'
+import { giveWordsBack, wordsOfBar, type BarWords } from './models/lyricOps'
 import { ScoreModel } from './models/ScoreModel'
 import { CoordinateMapper } from './rendering/CoordinateMapper'
 import { CollisionDetector } from './models/CollisionDetector'
@@ -92,6 +93,7 @@ export class NoteEntryCoordinator {
     // Remove the same-voice, same-staff notes the incoming note overlaps (a stamped REST too — that
     // is what lets it overwrite the notes it covers). The rule is `entryOverwriteOps`.
     const entryVoice = voiceOf(params)
+    const words = wordsOfBar(this.getScoreModel().getScore(), params.measure, entryVoice, staffOf(params))
     overwriteOverlappedNotes(this.getScoreModel(), targetMeasure, {
       beat: finalBeatFrac, end: noteEnd, voice: entryVoice, staff: staffOf(params),
     })
@@ -107,6 +109,7 @@ export class NoteEntryCoordinator {
       const splitNote = addSplitNoteWithTie(this.getScoreModel(), finalParams, overflow.overflowAmount)
       if (splitNote) {
         this.bracketEnteredSign(splitNote, params.signEnclosure)
+        giveWordsBack(this.getScoreModel().getScore(), splitNote, words)
         this.onCommit('Keyboard enter note')
       }
       return splitNote
@@ -120,6 +123,7 @@ export class NoteEntryCoordinator {
     }
 
     this.bracketEnteredSign(note, params.signEnclosure)
+    giveWordsBack(this.getScoreModel().getScore(), note, words)
     this.onCommit('Keyboard enter note')
     return note
   }
@@ -315,6 +319,9 @@ export class NoteEntryCoordinator {
       }
     }
 
+    // Taken before anything is overwritten (or a tuplet deleted): a replaced note keeps its words.
+    const words = wordsOfBar(this.getScoreModel().getScore(), measureNumber, entryVoice, entryStaff)
+
     // Check if the final beat falls within a tuplet
     // If so, snap to the nearest tuplet beat and inherit the tuplet ID
     let tupletId: string | undefined
@@ -373,7 +380,7 @@ export class NoteEntryCoordinator {
     // Handle overflow by splitting the note across the bar line with a tie.
     // SKIP for tuplet notes — tuplets have shorter actual durations, designed to fit their span.
     if (overflow.willOverflow && overflow.overflowAmount && !tupletId) {
-      return this.placeSplitNote(noteParams, overflow.overflowAmount, measureNumber, finalBeat, spelling, duration, dots)
+      return this.placeSplitNote(noteParams, overflow.overflowAmount, measureNumber, finalBeat, spelling, duration, dots, words)
     }
 
     // For non-overflow cases, update existing chord notes (same beat + voice + staff) to match duration
@@ -407,6 +414,7 @@ export class NoteEntryCoordinator {
 
       // Save undo state for the complete add operation
       this.bracketEnteredSign(note, signEnclosure)
+      giveWordsBack(this.getScoreModel().getScore(), note, words)
       this.onCommit(`Add ${formatPitch(spelling)}`)
     }
 
@@ -463,6 +471,7 @@ export class NoteEntryCoordinator {
     spelling: PitchSpelling,
     duration: NoteParams['duration'],
     dots: number | undefined,
+    words: BarWords,
   ): Note | null {
     const splitVoice = voiceOf(noteParams)
     const splitStaff = staffOf(noteParams)
@@ -475,6 +484,7 @@ export class NoteEntryCoordinator {
     const splitNote = addSplitNoteWithTie(this.getScoreModel(), noteParams, overflowAmount)
     if (splitNote) {
       this.bracketEnteredSign(splitNote, noteParams.signEnclosure)
+      giveWordsBack(this.getScoreModel().getScore(), splitNote, words)
       this.onCommit(`Add ${formatPitch(spelling)}`)
     }
     return splitNote

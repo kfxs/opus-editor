@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { TextEditController, type EditableTextSource, type TextEditDom, type TextEditMountOptions } from './TextEditController'
 import { createEditorState, type EditorState } from '../state/EditorState'
 
@@ -176,5 +176,28 @@ describe('TextEditController', () => {
     expect(() => ctrl.commit()).not.toThrow()
     expect(() => ctrl.escape()).not.toThrow()
     expect(state.editingText).toBeNull()
+  })
+
+  describe('⭐ a key that ACTS (a syllable\'s space and hyphen)', () => {
+    it('closes the box, hands over what was typed, and calls neither commit nor cancel', () => {
+      const run = vi.fn(() => expect(ctrl.isEditing()).toBe(false))
+      const source = makeSource({ getActions: () => [{ key: ' ', run }] })
+      ctrl.open(source)
+      dom.type('love')
+      expect(dom.opts!.actionKeys).toEqual([' '])
+      dom.opts!.onAction!(' ')
+      expect(run).toHaveBeenCalledWith('love')
+      expect([source.calls.commit, source.calls.cancel]).toEqual([[], 0])
+      expect(state.editingText).toBeNull()
+    })
+
+    it('⭐ a box it opens takes the focus AT ONCE — the next letter must not reach the score', () => {
+      const next = makeSource({ targetId: 'd2' })
+      ctrl.open(makeSource({ getActions: () => [{ key: '-', run: () => ctrl.open(next) }] }))
+      expect(dom.opts!.focusNow).toBe(false)
+      dom.opts!.onAction!('-')
+      expect(state.editingText?.targetId).toBe('d2')
+      expect(dom.opts!.focusNow).toBe(true)
+    })
   })
 })

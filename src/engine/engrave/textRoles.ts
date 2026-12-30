@@ -45,6 +45,7 @@ export type TextRole =
   | 'glissandoText'
   | 'technique'
   | 'techniqueSymbol'
+  | 'lyric'
 
 export interface TextRoleRow {
   /** Which document-level face sets it: the score's WORDS, or the MUSIC font. */
@@ -156,6 +157,11 @@ export const TEXT_ROLES: Record<TextRole, TextRoleRow> = {
     face: 'music', style: 'regular', size: pt(16),
     baseline: { rule: 'onWordsBaseline', offsetSpaces: 0 },
   },
+  /**
+   * The SUNG WORDS — roman, **16 pt = 2.13 sp**: the expression row's size, his choice of 2026-12-29, and Gould's
+   * own (p. 438: a small letter one space tall ⇒ 2.14 in Academico). docs/plans/lyrics-plan.md §3.
+   */
+  lyric: { face: 'words', style: 'regular', size: pt(16) },
 }
 
 /** The roles whose size the table states outright — everything but an `'ofItsSign'` row. */

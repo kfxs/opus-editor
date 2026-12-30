@@ -83,6 +83,8 @@ import { drawGlyphMarks } from './marks/glyphMarks/glyphMarkLayout'
 import { placeGlyphMarksOnLine } from './marks/glyphMarks/glyphMarkLinePass'
 import { drawTechniques } from './marks/technique/techniqueLayout'
 import { placeTechniquesOnLine } from './marks/technique/techniqueLinePass'
+import { drawLyrics } from './marks/lyrics/lyricLayout'
+import { placeLyricsOnRow } from './marks/lyrics/lyricRowPass'
 import {
   createStaveNotesFromSlots,
   restSupportingLedgerLine,
@@ -2061,6 +2063,7 @@ export class ScoreRenderer {
         drawGlyphMarks(pass, measure, stave, sortedSlots, staveNotes, staffIndex)
         // Technique text (`pizz.`) — per staff, at an origin its line pass moves it from (docs/plans/technique-text-plan.md).
         drawTechniques(pass, measure, stave, sortedSlots, staveNotes, staffIndex)
+        drawLyrics(pass, stave, sortedSlots, staveNotes)
         for (const b of built) this.registerBeams(b.beams, measure)
         // …and each beam's LINES as its clickable ink, anchored on its first note (`./beams/beamHitInk`).
         registerBeamHitInk(this.elementRegistry, built.flatMap(b => b.beams), sortedSlots, staveNotes, measure.number, staffIndex)
@@ -3901,6 +3904,8 @@ export class ScoreRenderer {
     before.pedal = entryState()
     inkAt('pedal')
     renderPedals(pass, score, placements, staffList.map(staff => staff.id))
+    // ⭐ The sung words, outside everything else BELOW the staff (docs/plans/lyrics-plan.md §3).
+    placeLyricsOnRow(pass, placements, staffList.map(staff => staff.id))
 
     // ⭐⭐ …and LAST, the tempo marks onto their row — after every other outside-staff family,
     // because tempo is the OUTERMOST (LilyPond's MetronomeMark 1300 against the dynamics' 250 and

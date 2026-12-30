@@ -12,6 +12,7 @@
  *
  * ⚠️ WHO FILLS differs by caller, on purpose: see {@link evictRestsOverlapping}.
  */
+import { mergeLyrics } from './lyricOps'
 import type { Chord, ChordRest, Fraction, Measure, NoteDuration, NoteParams, NotePitch, PitchInsert, Rest, Score } from '@/types/music'
 import { dbg } from '@/utils/debug'
 import { slotLength, writtenLength } from '@/utils/durations'
@@ -384,6 +385,9 @@ export function insertPitch(score: Score, measure: Measure, payload: PitchInsert
     // Bracketed graces: the same rule, the same reason (docs/plans/bracketed-grace-plan.md §1).
     if (payload.bracketedBefore && !existingChord.bracketedBefore) existingChord.bracketedBefore = payload.bracketedBefore
     if (payload.bracketedAfter && !existingChord.bracketedAfter) existingChord.bracketedAfter = payload.bracketedAfter
+    // The words: the destination's stay, line by line (docs/plans/lyrics-plan.md §2).
+    const lyrics = mergeLyrics(existingChord.lyrics, payload.lyrics)
+    if (lyrics) existingChord.lyrics = lyrics
     if (payload.secondaryBreak && existingChord.secondaryBreak === undefined) {
       existingChord.secondaryBreak = true
     }
@@ -425,6 +429,7 @@ export function insertPitch(score: Score, measure: Measure, payload: PitchInsert
   if (payload.bracketedBefore) chord.bracketedBefore = payload.bracketedBefore
   if (payload.bracketedAfter) chord.bracketedAfter = payload.bracketedAfter
   if (payload.cue) chord.cue = true
+  if (payload.lyrics) chord.lyrics = payload.lyrics
   if (targetVoice) chord.voice = targetVoice as 0 | 1 | 2 | 3
   if (payload.staffId !== undefined) chord.staffId = payload.staffId
   chord.actualDuration = computeActualDurationForSlot(chord, measure)

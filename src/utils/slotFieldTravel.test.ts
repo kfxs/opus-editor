@@ -44,6 +44,7 @@ const loadedChord = (): Chord => ({
   graceAfter: { notes: [{ pitches: [{ id: 'g2', step: 'F', alteration: ['sharp'], octave: 4 }], duration: '16' }], stemDirection: 'down' },
   bracketedBefore: [{ pitches: [{ id: 'b1', step: 'B', alteration: ['flat'], octave: 3 }], duration: 'q' }],
   bracketedAfter: [{ pitches: [{ id: 'b2', step: 'G', octave: 4, forceAccidental: true }], duration: 'q' }],
+  lyrics: [{ id: 'w1', line: 1, text: 'love' }, { line: 2, held: true }],
   notes: [{ id: 'n1', step: 'E', octave: 4, forceAccidental: true }],
 })
 
@@ -108,6 +109,10 @@ describe('what the table calls CARRIED really is', () => {
     expect(roundTrip(rest).cue).toBe(true)
   })
 
+  it('⭐ lyrics — a syllable with its id, and a held mark (lyrics-plan §2)', () => {
+    expect(piece.lyrics).toEqual([{ id: 'w1', line: 1, text: 'love' }, { line: 2, held: true }])
+  })
+
   it('tremolo', () => { expect(piece.tremolo).toBe(3) })
   it('beam', () => { expect(piece.beam).toBe('begin') })
   it('secondaryBreak', () => { expect(piece.secondaryBreak).toBe(true) })
@@ -143,7 +148,7 @@ describe('what the table calls CARRIED really is', () => {
     const asserted: SlotField[] = [
       'duration', 'dots', 'notes', 'stemDirection', 'articulations', 'articulationPlacement',
       'articulationStemAlign', 'fractionalBeamSide', 'enclosureSpan', 'cue', 'tremolo', 'beam', 'secondaryBreak', 'fan',
-      'graceBefore', 'graceAfter', 'bracketedBefore', 'bracketedAfter',
+      'graceBefore', 'graceAfter', 'bracketedBefore', 'bracketedAfter', 'lyrics',
     ]
     expect([...CARRIED_SLOT_FIELDS].sort()).toEqual([...asserted].sort())
   })

@@ -71,6 +71,7 @@ import { cueConsole } from './dev/cueConsole'
 import { durationsConsole } from './dev/durationsConsole'
 import { glissandoConsole } from './dev/glissandoConsole'
 import { editSelectedTechnique, techniqueActions } from './interactions/text/techniqueEntry'
+import { lyricActions } from './interactions/text/lyricEntry'
 import { bracketedConsole } from './dev/bracketedConsole'
 import { accidentalGapConsole } from './dev/accidentalGapConsole'
 import { keypadSlotConsole } from './dev/keypadSlotConsole'
@@ -488,6 +489,8 @@ export function createEditorApp(host: HTMLElement): EditorApp {
   const techniqueDeps = { state, editors: mouse.markEditors }
   shortcuts.register({
     ...techniqueActions(techniqueDeps),
+    // Alt+L — the sung words (docs/plans/lyrics-plan.md).
+    ...lyricActions({ state, editors: mouse.markEditors, ensureVisible: rect => viewport.ensureVisible(rect) }),
     editSelectedText: () => editSelectedTechnique(techniqueDeps) || mouse.editSelectedDynamic(),
   })
   menuActions.insertTechnique = () => shortcuts.run('insertTechniqueOnSelection')

@@ -66,6 +66,7 @@ export function graceToNote(score: Score, gracePitchId: string): string | null {
       ...(grace.articulationPlacement && { articulationPlacement: grace.articulationPlacement }),
       ...((grace.cue || rest.cue) && { cue: true as const }), // the grace's own, or the cue silence it lands in
       ...(rest.graceBefore && { graceBefore: rest.graceBefore }),
+      ...(rest.lyrics && { lyrics: rest.lyrics }), // the words waited for a note (`./restWords`)
     }
     for (const measure of score.measures) {
       const i = measure.slots.findIndex(s => s.id === rest.id)

@@ -17,7 +17,7 @@
  *    covers it), the group is DROPPED and logged: it belonged to a moment that no longer begins
  *    anything — a default, his to change.
  */
-import type { BracketedGrace, Fraction, GraceGroup, Measure, Rest, Score } from '@/types/music'
+import type { BracketedGrace, Fraction, GraceGroup, Lyric, Measure, Rest, Score } from '@/types/music'
 import { dbg } from '@/utils/debug'
 import { fracAdd, fracCompare, fracCreate, fracDiv, fracMul, fracToNumber } from '@/utils/fraction'
 import { getMeterInfo } from '@/utils/meter'
@@ -28,6 +28,8 @@ import { writtenLength } from '@/utils/durations'
 import { findSlot } from './slotLookup'
 import { fillGapsWithRests } from './restFillOps'
 import { keepCueSilence } from './cueOps'
+import { mergeLyrics } from './lyricOps'
+import { leaveWords, wordsOn } from './restWords'
 
 /**
  * ⭐ Rule 1 — the rest a grace stamped at `beat` hangs on. A MEASURE rest is replaced by a one-beat rest
@@ -71,6 +73,7 @@ export function beatRestAt(score: Score, restId: string, beat: Fraction): Rest |
     measure.slots.push(beatRest)
     fillGapsWithRests(score, measure)
   }, measure)
+  leaveWords(score, wordsOn(rest))
   measure.slots.sort((a, b) => fracCompare(a.beat, b.beat))
   dbg(`[restGraceOps.beatRestAt] m${measure.number}: measure rest → ${segment.duration}${'.'.repeat(segment.dots)} rest at b${fracToNumber(start).toFixed(3)} (the grace's beat)`)
   return beatRest
@@ -84,20 +87,24 @@ export interface OrphanGraces {
   staffId: string | undefined
   group?: GraceGroup
   bracketed?: BracketedGrace[]
+  /** ⭐ The WORDS waiting on the rest go the same way (`./restWords`). */
+  lyrics?: Lyric[]
 }
 
 /** Take the graces (and bracketed graces) off rests that are about to leave the bar. */
 export function takeRestGraces(rests: readonly Rest[]): OrphanGraces[] {
   const out: OrphanGraces[] = []
   for (const rest of rests) {
-    if (!rest.graceBefore && !rest.bracketedBefore) continue
+    if (!rest.graceBefore && !rest.bracketedBefore && !rest.lyrics) continue
     out.push({
       beat: rest.beat, voice: voiceOf(rest), staffId: rest.staffId,
       ...(rest.graceBefore && { group: rest.graceBefore }),
       ...(rest.bracketedBefore && { bracketed: rest.bracketedBefore }),
+      ...(rest.lyrics && { lyrics: rest.lyrics }),
     })
     delete rest.graceBefore
     delete rest.bracketedBefore
+    delete rest.lyrics
   }
   return out
 }
@@ -119,6 +126,11 @@ export function rehomeRestGraces(measure: Measure, orphans: readonly OrphanGrace
       } else {
         dbg(`[restGraceOps.rehome] ⚠️ ${at}: ${home ? 'the slot there has its own grace' : 'nothing starts at that beat any more'} — the grace is DROPPED`)
       }
+    }
+    if (orphan.lyrics) {
+      const lyrics = home && mergeLyrics(home.lyrics, orphan.lyrics)
+      if (lyrics) home.lyrics = lyrics
+      dbg(`[restGraceOps.rehome] ${at}: ${home ? `the words move onto the ${home.type}` : '⚠️ nothing starts at that beat any more — the words are DROPPED'}`)
     }
     // ⭐ …and the BRACKETED graces by the same rule (B10 reversed, bracketed-grace-plan).
     if (orphan.bracketed) {

@@ -53,6 +53,8 @@ import { tieCommands } from './commands/tieCommands'
 import { beamCommands } from './commands/beamCommands'
 import { glyphMarkCommands } from './commands/glyphMarkCommands'
 import { techniqueCommands } from './commands/techniqueCommands'
+import { lyricCommands } from './commands/lyricCommands'
+import { HeldRuns } from './models/heldRuns'
 import { graceCommands } from './commands/graceCommands'
 import { bracketedCommands } from './commands/bracketedCommands'
 import { enclosureCommands } from './commands/enclosureCommands'
@@ -189,8 +191,12 @@ export class MusicEngine {
   /** One notification per turn, however many mutations it took. See {@link onModelChange}. */
   private modelNotifyScheduled = false
 
+  /** Words held under a syllable that an edit removed go with it — every edit passes here (`models/heldRuns`). */
+  private readonly heldRuns = new HeldRuns()
+
   /** Mark the data model as changed so the next render repairs measure gaps. */
   private markModelDirty(): void {
+    if (!this.undoSuppressed) this.heldRuns.settle(this.scoreModel.getScore())
     this.modelDirty = true
     this.scheduleModelNotify()
   }
@@ -2451,6 +2457,9 @@ export class MusicEngine {
   readonly glyphMark = glyphMarkCommands(this.commandContext())
   // ⭐ Technique text — `engine/commands/techniqueCommands` (docs/plans/technique-text-plan.md).
   readonly technique = techniqueCommands(this.commandContext())
+
+  // ⭐ The sung words — `engine/commands/lyricCommands` (docs/plans/lyrics-plan.md).
+  readonly lyric = lyricCommands(this.commandContext())
   /** ⭐ GRACE NOTES' commands — `engine/commands/graceCommands`. */
   readonly grace = graceCommands(this.commandContext())
   /** ⭐ BRACKETED graces' commands — `engine/commands/bracketedCommands` (docs/plans/bracketed-grace-plan.md). */

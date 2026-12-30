@@ -171,7 +171,7 @@ export function measureShapeKey(
    * redraws… you hunt in the renderer for a bug that isn't there*.)
    */
   pictureGeneration: number = 0,
-  /** The TEXT mark being typed in (`RenderPass.suppressedTextId`) — technique text today. */
+  /** The TEXT mark being typed in (`RenderPass.suppressedTextId`) — a technique or a syllable. */
   suppressedTextId: string | null = null,
 ): string {
   const { view, clef } = input
@@ -184,7 +184,8 @@ export function measureShapeKey(
   const suppressed = [
     holdsSuppressedDynamic ? suppressedDynamicId : null,
     view.tempos?.some(t => t.id === suppressedTempoId) ? suppressedTempoId : null,
-    view.techniques?.some(t => t.id === suppressedTextId) ? suppressedTextId : null,
+    view.techniques?.some(t => t.id === suppressedTextId)
+      || view.slots.some(s => s.lyrics?.some(l => 'id' in l && l.id === suppressedTextId)) ? suppressedTextId : null,
     // ⭐⭐ …and HOW WIDE the editor's text is right now, rounded to the pixel. A wedge broken for
     // this mark keeps a hole the size of what is being TYPED (`RenderPass.suppressedDynamicInkWidth`),
     // so the picture changes as the text grows — and a picture that changes has to be in the key or

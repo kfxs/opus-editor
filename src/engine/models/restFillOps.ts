@@ -57,8 +57,14 @@ export function pushRestSlot(measure: Measure, rest: RestSlot, voice: number, st
  * tuplet spans are skipped and gaps are trimmed at tuplet boundaries — that
  * tuplet-awareness stays here; the meter-aware decomposition is delegated to
  * the tuplet-unaware {@link fillRests}.
+ *
+ * `cuts`: beats where a rest must START, because something waits on it (a word: `./restWords`). Such a beat's
+ * voice is filled even when nothing else is left in it.
  */
-export function fillGapsWithRests(score: Score, measure: Measure): void {
+export function fillGapsWithRests(
+  score: Score, measure: Measure,
+  cuts: readonly { beat: Fraction; voice: number; staffId: string | undefined }[] = [],
+): void {
   const meter = getMeterInfo(measure.timeSignature)
   const barEnd = measureCapacityFrac(measure)
   const tuplets = measure.tuplets || []
@@ -91,6 +97,8 @@ export function fillGapsWithRests(score: Score, measure: Measure): void {
     // Distinct voices present in THIS staff (always include voice 0 so an empty bar fills).
     const voices = new Set<number>([0])
     for (const slot of laneSlots) voices.add(voiceOf(slot))
+    const laneCuts = cuts.filter(cut => matchesStaff(cut.staffId, lane.match, score))
+    for (const cut of laneCuts) voices.add(cut.voice)
 
     for (const voice of voices) {
       const voiceSlots = laneSlots
@@ -150,7 +158,11 @@ export function fillGapsWithRests(score: Score, measure: Measure): void {
         }
         if (fracLte(adjustedEnd, gap.start)) continue
 
-        for (const rest of fillRests(gap.start, adjustedEnd, meter)) {
+        const starts = [gap.start, ...laneCuts
+          .filter(cut => cut.voice === voice && fracGt(cut.beat, gap.start) && fracLt(cut.beat, adjustedEnd))
+          .map(cut => cut.beat)
+          .sort(fracCompare)]
+        for (const rest of starts.flatMap((start, i) => fillRests(start, starts[i + 1] ?? adjustedEnd, meter))) {
           pushRestSlot(measure, rest, voice, lane.stamp)
           const dots = rest.dots ? '.'.repeat(rest.dots) : ''
           dbg(`[Model.fillGaps]     fill staff${laneIndex} v${voice} REST ${rest.duration}${dots} @b${fracToNumber(rest.beat).toFixed(3)}${rest.isMeasureRest ? ' [measure-rest]' : ''}`)

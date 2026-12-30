@@ -32,6 +32,7 @@
 import { alterationCode } from './alterationSigns'
 import type {
   ChordRest,
+  Lyric,
   Measure,
   NoteDuration,
   PitchStep,
@@ -185,6 +186,13 @@ export interface RebarEvent {
   /** Secondary-beam break in front of the note. Travels with {@link beam}; it is the same kind of
    *  authored statement, and it belongs to the note's HEAD (the break is in front of it). */
   secondaryBreak?: boolean
+  /** ⭐ The sung words (docs/plans/lyrics-plan.md §2) — the FIRST piece's, since the others are tied. By
+   *  reference: a `Lyric` is never mutated, and `heldRuns` knows a `held` mark by its identity. */
+  lyrics?: Lyric[]
+  /** ⭐ TIED to the event after it / before it, though the two stay apart: the tied note has a syllable of its own
+   *  ({@link collapseTies}), and keeping its word must not cost it its tie. Always a pair of neighbours. */
+  tiedOn?: true
+  tiedBack?: true
   /** True for an indivisible tuplet event (never tie-split). */
   atomic?: boolean
   /** Verbatim tuplet payload when `atomic`. */
@@ -229,6 +237,8 @@ export interface RebarPiece {
   beam?: BeamMode
   /** Secondary-beam break. See {@link RebarEvent.secondaryBreak} — the FIRST piece only. */
   secondaryBreak?: boolean
+  /** Words. See {@link RebarEvent.lyrics} — the FIRST piece only. */
+  lyrics?: Lyric[]
   /** True for an atomic tuplet passthrough piece (materialise from `payload`). */
   atomic?: boolean
   payload?: RebarTupletPayload
@@ -371,13 +381,15 @@ export function flattenRegion(
         // travels like the note it is waiting for, grace on its first piece.
         // ⭐ …and ALWAYS when it is CUE: the user's statement, which only a delete may take off (his rule,
         //    2026-09-24) — so a re-bar carries the rest instead of regenerating the gap.
-        if ((!opts.keepRests && !slot.graceBefore && !slot.bracketedBefore && !slot.cue) || (slot.isMeasureRest && !slot.cue)) continue
+        // ⭐ …and ALWAYS when WORDS wait on it (`models/restWords`), like a grace.
+        if ((!opts.keepRests && !slot.graceBefore && !slot.bracketedBefore && !slot.cue && !slot.lyrics) || (slot.isMeasureRest && !slot.cue && !slot.lyrics)) continue
         events.push({
           offset: fracAdd(runningOffset, slot.beat),
           duration: slotActual,
           isRest: true,
           ...(authored ? { written: authored } : {}),
           ...(slot.cue && { cue: true as const }),
+          ...(slot.lyrics && { lyrics: slot.lyrics }),
           ...(slot.graceBefore ? { graceBefore: cloneGraceFresh(slot.graceBefore) } : {}),
           // …and its BRACKETED graces, for the same reason (B10 reversed).
           ...(slot.bracketedBefore ? { bracketedBefore: cloneBracketedFresh(slot.bracketedBefore) } : {}),
@@ -420,6 +432,7 @@ export function flattenRegion(
         bracketedAfter: slot.bracketedAfter && cloneBracketedFresh(slot.bracketedAfter),
         beam: slot.beam,
         secondaryBreak: slot.secondaryBreak,
+        ...(slot.lyrics && { lyrics: slot.lyrics }),
         // Collapse marker: the whole chord is tied forward into the next slot.
         tiedForward: slot.notes.length > 0 && slot.notes.every((p) => !!p.tiedTo),
       })
@@ -440,7 +453,7 @@ function collapseTies(events: FlatEvent[]): RebarEvent[] {
   const out: FlatEvent[] = []
   for (const ev of events) {
     const prev = out[out.length - 1]
-    const mergeable =
+    const chained =
       prev &&
       prev.tiedForward &&
       !prev.atomic &&
@@ -449,7 +462,11 @@ function collapseTies(events: FlatEvent[]): RebarEvent[] {
       ev.pitches &&
       pitchesEqual(prev.pitches, ev.pitches) &&
       fracEq(fracAdd(prev.offset, prev.duration), ev.offset)
-    if (mergeable) {
+    // A tied note with a syllable of its OWN stays a note of its own, or the syllable is lost — still tied.
+    if (chained && ev.lyrics?.some(l => !('held' in l))) {
+      prev.tiedOn = true
+      out.push({ ...ev, tiedBack: true })
+    } else if (chained) {
       // The merged note is `prev` grown longer, so it keeps prev's marks — including its beam
       // statement, which is the head's and the head is where the merged note still begins. An
       // `end` authored on the swallowed TAIL is dropped: one event holds one beam value, and
@@ -474,6 +491,9 @@ function collapseTies(events: FlatEvent[]): RebarEvent[] {
       // …and its BRACKETED graces by the same rule: the tail's after, the head's before.
       prev.bracketedAfter = ev.bracketedAfter ?? prev.bracketedAfter
       prev.bracketedBefore = prev.bracketedBefore ?? ev.bracketedBefore
+      // The tail's `held` marks (it can have nothing else, above) on the lines the head says nothing on.
+      const heldOnly = ev.lyrics?.filter(l => !prev.lyrics?.some(p => p.line === l.line))
+      if (heldOnly?.length) prev.lyrics = [...(prev.lyrics ?? []), ...heldOnly]
     } else {
       out.push({ ...ev })
     }
@@ -631,6 +651,7 @@ export function relayEvents(events: RebarEvent[], meter: MeterInfo, opts: RelayO
           // The FIRST piece, for the attack's reason — see {@link RebarEvent.graceBefore}.
           graceBefore: pieces.length === 0 ? ev.graceBefore : undefined,
           bracketedBefore: pieces.length === 0 ? ev.bracketedBefore : undefined,
+          ...(ev.lyrics && pieces.length === 0 && { lyrics: ev.lyrics }),
         }
         bars[i].push(piece)
         pieces.push(piece)
@@ -643,6 +664,8 @@ export function relayEvents(events: RebarEvent[], meter: MeterInfo, opts: RelayO
       if (k > 0) pieces[k].tieFromPrev = true
       if (k < pieces.length - 1) pieces[k].tieToNext = true
     }
+    if (ev.tiedBack && pieces.length > 0) pieces[0].tieFromPrev = true
+    if (ev.tiedOn && pieces.length > 0) pieces[pieces.length - 1].tieToNext = true
     // …and a grace AFTER on the LAST piece, once the pieces are known: the note ENDS there.
     if (ev.graceAfter && pieces.length > 0) pieces[pieces.length - 1].graceAfter = ev.graceAfter
     if (ev.bracketedAfter && pieces.length > 0) pieces[pieces.length - 1].bracketedAfter = ev.bracketedAfter

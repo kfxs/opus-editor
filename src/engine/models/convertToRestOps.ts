@@ -155,6 +155,8 @@ export function swapSlotForRest(score: Score, noteId: string): Rest | null {
     ...(chord.bracketedBefore && { bracketedBefore: chord.bracketedBefore }),
     // ⭐ A cue note silenced is a cue REST (cue-size-plan P0): the size is the slot's, not the pitch's.
     ...(chord.cue && { cue: true as const }),
+    // ⭐ Its WORDS wait here for the next note (his call, 2026-12-30: `./restWords`).
+    ...(chord.lyrics && { lyrics: chord.lyrics }),
   }
   if (chord.graceAfter) dbg(`[Model.convertToRest] the grace AFTER ${fmtSlot(chord)} goes with it — a rest takes none`)
   // A bracketed grace AFTER has no home on a rest (the grace-after's reason) and goes with the note.

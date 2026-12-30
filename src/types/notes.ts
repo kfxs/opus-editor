@@ -629,6 +629,8 @@ export interface PitchInsert {
   /** The chord's BRACKETED graces — carried on the graces' terms (the whole slot, `voiceOps`). */
   bracketedBefore?: BracketedGrace[]
   bracketedAfter?: BracketedGrace[]
+  /** The chord's WORDS — on the graces' terms: they go with its LAST head (lyrics-plan §2). */
+  lyrics?: Lyric[]
   /** `Chord.cue` — the slot's size travels with it, as its articulations do. */
   cue?: true
 }
@@ -638,6 +640,27 @@ export interface PitchInsert {
  * one note. ⛔ Absent means AUTO (the metric rule), never a default side.
  */
 export type FractionalBeamSide = 'left' | 'right'
+
+/** Which line of words: 1, 2, 3 … — verse 1, verse 2 (docs/plans/lyrics-plan.md §2). */
+export type LyricLine = number
+
+/** ⭐ One SYLLABLE sung on a chord. `continues`: the word goes on, so a hyphen is DERIVED after it. */
+export interface Syllable {
+  id: string
+  line: LyricLine
+  text: string
+  continues?: true
+}
+
+/** ⭐ *Still singing the previous syllable* — what an extra `space` or `-` writes. The hyphens, the held line and
+ *  where it ends are derived from these, ⛔ never stored. A tied continuation needs none. */
+export interface HeldLyric {
+  line: LyricLine
+  held: true
+}
+
+/** What one chord sings on one line. ⚠️ Replaced, ⛔ never mutated in place (`engine/models/lyricOps`). */
+export type Lyric = Syllable | HeldLyric
 
 /** A rhythmic slot containing one or more pitches */
 export interface Chord extends Attack {
@@ -792,6 +815,9 @@ export interface Chord extends Attack {
   bracketedBefore?: BracketedGrace[]
   /** …and AFTER it (the trill note, a bend's target — every book's case, §0.9 of the research). */
   bracketedAfter?: BracketedGrace[]
+  /** ⭐ The WORDS sung on this chord, at most one entry per line (docs/plans/lyrics-plan.md §2). The chord's and
+   *  not a head's. The operations are `engine/models/lyricOps`. Absent, never `[]`. */
+  lyrics?: Lyric[]
   notes: NotePitch[]
 }
 
@@ -847,6 +873,9 @@ export interface Rest {
    * rest is not a notation. ⚠️ No book on disk draws one (research §0.7): its picture is a default.
    */
   graceBefore?: GraceGroup
+  /** ⭐ The words of the note this silence replaced, waiting for the next one (his call, 2026-12-30:
+   *  `engine/models/restWords`). ⛔ Never written on a rest directly. See {@link Chord.lyrics}. */
+  lyrics?: Lyric[]
   /**
    * ⭐ BRACKETED graces written before this silence — B10 REVERSED (his report, 2026-09-23: *"this
    * should work similar to grace stamp on empty measure"*): entered first, on an empty bar, and handed

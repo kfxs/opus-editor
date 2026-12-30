@@ -6,6 +6,9 @@ import { textFirstFamily } from '../../utils/fontStack'
  *  this class keeps depending on nothing but the DOM. */
 type MenuOpener = (x: number, y: number, items: MenuItem[], opts?: { viaKeyboard?: boolean }) => void
 
+/** Keys that say nothing about what is being typed. */
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'])
+
 /** Below this, a measured rect is treated as "no rect" rather than a real one. A collapsed range
  *  frequently reports a zero-height box, and trusting it parks the caret at 0,0 in the corner of the
  *  screen. The caret's SLANT lives in `.text-edit-caret` (notation.css) — CSS can skew, so it does. */
@@ -47,6 +50,8 @@ export class DomTextEdit implements TextEditDom {
   private savedRange: Range | null = null
   /** The drawn italic caret (the native one is suppressed in CSS). Null while unmounted. */
   private caretEl: HTMLElement | null = null
+  /** The last key typed was a DEAD one (`´`): the next belongs to it. */
+  private deadKey = false
   /** How tall the caret may be: the BASE font's own inline box, measured at mount. 0 = no cap. */
   private caretCapPx = 0
 
@@ -99,6 +104,8 @@ export class DomTextEdit implements TextEditDom {
     s.position = 'fixed'
     s.left = `${rect.x}px`
     s.top = `${rect.y}px`
+    // `rect.x` is the box's CENTRE: it then grows both ways as you type.
+    if (opts.anchor === 'centre') s.transform = 'translateX(-50%)'
     s.fontFamily = textFirstFamily(font.fontFamily)
     s.fontSize = font.fontSize
     s.fontStyle = font.fontStyle
@@ -173,6 +180,13 @@ export class DomTextEdit implements TextEditDom {
     // inside the opening mousedown can race with the browser's own focus handling.
     // By the next frame the click sequence is done, so focus sticks. The text is NOT
     // selected — the caret sits at the end and the user edits from there.
+    // ⭐ …except a box a KEY opened: no mouse to race with, and a letter typed within that frame would reach
+    //   the score as a note.
+    if (opts.focusNow) {
+      el.focus()
+      this.caretToEnd(el)
+      return
+    }
     requestAnimationFrame(() => {
       if (this.el !== el) return // closed already
       el.focus()
@@ -269,6 +283,7 @@ export class DomTextEdit implements TextEditDom {
     this.caretEl?.remove()
     this.caretEl = null
     this.caretCapPx = 0
+    this.deadKey = false
     this.anchor = null
     this.el = null
     this.opts = null
@@ -529,6 +544,18 @@ export class DomTextEdit implements TextEditDom {
       e.preventDefault()
       e.stopPropagation()
       this.openWordMenu(true) // summoned by the Menu key: the mouse must not pre-select anything
+      return
+    }
+
+    const afterDeadKey = this.deadKey
+    if (!MODIFIER_KEYS.has(e.key)) this.deadKey = e.key === 'Dead'
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && this.opts?.actionKeys?.includes(e.key)) {
+      // ⛔ Not while an accent is being composed: `´` then `space` TYPES the accent.
+      if (e.isComposing || afterDeadKey) return
+      e.preventDefault()
+      e.stopPropagation()
+      // A key held down must not run away along the melody.
+      if (!e.repeat) this.opts.onAction?.(e.key)
       return
     }
 

@@ -36,6 +36,7 @@ import {
 import { addMeasure, insertMeasureAfter } from './measureOps'
 import { collapseEmptyVoices } from './voiceOps'
 import { findSlot } from './slotLookup'
+import { freshClipLyrics } from './lyricOps'
 import { keepCueSilence } from './cueOps'
 import { captureStampedSilence, restoreStampedSilence } from './barRestOps'
 import { keepLegalCrossings } from './crossStaffOps'
@@ -479,7 +480,11 @@ function pasteEventsBody(
           const end = fracAdd(e.offset, e.duration)
           return fracCompare(end, pasteStart) <= 0 || fracGte(e.offset, pasteEnd)
         })
-        const shifted = clip.map((e) => ({ ...e, offset: fracAdd(e.offset, pasteStart) }))
+        const shifted = freshClipLyrics(clip).map((e, i) => ({
+          ...e, offset: fracAdd(e.offset, pasteStart),
+          // Its two ends meet music they were never tied to.
+          ...(i === 0 && { tiedBack: undefined }), ...(i === clip.length - 1 && { tiedOn: undefined }),
+        }))
         events = [...kept, ...shifted].sort((a, b) => fracCompare(a.offset, b.offset))
       } else {
         // Passthrough (same meter — barlines don't move, growth only appends a tail
@@ -1843,6 +1848,7 @@ function materializeVoiceBar(
       if (piece.graceBefore && rest?.type === 'rest') rest.graceBefore = cloneGraceFresh(piece.graceBefore)
       if (piece.bracketedBefore && rest?.type === 'rest') rest.bracketedBefore = cloneBracketedFresh(piece.bracketedBefore)
       if (piece.cue && rest?.type === 'rest') rest.cue = true
+      if (piece.lyrics && rest?.type === 'rest') rest.lyrics = piece.lyrics
       continue
     }
     const chord: Chord = {
@@ -1894,6 +1900,7 @@ function materializeVoiceBar(
     if (piece.fractionalBeamSide) chord.fractionalBeamSide = piece.fractionalBeamSide
     if (piece.enclosureSpan) chord.enclosureSpan = piece.enclosureSpan
     if (piece.cue) chord.cue = true
+    if (piece.lyrics) chord.lyrics = piece.lyrics
     measure.slots.push(chord)
     created.push({ piece, chord })
   }
@@ -1976,7 +1983,10 @@ function materializeAtomicPiece(measure: Measure, piece: RebarPiece): void {
       if (slot.graceAfter) slot.graceAfter = cloneGraceFresh(slot.graceAfter)
       if (slot.bracketedBefore) slot.bracketedBefore = cloneBracketedFresh(slot.bracketedBefore)
       if (slot.bracketedAfter) slot.bracketedAfter = cloneBracketedFresh(slot.bracketedAfter)
+      // …but its WORDS by reference: a `held` mark is known by its identity (`heldRuns`), and a CLIP's were
+      // already given fresh ids on the way in.
     }
+    if (src.lyrics) slot.lyrics = src.lyrics
     measure.slots.push(slot)
   }
 }

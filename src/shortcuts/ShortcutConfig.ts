@@ -460,6 +460,13 @@ export const SHORTCUTS: Record<string, ShortcutDefinition> = {
     description: 'Insert technique text on the selected note/rest and type it inline',
   },
 
+  // The sung words: type them from the selected note on — HIS key, 2026-12-30. Registered by
+  // `interactions/text/lyricEntry`. ⏭️ `Shift+Alt+L` is line 2 (docs/plans/lyrics-plan.md L5a).
+  'Alt+l': {
+    action: 'insertLyricOnSelection',
+    description: 'Type lyrics from the selected note on (- and space go to the next note)',
+  },
+
   // Zoom (Ctrl+=/Ctrl+- snap the ladder toward the viewport center; Ctrl+0 resets to 100%).
   // Routed through ShortcutManager so its preventDefault suppresses the browser's own page-zoom.
   // '=' and numpad '+' map to Ctrl++ ; Shift+'=' arrives as Ctrl+Shift++ (the common Ctrl++ zoom).
